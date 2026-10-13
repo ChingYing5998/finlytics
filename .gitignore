@@ -50,3 +50,5 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+# Large trained model files (over GitHub 100 MB limit)
+models/

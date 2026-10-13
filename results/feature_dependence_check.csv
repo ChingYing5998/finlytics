@@ -1,0 +1,5 @@
+Input Features,Model,Test Accuracy,Test Macro F1
+Clustering features,TabPFN v3 (Pre-trained TabPFN),0.9995,0.9995
+Clustering features,Logistic Regression,0.9985,0.9983
+Profile features only,Random Forest,0.9102,0.8949
+Profile features only,XGBoost,0.9148,0.901

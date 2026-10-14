@@ -1,3 +1,0 @@
-Configuration,Validation Macro F1,Fine-Tuning Time (s),Validation Inference Time (s),Accuracy,Macro Precision,Macro Recall,Macro F1,Weighted F1,Macro ROC-AUC
-Pre-trained TabPFN,1.0,0.0,206.570978,0.9995,0.999564,0.999391,0.999477,0.9995,1.0
-Fine-Tuned TabPFN,1.0,377.819034,25.841889,0.999,0.998954,0.998676,0.998815,0.999,0.999999

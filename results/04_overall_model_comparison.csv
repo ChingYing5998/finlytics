@@ -1,0 +1,5 @@
+Model,Selected Configuration,Selection Macro F1,Accuracy,Macro Precision,Macro Recall,Macro F1,Weighted F1,Macro ROC-AUC
+Random Forest,Optuna,0.995835,0.9965,0.996421,0.995032,0.995723,0.996497,0.999977
+XGBoost,GridSearchCV,0.996243,0.99725,0.997165,0.995955,0.99655,0.997247,0.99999
+CatBoost,Optuna,0.996568,0.997,0.996542,0.995962,0.996248,0.996998,0.999982
+TabPFN v3,Pre-trained TabPFN,1.0,0.9995,0.999564,0.999391,0.999477,0.9995,1.0

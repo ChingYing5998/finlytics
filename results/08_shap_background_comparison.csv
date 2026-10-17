@@ -1,0 +1,4 @@
+Background,One User Time (s),Correlation with Reference,Mean Abs Difference,Same Top Feature (%)
+Reference: random sample (100),1.651,1.0,0.0,100.0
+Random sample (20),1.311,0.9931,0.0195,100.0
+K-means (15),1.304,0.9893,0.0224,100.0

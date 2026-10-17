@@ -1,0 +1,11 @@
+Check,Number of Rows,Meaning
+Income zero or negative,0,Ratios need Income above 0
+Rows with any negative value,112,Only Disposable_Income is negative
+Negative Disposable_Income,112,Spending above income (abnormal but realistic)
+Desired_Savings equal to 0,112,Users with nothing left to save
+Disposable_Income not equal to Income - all expenses,0,Calculation errors (noise)
+Desired_Savings not equal to Income x Desired_Savings_Percentage,1576,Differs from the requested percentage
+... of which capped at Disposable_Income (or 0),1576,"Dataset rule, not noise"
+... unexplained,0,Would be noise
+Age outside 18-100,0,Impossible ages
+Dependents negative or above 10,0,Impossible values

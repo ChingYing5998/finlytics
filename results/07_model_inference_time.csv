@@ -1,6 +1,6 @@
 Model,Configuration,Test Macro F1,One User Prediction (s),One User Prediction + SHAP (s)
-Random Forest,Optuna,0.9957,0.0254,0.0372
-XGBoost,GridSearchCV,0.9966,0.0004,0.0012
-CatBoost,Optuna,0.9961,0.0007,0.0019
-TabPFN v3 (evaluation),Pre-trained TabPFN,0.9995,225.7586,227.1914
-TabPFN v3 (deployed),"Pre-trained TabPFN, 2000 rows, n_estimators=1",0.9991,1.2807,1.3099
+Random Forest,Optuna,0.9957,0.0205,0.0208
+XGBoost,GridSearchCV,0.9966,0.0006,0.0012
+CatBoost,Optuna,0.9961,0.0003,0.002
+TabPFN v3 (evaluation),Pre-trained TabPFN,0.9995,225.7022,227.1027
+TabPFN v3 (deployed),"Pre-trained TabPFN, 2000 rows, n_estimators=1",0.9991,1.2792,1.304

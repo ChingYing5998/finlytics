@@ -1,6 +1,6 @@
 Model,Train Macro F1,Test Macro F1,Gap (Train - Test)
-Baseline (most frequent class),0.2228,0.2239,-0.0011
-Random Forest (Optuna),1.0,0.9957,0.0043
-XGBoost (GridSearchCV),0.9998,0.9966,0.0033
-CatBoost (Optuna),0.9998,0.9961,0.0037
-Random Forest (shuffled labels),1.0,0.3053,0.6947
+Baseline (most frequent class),0.2228,0.224,-0.0012
+Random Forest (Optuna),1.0,0.9954,0.0046
+XGBoost (GridSearchCV),0.9998,0.9962,0.0036
+CatBoost (Optuna),0.9998,0.9958,0.004
+Random Forest (shuffled labels),1.0,0.3055,0.6945

@@ -1,4 +1,4 @@
 Cluster,Savings_Rate,Expense_Ratio,Essential_Spending_Ratio,Health_Score,Spending_Behaviour
-0,0.149,0.51,0.44,-0.361,Healthy
+2,0.149,0.51,0.44,-0.361,Healthy
 1,0.078,0.505,0.435,-0.427,Moderate
-2,0.084,0.619,0.549,-0.535,Unhealthy
+0,0.084,0.619,0.549,-0.535,Unhealthy

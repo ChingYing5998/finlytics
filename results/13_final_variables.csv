@@ -1,7 +1,0 @@
-Column,Data Type,Missing Values,Formula / Source,Description
-Savings_Rate,float64,0,Desired_Savings / Income,Share of income the user plans to save. Higher means healthier saving behaviour.
-Expense_Ratio,float64,0,(Rent + Groceries + Transport + Utilities + Entertainment + Eating_Out) / Income,Share of income spent on the six main spending categories.
-Essential_Spending_Ratio,float64,0,(Rent + Groceries + Transport + Utilities) / Income,Share of income spent on essential needs.
-Cluster,int32,0,"K-Means cluster number (0, 1, 2)",Cluster assigned by K-Means fitted on the training set.
-Spending_Behaviour,str,0,Name of the cluster,"Target label: Healthy, Moderate or Unhealthy."
-Split,str,0,Train or Test,Shows whether the record belongs to the training or test set.

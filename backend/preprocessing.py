@@ -72,9 +72,10 @@ def compute_financial_profile(data):
     # ------------------------------------------------------
     # Essential / Lifestyle / Total spending amounts
     # ------------------------------------------------------
+    # Model_Expenses uses the same six categories as the
+    # training data, so Expense_Ratio matches Feature Set C.
     # Miscellaneous (Healthcare, Education, custom categories, ...)
-    # counts as non-essential spending towards the total, but has
-    # no dedicated ML feature or reference band of its own - see
+    # is only added to Total_Expenses for display - see
     # database.get_expense_totals_for_ml().
 
     essential_spending = (
@@ -84,15 +85,23 @@ def compute_financial_profile(data):
         utilities
     )
 
+    # CHANGED: Miscellaneous removed
     lifestyle_spending = (
         entertainment +
-        eating_out +
-        miscellaneous
+        eating_out
     )
 
-    total_expenses = (
+    # NEW: six categories used in model training
+    model_expenses = (
         essential_spending +
         lifestyle_spending
+    )
+
+    # CHANGED: still includes Miscellaneous, so the displayed
+    # total spending stays the same as before
+    total_expenses = (
+        model_expenses +
+        miscellaneous
     )
 
 
@@ -102,7 +111,8 @@ def compute_financial_profile(data):
 
     savings_rate = desired_savings / income
 
-    expense_ratio = total_expenses / income
+    # CHANGED: uses model_expenses instead of total_expenses
+    expense_ratio = model_expenses / income
 
     essential_spending_ratio = essential_spending / income
 
@@ -127,6 +137,7 @@ def compute_financial_profile(data):
 
         "Essential_Spending": essential_spending,
         "Lifestyle_Spending": lifestyle_spending,
+        "Model_Expenses": model_expenses,       # NEW
         "Total_Expenses": total_expenses,
 
         "Savings_Rate": savings_rate,

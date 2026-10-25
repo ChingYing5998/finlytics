@@ -1,0 +1,647 @@
+# ==========================================================
+# app.py
+# Flask Backend for Personal Finance Management System
+# ==========================================================
+
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+
+import os
+import joblib
+import numpy as np
+import shap
+import torch
+from datetime import date
+
+from auth_guard import verified_email_required
+from preprocessing import compute_financial_profile, build_model_input
+from recommendation import (
+    generate_recommendations,
+    build_spending_plan,
+    attach_savings_goals,
+    describe_shap_explanation,
+    get_top_shap_feature
+)
+from database import (
+    save_prediction,
+    create_tables,
+    get_income_total,
+    get_expense_totals_for_ml,
+    get_miscellaneous_breakdown_for_ml,
+    get_savings_funded_totals_by_category,
+    get_savings_goal,
+    get_savings_goals,
+    ensure_recurring_income_for_month
+)
+
+from auth import auth_bp
+from expenses import expenses_bp
+from dashboard import dashboard_bp
+from onboarding import onboarding_bp
+from budgets import budgets_bp
+from checkins import checkins_bp
+from password_reset import password_reset_bp
+from email_verification import email_verification_bp
+from history import history_bp
+from settings import settings_bp
+from categories import categories_bp
+from savings_goals import savings_goals_bp
+from notifications import notifications_bp
+from export import export_bp
+from report import report_bp
+
+
+# ==========================================================
+# Flask Application
+# ==========================================================
+
+app = Flask(__name__)
+
+CORS(app)
+
+create_tables()
+
+app.register_blueprint(auth_bp)
+app.register_blueprint(expenses_bp)
+app.register_blueprint(dashboard_bp)
+app.register_blueprint(onboarding_bp)
+app.register_blueprint(budgets_bp)
+app.register_blueprint(checkins_bp)
+app.register_blueprint(password_reset_bp)
+app.register_blueprint(email_verification_bp)
+app.register_blueprint(history_bp)
+app.register_blueprint(settings_bp)
+app.register_blueprint(categories_bp)
+app.register_blueprint(savings_goals_bp)
+app.register_blueprint(notifications_bp)
+app.register_blueprint(export_bp)
+app.register_blueprint(report_bp)
+
+
+# ==========================================================
+# Project Directories
+# ==========================================================
+
+BASE_DIR = os.path.dirname(
+    os.path.dirname(
+        os.path.abspath(__file__)
+    )
+)
+
+
+MODEL_DIR = os.path.join(
+    BASE_DIR,
+    "models"
+)
+
+
+# ==========================================================
+# Load Final TabPFN Model
+# ==========================================================
+# The saved model was trained/fine-tuned on a GPU, so its tensors
+# are tagged for CUDA. On a CPU-only host (a laptop without a GPU,
+# or a deployed backend like Render's free/starter tier), loading
+# and running it as-is fails: torch.load() can't map CUDA-tagged
+# storages without an explicit CPU target, and separately, the
+# model's inference engine tracks which device(s) it runs on
+# independently of tensor storage - that isn't corrected by
+# map_location and has to be moved explicitly, or predict()/SHAP
+# calls try to query a CUDA device that doesn't exist and crash.
+# Only patched when there's no real GPU, so this stays correct if
+# the app is ever run somewhere with one.
+
+if not torch.cuda.is_available():
+
+    _original_torch_load = torch.load
+
+    def _cpu_mapped_torch_load(*args, **kwargs):
+        kwargs.setdefault("map_location", torch.device("cpu"))
+        return _original_torch_load(*args, **kwargs)
+
+    torch.load = _cpu_mapped_torch_load
+
+
+MODEL_PATH = os.path.join(
+    MODEL_DIR,
+    "best_tabpfn_finetuned.pkl"
+)
+
+
+model = joblib.load(
+    MODEL_PATH
+)
+
+
+if not torch.cuda.is_available():
+
+    model.finetuned_inference_classifier_.executor_._move_models_to_devices(
+        [torch.device("cpu")]
+    )
+
+
+# ==========================================================
+# Load Feature Names
+# ==========================================================
+
+FEATURE_NAMES_PATH = os.path.join(
+    MODEL_DIR,
+    "feature_names.pkl"
+)
+
+
+feature_names = joblib.load(
+    FEATURE_NAMES_PATH
+)
+
+
+# ==========================================================
+# Load Class Names
+# ==========================================================
+
+CLASS_NAMES_PATH = os.path.join(
+    MODEL_DIR,
+    "class_names.pkl"
+)
+
+
+class_names = joblib.load(
+    CLASS_NAMES_PATH
+)
+
+
+# ==========================================================
+# Load SHAP Background
+# ==========================================================
+
+SHAP_BACKGROUND_PATH = os.path.join(
+    MODEL_DIR,
+    "shap_background.pkl"
+)
+
+
+shap_background = joblib.load(
+    SHAP_BACKGROUND_PATH
+)
+
+
+# ==========================================================
+# Create SHAP Explainer
+# ==========================================================
+
+explainer = shap.Explainer(
+    model.predict_proba,
+    shap_background
+)
+
+
+# ==========================================================
+# Home Route
+# ==========================================================
+
+@app.route(
+    "/",
+    methods=["GET"]
+)
+def home():
+
+    return jsonify({
+        "message":
+            "Finlytics API",
+
+        "status":
+            "Backend is running"
+    })
+
+
+# ==========================================================
+# Prediction Pipeline
+# ==========================================================
+# Shared by /predict (manual entry, or a hypothetical "Try
+# Suggested Plan" re-run) and /analyse (real transaction data).
+# Both hand this the same shaped `data` dict - Income,
+# Desired_Savings, Rent, Groceries, Transport, Utilities,
+# Entertainment, Eating_Out, and optionally Miscellaneous.
+
+def run_prediction_pipeline(data):
+
+        user_id = data.get("user_id")
+
+
+        # ==================================================
+        # Compute Financial Profile
+        # ==================================================
+
+        profile = compute_financial_profile(
+            data
+        )
+
+
+        processed_data = build_model_input(
+            profile
+        )
+
+
+        # ==================================================
+        # Predict Spending Behaviour
+        # ==================================================
+
+        prediction = model.predict(
+            processed_data
+        )
+
+
+        predicted_class = prediction[0]
+
+
+        if isinstance(
+            predicted_class,
+            np.generic
+        ):
+
+            predicted_class = (
+                predicted_class.item()
+            )
+
+
+        predicted_class = str(
+            predicted_class
+        )
+
+
+        # ==================================================
+        # Prediction Probabilities
+        # ==================================================
+
+        probabilities = model.predict_proba(
+            processed_data
+        )
+
+
+        probabilities = probabilities[0]
+
+
+        probability_result = {}
+
+
+        for i, class_name in enumerate(
+            class_names
+        ):
+
+            probability_result[
+                str(class_name)
+            ] = float(
+                probabilities[i]
+            )
+
+
+        # ==================================================
+        # User Feature Values
+        # ==================================================
+
+        user_features = {
+
+            "Income":
+                profile["Income"],
+
+            "Desired_Savings":
+                profile["Desired_Savings"],
+
+            "Savings_Rate":
+                profile["Savings_Rate"],
+
+            "Expense_Ratio":
+                profile["Expense_Ratio"],
+
+            "Essential_Spending_Ratio":
+                profile["Essential_Spending_Ratio"],
+
+            "Miscellaneous":
+                profile["Miscellaneous"],
+
+            "Total_Expenses":
+                profile["Total_Expenses"]
+        }
+
+
+        # ==================================================
+        # SHAP Explanation
+        # ==================================================
+
+        shap_values = explainer(
+            processed_data
+        )
+
+
+        shap_array = np.asarray(
+            shap_values.values
+        )
+
+
+        if shap_array.ndim == 3:
+
+            predicted_class_index = list(
+                class_names
+            ).index(
+                predicted_class
+            )
+
+
+            user_shap_values = (
+                shap_array[
+                    0,
+                    :,
+                    predicted_class_index
+                ]
+            )
+
+
+        elif shap_array.ndim == 2:
+
+            user_shap_values = (
+                shap_array[0]
+            )
+
+
+        else:
+
+            user_shap_values = (
+                shap_array.flatten()
+            )
+
+
+        shap_explanation = {}
+
+
+        for i, feature in enumerate(
+            feature_names
+        ):
+
+            if i < len(
+                user_shap_values
+            ):
+
+                shap_explanation[
+                    str(feature)
+                ] = float(
+                    user_shap_values[i]
+                )
+
+
+        # ==================================================
+        # Generate Recommendations
+        # ==================================================
+
+        recommendations = (
+            generate_recommendations(
+                predicted_class,
+                profile,
+                shap_explanation
+            )
+        )
+
+
+        spending_plan = (
+            build_spending_plan(
+                profile,
+                data.get("miscellaneous_breakdown")
+            )
+        )
+
+        spending_plan["categories"] = attach_savings_goals(
+            spending_plan["categories"],
+            data.get("savings_goals")
+        )
+
+
+        explanation_text = (
+            describe_shap_explanation(
+                shap_explanation,
+                predicted_class
+            )
+        )
+
+
+        # ==================================================
+        # Save Everything to SQLite
+        # ==================================================
+
+        database_result = save_prediction(
+
+            financial_data=data,
+
+            spending_behaviour=
+                predicted_class,
+
+            probabilities=
+                probability_result,
+
+            shap_values=
+                shap_explanation,
+
+            recommendations=
+                recommendations,
+
+            user_id=
+                user_id,
+
+            month=
+                data.get("month")
+        )
+
+
+        # ==================================================
+        # Return API Response
+        # ==================================================
+
+        return {
+
+            "success":
+                True,
+
+            "spending_behaviour":
+                predicted_class,
+
+            "probabilities":
+                probability_result,
+
+            "features":
+                user_features,
+
+            "shap_explanation":
+                shap_explanation,
+
+            "top_shap_feature":
+                get_top_shap_feature(shap_explanation),
+
+            "explanation_text":
+                explanation_text,
+
+            "spending_plan":
+                spending_plan,
+
+            "recommendations":
+                recommendations,
+
+            "savings_goals":
+                data.get("savings_goals") or [],
+
+            "created_at":
+                database_result["created_at"],
+
+            "database":
+                database_result
+        }
+
+
+# ==========================================================
+# Prediction Route (manual entry / Try Suggested Plan)
+# ==========================================================
+
+@app.route(
+    "/predict",
+    methods=["POST"]
+)
+def predict():
+
+    try:
+
+        data = request.get_json()
+
+        if not data:
+
+            return jsonify({
+                "error":
+                    "No financial data was provided."
+            }), 400
+
+        request_user_id = data.get("user_id")
+
+        if request_user_id is not None:
+
+            guard = verified_email_required(int(request_user_id))
+
+            if guard:
+                return guard
+
+        return jsonify(run_prediction_pipeline(data))
+
+    except Exception as e:
+
+        return jsonify({
+
+            "success":
+                False,
+
+            "error":
+                str(e)
+
+        }), 500
+
+
+# ==========================================================
+# Spending Behaviour Analysis From Real Transactions
+# ==========================================================
+# Aggregates the user's own Income/Expense transactions for a
+# month (plus their saved savings goal as Desired_Savings) into
+# the same shaped input /predict expects, then runs the same
+# pipeline - so the model, SHAP explainer and recommendation
+# engine never see a difference between manual and real data.
+
+@app.route(
+    "/analyse",
+    methods=["POST"]
+)
+def analyse():
+
+    try:
+
+        payload = request.get_json()
+
+        if not payload:
+
+            return jsonify({
+                "error": "No request data was provided."
+            }), 400
+
+        try:
+            user_id = int(payload["user_id"])
+
+        except (KeyError, TypeError, ValueError):
+
+            return jsonify({
+                "error": "user_id is required."
+            }), 400
+
+        guard = verified_email_required(user_id)
+
+        if guard:
+            return guard
+
+        month = payload.get("month") or date.today().strftime("%Y-%m")
+
+        ensure_recurring_income_for_month(user_id, month)
+
+        income = get_income_total(user_id, month)
+        expense_totals = get_expense_totals_for_ml(user_id, month)
+        miscellaneous_breakdown = get_miscellaneous_breakdown_for_ml(user_id, month)
+        savings_funded_categories = get_savings_funded_totals_by_category(user_id, month)
+        desired_savings = get_savings_goal(user_id)
+        savings_goals = get_savings_goals(user_id)
+
+        data = {
+            "user_id": user_id,
+            "Income": income,
+            "Desired_Savings": desired_savings,
+            "Rent": expense_totals["Rent"],
+            "Groceries": expense_totals["Groceries"],
+            "Transport": expense_totals["Transport"],
+            "Utilities": expense_totals["Utilities"],
+            "Entertainment": expense_totals["Entertainment"],
+            "Eating_Out": expense_totals["Eating_Out"],
+            "Miscellaneous": expense_totals["Miscellaneous"],
+            "miscellaneous_breakdown": miscellaneous_breakdown,
+            "savings_goals": savings_goals,
+            "month": month
+        }
+
+        result = run_prediction_pipeline(data)
+        result["month"] = month
+        result["savings_funded_categories"] = savings_funded_categories
+
+        return jsonify(result)
+
+    except Exception as e:
+
+        return jsonify({
+
+            "success":
+                False,
+
+            "error":
+                str(e)
+
+        }), 500
+
+
+# ==========================================================
+# Run Flask Application
+# ==========================================================
+
+if __name__ == "__main__":
+
+    # Render (and most hosts) assign the port to listen on via $PORT
+    # and expect the app to bind 0.0.0.0, not localhost, so it can
+    # route external traffic in - falls back to the old local-dev
+    # defaults when $PORT isn't set. debug=True is a security risk in
+    # production (it enables the interactive in-browser debugger), so
+    # it now only turns on when explicitly requested locally via
+    # FLASK_DEBUG=true.
+
+    app.run(
+
+        debug=os.environ.get("FLASK_DEBUG", "false").lower() == "true",
+
+        host="0.0.0.0",
+
+        port=int(os.environ.get("PORT", 5000))
+    )

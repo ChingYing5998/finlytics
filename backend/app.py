@@ -123,7 +123,7 @@ if not torch.cuda.is_available():
 
 MODEL_PATH = os.path.join(
     MODEL_DIR,
-    "best_tabpfn_finetuned.pkl"
+    "tabpfn_deploy_model.pkl"
 )
 
 
@@ -134,9 +134,7 @@ model = joblib.load(
 
 if not torch.cuda.is_available():
 
-    model.finetuned_inference_classifier_.executor_._move_models_to_devices(
-        [torch.device("cpu")]
-    )
+    model.to("cpu")
 
 
 # ==========================================================

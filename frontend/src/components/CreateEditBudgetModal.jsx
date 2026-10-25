@@ -1,0 +1,256 @@
+import { useState } from "react";
+
+import { apiRequest } from "../api";
+import CurrencyField from "./CurrencyField";
+import { formatMonthLabel } from "../pages/aiAnalysisShared";
+
+const STEP = 50;
+
+const formatCurrency = (amount) =>
+  `RM${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+const displayName = (name) => (name === "Eating_Out" ? "Eating Out" : name);
+
+
+// One modal used everywhere a budget is created or adjusted (header
+// "+ Create Budget", the table's "Edit Budgets" link, and Quick
+// Actions' "Create Budget") - it always shows every expense category
+// pre-filled with that category's current budget for the month, so
+// there's no real create/edit distinction from the user's side.
+function CreateEditBudgetModal({
+  userId,
+  month,
+  categories,
+  currentValues,
+  recommendedAmounts,
+  onClose,
+  onSaved
+}) {
+
+  const [formValues, setFormValues] = useState(currentValues);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const sortedCategories = [...categories].sort((a, b) => {
+    if (a.name === "Others" || a.name === "Other") return 1;
+    if (b.name === "Others" || b.name === "Other") return -1;
+    return displayName(a.name).localeCompare(displayName(b.name));
+  });
+
+  const setAmount = (category, value) =>
+    setFormValues((current) => ({ ...current, [category]: value }));
+
+  const step = (category, delta) => {
+
+    const current = Number(formValues[category]) || 0;
+    const next = Math.max(0, current + delta);
+
+    setAmount(category, String(next));
+
+  };
+
+  const totalBudget = Object.values(formValues).reduce(
+    (sum, value) => sum + (Number(value) || 0), 0
+  );
+
+  const totalRecommended = sortedCategories.reduce(
+    (sum, category) => sum + (recommendedAmounts[category.name] || 0), 0
+  );
+
+  const budgetRatio = totalRecommended > 0 ? totalBudget / totalRecommended : null;
+
+
+  const handleSave = async (event) => {
+
+    event.preventDefault();
+
+    setSaving(true);
+    setError("");
+
+    try {
+
+      for (const category of categories) {
+
+        const value = formValues[category.name];
+
+        if (value === "" || value === null || value === undefined) continue;
+
+        await apiRequest("/budgets", {
+          method: "POST",
+          body: JSON.stringify({
+            user_id: userId,
+            month,
+            category: category.name,
+            budget_amount: Number(value)
+          })
+        });
+
+      }
+
+      onSaved();
+
+    }
+
+    catch (err) {
+
+      setError(err.message);
+
+    }
+
+    finally {
+
+      setSaving(false);
+
+    }
+
+  };
+
+
+  return (
+
+    <div className="modal-overlay" onClick={onClose}>
+
+      <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
+
+        <h3>📅 Create / Edit Budget</h3>
+
+        <p className="section-description">
+          Set how much you plan to spend in each category for {formatMonthLabel(month)}.
+        </p>
+
+        <div className="budget-modal-tip">
+          💡 Tips: Set realistic budgets based on your past spending. You can always edit them later.
+        </div>
+
+        {categories.length === 0 ? (
+
+          <p className="section-description">No expense categories yet.</p>
+
+        ) : (
+
+          <form onSubmit={handleSave}>
+
+            <div className="budget-modal-categories">
+
+              {sortedCategories.map((category) => {
+
+                const recommended = recommendedAmounts[category.name];
+
+                return (
+
+                  <div
+                    className="budget-modal-category-row"
+                    key={category.name}
+                  >
+
+                    <span className="budget-modal-category-icon">{category.icon || "📦"}</span>
+
+                    <div className="budget-modal-category-info">
+
+                      <p className="budget-modal-category-name">{displayName(category.name)}</p>
+
+                      {recommended > 0 && (
+                        <p className="budget-modal-category-hint">
+                          Recommended: {formatCurrency(recommended)} · Based on last 3 months
+                        </p>
+                      )}
+
+                    </div>
+
+                    <div className="budget-stepper">
+
+                      <button
+                        type="button"
+                        className="budget-stepper-btn"
+                        onClick={() => step(category.name, -STEP)}
+                        aria-label={`Decrease ${displayName(category.name)} budget`}
+                      >
+                        −
+                      </button>
+
+                      <div className="budget-stepper-input">
+                        <CurrencyField
+                          id={`budget-${category.name}`}
+                          value={formValues[category.name] || ""}
+                          onChange={(event) => setAmount(category.name, event.target.value)}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        className="budget-stepper-btn"
+                        onClick={() => step(category.name, STEP)}
+                        aria-label={`Increase ${displayName(category.name)} budget`}
+                      >
+                        +
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                );
+
+              })}
+
+            </div>
+
+            <div className="budget-modal-total-row">
+
+              <div>
+                <p className="budget-modal-total-label">Total Monthly Budget</p>
+                <p className="budget-modal-total-value">{formatCurrency(totalBudget)}</p>
+              </div>
+
+              {budgetRatio !== null && (
+
+                <p className={`budget-modal-range-note ${
+                  budgetRatio >= 0.8 && budgetRatio <= 1.2
+                    ? "budget-modal-range-note-ok"
+                    : "budget-modal-range-note-warn"
+                }`}>
+                  {budgetRatio >= 0.8 && budgetRatio <= 1.2 ? (
+                    <>✅ Matches recommended range — Your total budget is within the suggested range.</>
+                  ) : budgetRatio > 1.2 ? (
+                    <>⚠️ Above recommended range — higher than your recent spending suggests.</>
+                  ) : (
+                    <>⚠️ Below recommended range — you may go over budget.</>
+                  )}
+                </p>
+
+              )}
+
+            </div>
+
+            {error && <p className="form-error">{error}</p>}
+
+            <div className="modal-actions">
+
+              <button
+                type="button"
+                className="predict-button secondary-button"
+                onClick={onClose}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+
+              <button type="submit" className="predict-button" disabled={saving}>
+                {saving ? "Saving..." : "Save Budget"}
+              </button>
+
+            </div>
+
+          </form>
+
+        )}
+
+      </div>
+
+    </div>
+
+  );
+
+}
+
+export default CreateEditBudgetModal;

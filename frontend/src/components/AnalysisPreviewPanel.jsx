@@ -1,0 +1,146 @@
+import { useEffect, useState } from "react";
+
+import { apiRequest } from "../api";
+import { splitFundingSource, getCategoryMeta } from "./CategoryDonutCard";
+import { formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
+
+// A quick look at what the selected month's data actually looks like
+// before running the model on it - lets the user catch an empty or
+// thin month (nothing logged yet) before spending a model run on it,
+// and doubles as a sanity check that the right transactions are
+// being picked up.
+function AnalysisPreviewPanel({ userId, month }) {
+
+  const [expenses, setExpenses] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/month-change pattern
+    setLoading(true);
+
+    apiRequest(`/expenses?user_id=${userId}&month=${month}&type=Expense`)
+      .then((data) => setExpenses(data.expenses))
+      .catch(() => setExpenses([]))
+      .finally(() => setLoading(false));
+
+  }, [userId, month]);
+
+  if (loading) {
+    return <p className="section-description">Loading your spending data...</p>;
+  }
+
+  const categoryTotals = {};
+
+  expenses.forEach((expense) => {
+    const { incomeFunded } = splitFundingSource(expense);
+    if (incomeFunded > 0) {
+      categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + incomeFunded;
+    }
+  });
+
+  const categoryEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+  const totalSpending = categoryEntries.reduce((sum, [, amount]) => sum + amount, 0);
+  const topCategory = categoryEntries[0] || null;
+  const maxCategoryAmount = topCategory ? topCategory[1] : 0;
+  const hasData = expenses.length > 0;
+
+  return (
+
+    <>
+
+      <div className={`data-availability-card ${hasData ? "data-availability-card-ready" : "data-availability-card-empty"}`}>
+
+        <p className="data-availability-title">
+          {hasData ? "✅" : "⚠️"}{" "}
+          {hasData ? `Data Available for ${formatMonthLabel(month)}` : `No Data for ${formatMonthLabel(month)}`}
+        </p>
+
+        <ul className="data-availability-list">
+          <li>🧾 {expenses.length} transaction{expenses.length === 1 ? "" : "s"}</li>
+          <li>💰 Total spending: {formatCurrency(totalSpending)}</li>
+          <li>📁 {categoryEntries.length} spending categor{categoryEntries.length === 1 ? "y" : "ies"}</li>
+          <li>
+            📝{" "}
+            {hasData
+              ? "Data from your logged expenses"
+              : "Log some expenses for this month to get an accurate analysis"
+            }
+          </li>
+        </ul>
+
+      </div>
+
+      {hasData && (
+
+        <div className="card spending-preview-card">
+
+          <h3>📊 Monthly Spending Preview</h3>
+
+          <div className="spending-preview-stats">
+
+            <div className="spending-preview-stat">
+              <span className="spending-preview-stat-label">Total Spending</span>
+              <span className="spending-preview-stat-value">{formatCurrency(totalSpending)}</span>
+            </div>
+
+            <div className="spending-preview-stat">
+              <span className="spending-preview-stat-label">Top Category</span>
+              <span className="spending-preview-stat-value">
+                {topCategory
+                  ? `${getCategoryMeta(topCategory[0]).label} (${formatCurrency(topCategory[1])})`
+                  : "—"
+                }
+              </span>
+            </div>
+
+            <div className="spending-preview-stat">
+              <span className="spending-preview-stat-label">Transactions</span>
+              <span className="spending-preview-stat-value">{expenses.length}</span>
+            </div>
+
+          </div>
+
+          <div className="spending-preview-chart">
+
+            {categoryEntries.slice(0, 6).map(([category, amount]) => {
+
+              const meta = getCategoryMeta(category);
+
+              return (
+
+                <div className="spending-preview-bar-col" key={category}>
+
+                  <span className="spending-preview-bar-value">{formatCurrency(amount)}</span>
+
+                  <div className="spending-preview-bar-track">
+                    <div
+                      className="spending-preview-bar-fill"
+                      style={{
+                        height: `${maxCategoryAmount > 0 ? (amount / maxCategoryAmount) * 100 : 0}%`,
+                        background: meta.color
+                      }}
+                    />
+                  </div>
+
+                  <span className="spending-preview-bar-label">{meta.icon} {meta.label}</span>
+
+                </div>
+
+              );
+
+            })}
+
+          </div>
+
+        </div>
+
+      )}
+
+    </>
+
+  );
+
+}
+
+export default AnalysisPreviewPanel;

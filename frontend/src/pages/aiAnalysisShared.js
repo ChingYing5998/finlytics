@@ -1,0 +1,83 @@
+export const CATEGORY_META = {
+  Rent: { label: "Rent", icon: "🏠" },
+  Groceries: { label: "Groceries", icon: "🛒" },
+  Transport: { label: "Transport", icon: "🚗" },
+  Utilities: { label: "Utilities", icon: "💡" },
+  Eating_Out: { label: "Eating Out", icon: "🍜" },
+  Entertainment: { label: "Entertainment", icon: "🎮" }
+};
+
+// Savings_Rate is Desired_Savings / Income - what the user planned to
+// save, not what actually landed in a goal this month (that's the
+// Dashboard's separate "Saved to Goals" figure). Calling it plainly
+// "Savings Rate" everywhere it's shown to the user invites exactly
+// that mix-up, so it gets a clearer display name; every other
+// feature's underscore-replaced name is already unambiguous.
+const FEATURE_DISPLAY_NAMES = {
+  Savings_Rate: "Desired Savings Rate"
+};
+
+export const featureDisplayName = (feature) =>
+  FEATURE_DISPLAY_NAMES[feature] || feature.replace(/_/g, " ");
+
+export const BEHAVIOUR_META = {
+  Healthy: { icon: "🟢", className: "badge-healthy" },
+  Moderate: { icon: "🟡", className: "badge-moderate" },
+  Unhealthy: { icon: "🔴", className: "badge-unhealthy" }
+};
+
+export const formatCurrency = (amount) =>
+  `RM${Number(amount).toLocaleString(undefined, {
+    maximumFractionDigits: 0
+  })}`;
+
+export const formatPercent = (ratio) =>
+  `${(ratio * 100).toFixed(2)}%`;
+
+export const formatPercent1 = (ratio) =>
+  `${(ratio * 100).toFixed(1)}%`;
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+export const formatMonthLabel = (monthStr) => {
+
+  const [year, month] = monthStr.split("-").map(Number);
+
+  return `${MONTH_NAMES[month - 1]} ${year}`;
+
+};
+
+export const formatFullDate = (isoString) => {
+
+  if (!isoString) return "";
+
+  const date = new Date(isoString);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+
+};
+
+// Includes the time, not just the date - distinguishes same-day runs
+// (e.g. re-analysing a month twice in one afternoon) from each other,
+// which the date alone can't.
+export const formatFullDateTime = (isoString) => {
+
+  if (!isoString) return "";
+
+  const date = new Date(isoString);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const time = date.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit"
+  });
+
+  return `${formatFullDate(isoString)}, ${time}`;
+
+};

@@ -1,0 +1,1260 @@
+import { useState } from "react";
+
+import { apiRequest } from "../api";
+import {
+  CATEGORY_META,
+  formatCurrency,
+  formatPercent1,
+  formatMonthLabel
+} from "../pages/aiAnalysisShared";
+import AnalysisPeriodHeader from "./AnalysisPeriodHeader";
+
+/*
+ * CATEGORY_META only covers the six categories the ML model maps
+ * to directly. Everything else - Healthcare, Education, or a
+ * custom category a user created (e.g. Travel) - still appears in
+ * result.spending_plan.categories, so fall back to the category's
+ * own name for any category CATEGORY_META doesn't recognise.
+ */
+const categoryDisplay = (categoryName) =>
+  CATEGORY_META[categoryName] || {
+    icon: "📦",
+    label: categoryName.replace(/_/g, " ")
+  };
+
+const FREQUENCY_PERIOD_PHRASE = { Daily: "today", Weekly: "this week", Monthly: "this month" };
+
+/*
+ * Which SHAP feature a flagged category's recommendation addresses -
+ * essential categories (Rent, Groceries, Transport, Utilities) roll
+ * up into Essential Spending Ratio, discretionary ones (Entertainment,
+ * Eating Out) into the overall Expense Ratio. A category with no
+ * dataset reference range (a custom category) isn't tied to either -
+ * it's flagged on its own share-of-income rule instead.
+ */
+const categoryShapDriver = (item) => {
+  if (!item.has_reference_range) return null;
+  return item.is_essential ? "Essential_Spending_Ratio" : "Expense_Ratio";
+};
+
+// Names which goal(s) paid for a category's savings-funded spending -
+// "China Trip savings" for the common single-goal case, or a plain
+// count when more than one goal contributed.
+const describeSavingsFundedGoals = (goals) => {
+
+  if (!goals || goals.length === 0) return "savings";
+
+  if (goals.length === 1) return `${goals[0].name} savings`;
+
+  return `${goals.length} savings goals`;
+
+};
+
+// Badge shown on each compact category tile in "Your Spending
+// Categories" - a quick-glance version of the same status every
+// other section already derives from item.status/level.
+const categoryTileBadge = (item) => {
+
+  if (item.status === "Reduce") return { label: "Above Your Usual Range", className: "category-tile-badge-danger" };
+  if (item.status === "Review") return { label: "Worth Reviewing", className: "category-tile-badge-warning" };
+  if (item.status === "No Reference Range") return { label: "No Usual Range to Compare", className: "category-tile-badge-neutral" };
+  if (item.level === "Low") return { label: "Below Your Usual Range", className: "category-tile-badge-neutral" };
+
+  return { label: "Within Your Usual Range", className: "category-tile-badge-success" };
+
+};
+
+// Shared by Recommendations (a live result, with "Try Suggested Plan"
+// and Before/After) and FinancialHistoryDetail (a past one - read
+// only, so those two interactive pieces are hidden via
+// interactive={false}). Both hand this the same shaped `result`, so
+// the two pages never drift apart in what they show.
+
+function RecommendationsBody({
+  result,
+  month,
+  loading = false,
+  interactive = true,
+  showHeader = true,
+  userId = null
+}) {
+
+  // null | "preview" | "simulate" | "confirm" - which step of the
+  // suggested-plan modal is showing, if any. Neither "simulate" nor
+  // "confirm"/apply re-runs the spending behaviour model: every
+  // number they show (suggested amounts, projected rate/ratio) was
+  // already computed by build_spending_plan() when the page's one
+  // real analysis ran, so there's nothing to wait on and nothing
+  // that needs the "running the model…" progress bar.
+  const [planModalStep, setPlanModalStep] = useState(null);
+  const [applyingBudget, setApplyingBudget] = useState(false);
+  const [applyBudgetMessage, setApplyBudgetMessage] = useState("");
+  const [applyBudgetError, setApplyBudgetError] = useState("");
+  const [appliedThisSession, setAppliedThisSession] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+
+  /*
+   * Categories above their observed reference range.
+   *
+   * Essential/fixed categories such as Rent are flagged for
+   * review but should not be automatically reduced.
+   *
+   * Discretionary categories may receive a suggested
+   * planning amount.
+   */
+  const flaggedCategories = result.spending_plan.categories.filter(
+    (item) => item.status === "Reduce" || item.status === "Review"
+  );
+
+  const reducibleCategories = result.spending_plan.categories.filter(
+    (item) => item.status === "Reduce"
+  );
+
+  // A completed/closed goal keeps its history, but shouldn't be
+  // shown as an active target still needing savings - showing "70%
+  // complete" for a goal already marked Completed reads as if the
+  // system forgot it was finished. Closed goals (abandoned before
+  // reaching target) aren't part of the active plan or a completed
+  // achievement, so they're left out of this page entirely.
+  const allSavingsGoals = result.savings_goals || [];
+
+  const activeSavingsGoals = allSavingsGoals.filter(
+    (goal) => goal.status === "Active" || goal.status === "Paused"
+  );
+
+  const completedSavingsGoals = allSavingsGoals.filter(
+    (goal) => goal.status === "Completed"
+  );
+
+  // Which categories had spending paid from a savings goal this
+  // month (e.g. Travel funded from China Trip) - a category can show
+  // RM0/low income-funded spending here while real money was still
+  // spent on it, so this is what explains the difference rather than
+  // leaving it looking like nothing happened.
+  const savingsFundedByCategory = Object.fromEntries(
+    (result.savings_funded_categories || []).map(
+      (item) => [item.category, item]
+    )
+  );
+
+  // One compact recommendation card per flagged category (actionable -
+  // tinted), plus one generic reassurance card for each of the 3 SHAP
+  // features that has no flagged category under it (e.g. Savings_Rate
+  // never maps to a category, so it always gets a generic card unless
+  // every feature already has an actionable one). This ties every
+  // card back to the SHAP feature it addresses, so the XAI connection
+  // stays visible even when there's nothing to flag.
+  const buildCategoryCard = (item) => {
+
+    const meta = categoryDisplay(item.category);
+    const goal = item.linked_goal;
+    const savingsFunded = savingsFundedByCategory[item.category];
+    const shapDriver = categoryShapDriver(item);
+
+    return {
+      key: item.category,
+      flagged: true,
+      icon: meta.icon,
+      title: `Review ${meta.label} Spending`,
+      badgeLabel: item.has_reference_range ? "Above Your Usual Range" : "Worth Reviewing",
+      isTopShapDriver: shapDriver && shapDriver === result.top_shap_feature,
+      // How far over its usual range this category is, in percentage
+      // points of income - used to rank which flagged categories are
+      // the most worth surfacing as a full card when several are
+      // flagged at once. Custom categories have no q75 to measure
+      // against, so their raw share of income stands in instead.
+      excess: item.has_reference_range
+        ? item.percent_of_income - item.reference_range.q75
+        : item.percent_of_income,
+      description: item.has_reference_range ? (
+        <>
+          You spent {formatCurrency(item.amount)}{" "}
+          ({formatPercent1(item.percent_of_income)} of your income)
+          on {meta.label} this month. This is higher than the usual
+          range we use for comparison.
+        </>
+      ) : (
+        <>
+          You spend {formatCurrency(item.amount)}/month on{" "}
+          {meta.label} ({formatPercent1(item.percent_of_income)}{" "}
+          of your income) - a large enough share to flag, though
+          there's no usual range to compare this category against.
+        </>
+      ),
+      savingsFundedNote: savingsFunded ? (
+        <>
+          🪙 On top of this, {formatCurrency(savingsFunded.amount)}{" "}
+          was spent on {meta.label} this month paid from{" "}
+          {describeSavingsFundedGoals(savingsFunded.goals)}.
+        </>
+      ) : null,
+      recommendationText: !item.has_reference_range ? (
+        goal ? (
+          <>
+            {meta.label} spending is associated with your{" "}
+            {goal.icon} {goal.name} goal. Review your remaining
+            goal balance ({formatCurrency(goal.remaining_amount)}{" "}
+            left to save) before changing this spending.
+          </>
+        ) : (
+          <>
+            Review whether this is a one-time or recurring expense -
+            there's no usual range to suggest a target amount from.
+          </>
+        )
+      ) : item.is_essential ? (
+        meta.label === "Rent" ? (
+          <>Rent is usually fixed - review housing costs when your lease is renewed.</>
+        ) : (
+          <>This is an essential expense - review for cost optimisation rather than an immediate reduction.</>
+        )
+      ) : (
+        <>
+          Consider reducing {meta.label.toLowerCase()} spending or
+          setting a lower monthly budget. The suggested amount is a
+          planning scenario, not a requirement.
+        </>
+      ),
+      footer: item.status === "Reduce" ? {
+        suggested: item.suggested_amount,
+        redirected: item.redirected_amount
+      } : null
+    };
+
+  };
+
+  const FEATURE_CARD_META = {
+    Savings_Rate: {
+      icon: "💰",
+      title: "Maintain Your Savings Target",
+      lowerLabel: "desired savings rate",
+      recommendationText: "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent."
+    },
+    Expense_Ratio: {
+      icon: "📉",
+      title: "Monitor Your Expense Ratio",
+      lowerLabel: "expense ratio",
+      recommendationText: "Continue monitoring your discretionary spending to stay within a healthy range."
+    },
+    Essential_Spending_Ratio: {
+      icon: "📊",
+      title: "Keep Monitoring Essential Expenses",
+      lowerLabel: "essential spending ratio",
+      recommendationText: "Continue monitoring your essential expenses (e.g., rent, groceries, transport) and keep enough income available for your savings goals."
+    }
+  };
+
+  const buildFeatureCard = (feature) => {
+
+    const meta = FEATURE_CARD_META[feature];
+    const isTop = feature === result.top_shap_feature;
+    const value = result.features[feature];
+
+    return {
+      key: `feature-${feature}`,
+      flagged: false,
+      icon: meta.icon,
+      title: meta.title,
+      badgeLabel: "Within Your Usual Range",
+      isTopShapDriver: false,
+      excess: 0,
+      description: (
+        <>
+          Your {meta.lowerLabel} is {formatPercent1(value)}, which{" "}
+          {isTop ? (
+            <>was the strongest factor in your {result.spending_behaviour} classification.</>
+          ) : (
+            <>is within your usual range.</>
+          )}
+        </>
+      ),
+      savingsFundedNote: null,
+      recommendationText: meta.recommendationText,
+      footer: null
+    };
+
+  };
+
+  const allRecommendationCards = [
+    ...flaggedCategories.map(buildCategoryCard),
+    ...["Savings_Rate", "Expense_Ratio", "Essential_Spending_Ratio"]
+      .filter((feature) => !flaggedCategories.some((item) => categoryShapDriver(item) === feature))
+      .map(buildFeatureCard)
+  ];
+
+  // Showing every flagged category as a full card gets overwhelming
+  // once more than a few are above range - rank by priority instead
+  // and only give the top ones the full card treatment. Priority
+  // order: whichever card addresses the SHAP model's single most
+  // influential feature always leads (ties the XAI explanation to
+  // the recommendation list), then flagged categories ranked by how
+  // far over their usual range they are, then the generic
+  // reassurance cards for features nothing else already covers.
+  const CARD_LIMIT = 3;
+
+  const cardTier = (card) => {
+    if (card.isTopShapDriver) return 0;
+    if (card.flagged) return 1;
+    return 2;
+  };
+
+  const sortedRecommendationCards = [...allRecommendationCards].sort((a, b) => {
+    const tierDiff = cardTier(a) - cardTier(b);
+    return tierDiff !== 0 ? tierDiff : b.excess - a.excess;
+  });
+
+  const recommendationCards = sortedRecommendationCards.slice(0, CARD_LIMIT);
+
+  // Flagged categories bumped out of the top cards still need to be
+  // visible somewhere on this page, just not as full cards - listed
+  // compactly below instead. (A reassurance feature card that didn't
+  // make the cut is simply dropped - "Within Your Usual Range" isn't
+  // something that needs surfacing twice.)
+  const overflowFlaggedCards = sortedRecommendationCards
+    .slice(CARD_LIMIT)
+    .filter((card) => card.flagged);
+
+  // ---- Overview counts ----
+  const needsAttentionCount = flaggedCategories.length;
+  const withinRangeCount = result.spending_plan.categories.filter((item) => item.status === "Maintain").length;
+  const specialNoteCount = result.spending_plan.categories.filter((item) => !item.has_reference_range).length;
+
+  const visibleCategories = showAllCategories
+    ? result.spending_plan.categories
+    : result.spending_plan.categories.slice(0, 6);
+
+
+  // Only ever writes category budgets + the monthly savings target -
+  // never touches a real transaction, and never re-runs the model
+  // (the suggested numbers it writes were already computed by the
+  // one real analysis this page is showing).
+  const handleApplyToBudget = async () => {
+
+    if (!userId || !month || reducibleCategories.length === 0) return;
+
+    setApplyingBudget(true);
+    setApplyBudgetError("");
+
+    try {
+
+      await Promise.all(reducibleCategories.map((item) =>
+        apiRequest("/budgets", {
+          method: "POST",
+          body: JSON.stringify({
+            user_id: userId,
+            month,
+            category: item.category,
+            budget_amount: item.suggested_amount
+          })
+        })
+      ));
+
+      await apiRequest("/savings-goal", {
+        method: "PUT",
+        body: JSON.stringify({
+          user_id: userId,
+          monthly_savings_target: result.spending_plan.savings.suggested_amount
+        })
+      });
+
+      setAppliedThisSession(true);
+      setApplyBudgetMessage(`✅ Applied to your ${formatMonthLabel(month)} budget.`);
+      setPlanModalStep(null);
+
+    }
+
+    catch (err) {
+
+      setApplyBudgetError(`Could not apply to budget: ${err.message}`);
+
+    }
+
+    finally {
+
+      setApplyingBudget(false);
+
+    }
+
+  };
+
+
+  return (
+
+    <>
+
+      {showHeader && (
+        <AnalysisPeriodHeader result={result} month={month} />
+      )}
+
+
+      {/* =================================================
+          Overview
+          ================================================= */}
+
+      <div className="result-section">
+
+        <h3>
+          🎯 Overview
+        </h3>
+
+        <div className="recommendations-overview-grid">
+
+          <div className="overview-tile overview-tile-danger">
+            <span className="overview-tile-icon">⚠️</span>
+            <span className="overview-tile-value">{needsAttentionCount}</span>
+            <span className="overview-tile-label">
+              Categor{needsAttentionCount === 1 ? "y" : "ies"} for Review
+            </span>
+            <p className="overview-tile-caption">
+              {needsAttentionCount > 0
+                ? `${needsAttentionCount} categor${needsAttentionCount === 1 ? "y is" : "ies are"} above your usual range and may need attention.`
+                : "No categories currently need attention."
+              }
+            </p>
+          </div>
+
+          <div className="overview-tile overview-tile-success">
+            <span className="overview-tile-icon">✅</span>
+            <span className="overview-tile-value">{withinRangeCount}</span>
+            <span className="overview-tile-label">Categories within range</span>
+            <p className="overview-tile-caption">
+              Most of your spending categories are within your usual range.
+            </p>
+          </div>
+
+          <div className="overview-tile overview-tile-accent">
+            <span className="overview-tile-icon">ℹ️</span>
+            <span className="overview-tile-value">{specialNoteCount}</span>
+            <span className="overview-tile-label">Categories with No Usual Range</span>
+            <p className="overview-tile-caption">
+              These categories don't have enough history to compare
+              against, or are paid from savings.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      {/* =================================================
+          Your Top Recommendations
+          ================================================= */}
+
+      <div className="result-section">
+
+        <h3>
+          🎯 Your Top Recommendations
+        </h3>
+
+        <div className="rec-card-grid">
+
+          {recommendationCards.map((card) => (
+
+            <div className={`rec-card ${card.flagged ? "rec-card-flagged" : ""}`} key={card.key}>
+
+              <div className="rec-card-header">
+                <span className="rec-card-icon">{card.icon}</span>
+                <span className="rec-card-title">{card.title}</span>
+              </div>
+
+              <span className={`status-badge ${card.flagged ? "status-badge-danger" : "status-badge-success"}`}>
+                {card.badgeLabel}
+              </span>
+
+              <p className="flag-card-label">🔍 Why this recommendation?</p>
+
+              <p className="rec-card-description">{card.description}</p>
+
+              {card.savingsFundedNote && (
+                <p className="section-description">{card.savingsFundedNote}</p>
+              )}
+
+              {card.isTopShapDriver && (
+                <p className="flag-card-shap-relevance">
+                  🎯 Top priority - most influential to this classification (SHAP)
+                </p>
+              )}
+
+              <div className="rec-card-recommendation-box">
+                <p className="flag-card-label">💡 Recommendation</p>
+                <p>{card.recommendationText}</p>
+              </div>
+
+              {card.footer && (
+
+                <div className="rec-card-footer">
+
+                  <div>
+                    <p className="rec-card-footer-label">Suggested amount</p>
+                    <p className="rec-card-footer-value">{formatCurrency(card.footer.suggested)}/month</p>
+                  </div>
+
+                  {card.footer.redirected > 0 && (
+                    <div>
+                      <p className="rec-card-footer-label">Potential amount redirected</p>
+                      <p className="rec-card-footer-value rec-card-footer-value-success">
+                        {formatCurrency(card.footer.redirected)}/month
+                      </p>
+                    </div>
+                  )}
+
+                </div>
+
+              )}
+
+            </div>
+
+          ))}
+
+        </div>
+
+        {overflowFlaggedCards.length > 0 && (
+
+          <div className="rec-overflow">
+
+            <p className="section-description rec-overflow-intro">
+              + {overflowFlaggedCards.length} more{" "}
+              {overflowFlaggedCards.length === 1 ? "category needs" : "categories need"} attention:
+            </p>
+
+            <ul className="rec-overflow-list">
+
+              {overflowFlaggedCards.map((card) => {
+
+                const meta = categoryDisplay(card.key);
+
+                return (
+
+                  <li className="rec-overflow-row" key={card.key}>
+                    <span className="rec-overflow-label">{meta.icon} {meta.label}</span>
+                    <span className="status-badge status-badge-danger">{card.badgeLabel}</span>
+                  </li>
+
+                );
+
+              })}
+
+            </ul>
+
+          </div>
+
+        )}
+
+      </div>
+
+
+      {/* =================================================
+          Your Spending Categories
+          ================================================= */}
+
+      <div className="result-section">
+
+        <div className="card-header-row">
+          <h3>📊 Your Spending Categories</h3>
+          {result.spending_plan.categories.length > 6 && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setShowAllCategories((current) => !current)}
+            >
+              {showAllCategories ? "Show Fewer" : "View All Categories"}
+            </button>
+          )}
+        </div>
+
+        <div className="category-tile-grid">
+
+          {visibleCategories.map((item) => {
+
+            const meta = categoryDisplay(item.category);
+            const savingsFunded = savingsFundedByCategory[item.category];
+            const badge = categoryTileBadge(item);
+
+            return (
+
+              <div className="category-tile" key={item.category}>
+
+                <div className="category-tile-head">
+                  <span className="category-tile-name">{meta.icon} {meta.label}</span>
+                  {savingsFunded && (
+                    <span title="Also has savings-funded spending this month">🪙</span>
+                  )}
+                </div>
+
+                <p className="category-tile-amount">{formatCurrency(item.amount)}</p>
+                <p className="category-tile-percent">{formatPercent1(item.percent_of_income)} of income</p>
+
+                <span className={`category-tile-badge ${badge.className}`}>{badge.label}</span>
+
+              </div>
+
+            );
+
+          })}
+
+        </div>
+
+        {Object.keys(savingsFundedByCategory).length > 0 && (
+          <p className="section-description">
+            🪙 marks a category with additional savings-funded spending
+            this month - paid from money already saved in a goal, so it's
+            excluded from the income-based figures above.
+          </p>
+        )}
+
+      </div>
+
+
+      {/* =================================================
+          Savings Goals
+          ================================================= */}
+
+      {activeSavingsGoals.length > 0 && (
+
+        <div className="result-section">
+
+          <h3>
+            Your Savings Goals
+          </h3>
+
+          <p className="section-description">
+            Money you've added towards a savings goal is recorded as a
+            goal contribution, not spending - it doesn't count towards
+            your Expense Ratio.
+          </p>
+
+          <div className="savings-goals-grid">
+
+            {activeSavingsGoals.map((goal) => {
+
+              const totalContributed = goal.total_contributed ?? goal.saved_amount;
+              const totalUsed = goal.total_used ?? 0;
+              const hasUsage = totalUsed > 0;
+
+              const progress = goal.target_amount > 0
+                ? Math.min(totalContributed / goal.target_amount, 1)
+                : 0;
+
+              return (
+
+                <div className="savings-goal-card" key={goal.goal_id}>
+
+                  <div className="savings-goal-card-header">
+
+                    <span className="savings-goal-icon-badge">{goal.icon}</span>
+
+                    <div className="savings-goal-card-title-group">
+
+                      <span className="savings-goal-card-title">{goal.name}</span>
+
+                      <span className="savings-goal-card-subtitle">
+                        {progress >= 1 ? (
+                          <>Goal reached · {formatCurrency(totalContributed)} saved</>
+                        ) : (
+                          <>{formatCurrency(totalContributed)} of{" "}
+                          {formatCurrency(goal.target_amount)} saved</>
+                        )}
+                      </span>
+
+                      {hasUsage && (
+                        <span className="savings-goal-card-used-note">
+                          {formatCurrency(goal.saved_amount)} available ·{" "}
+                          {formatCurrency(totalUsed)} used
+                        </span>
+                      )}
+
+                    </div>
+
+                    <span className="savings-goal-progress-pill">
+                      {(progress * 100).toFixed(1)}% complete
+                    </span>
+
+                  </div>
+
+                  <div className="savings-goal-track">
+                    <div
+                      className="savings-goal-fill"
+                      style={{ width: `${progress * 100}%` }}
+                    />
+                  </div>
+
+                  <div className="savings-goal-meta">
+
+                    {goal.target_date && (
+                      <span className="savings-goal-meta-chip">
+                        📅 {formatMonthLabel(goal.target_date)}
+                      </span>
+                    )}
+
+                    {goal.status === "Active" && goal.contribution_amount > 0 && typeof goal.period_remaining === "number" && (
+
+                      goal.period_remaining > 0 ? (
+                        <span className="savings-goal-meta-chip savings-goal-meta-chip-accent">
+                          ⏳ {formatCurrency(goal.period_remaining)} remaining{" "}
+                          {FREQUENCY_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}
+                        </span>
+                      ) : (
+                        <span className="savings-goal-meta-chip">
+                          ✅ Contribution complete{" "}
+                          {FREQUENCY_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}
+                        </span>
+                      )
+
+                    )}
+
+                  </div>
+
+                </div>
+
+              );
+
+            })}
+
+          </div>
+
+        </div>
+
+      )}
+
+      {completedSavingsGoals.length > 0 && (
+
+        <div className="result-section">
+
+          <h3>
+            Completed Goals
+          </h3>
+
+          <div className="savings-goals-grid">
+
+            {completedSavingsGoals.map((goal) => (
+
+              <div className="savings-goal-card savings-goal-card-completed" key={goal.goal_id}>
+
+                <div className="savings-goal-card-header">
+
+                  <span className="savings-goal-icon-badge">{goal.icon}</span>
+
+                  <div className="savings-goal-card-title-group">
+
+                    <span className="savings-goal-card-title">{goal.name}</span>
+
+                    <span className="savings-goal-card-subtitle">
+                      ✅ Completed · {formatCurrency(goal.target_amount)} target reached
+                    </span>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            ))}
+
+          </div>
+
+        </div>
+
+      )}
+
+
+      {/* =================================================
+          Suggested Financial Plan
+          ================================================= */}
+
+      <div className="result-section">
+
+        <h3>
+          🎯{" "}
+          {appliedThisSession
+            ? "Next Suggested Plan (What-if Scenario)"
+            : "Suggested Financial Plan (What-if Scenario)"
+          }
+        </h3>
+
+        {applyBudgetMessage && (
+          <>
+            <p className="section-description plan-apply-message">{applyBudgetMessage}</p>
+            <p className="section-description">
+              Your transactions and spending history were not changed -
+              only your budget amounts were updated.
+            </p>
+          </>
+        )}
+
+        {applyBudgetError && (
+          <p className="form-error">{applyBudgetError}</p>
+        )}
+
+        {reducibleCategories.length > 0 ? (
+
+          <>
+
+            <p className="section-description">
+
+              {appliedThisSession ? (
+
+                <>
+                  Categories below are still above your usual range
+                  after your applied plan - another possible
+                  scenario, not a required target.
+                </>
+
+              ) : (
+
+                <>
+                  Adjusts discretionary categories above their usual
+                  range; essential expenses are kept unchanged.
+                </>
+
+              )}
+
+            </p>
+
+            <table className="data-table">
+
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Current</th>
+                  <th>Suggested</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr>
+
+                  <td>
+                    💰 Savings
+                  </td>
+
+                  <td>
+                    {formatCurrency(
+                      result.spending_plan.savings.current_amount
+                    )}
+                  </td>
+
+                  <td>
+                    {formatCurrency(
+                      result.spending_plan.savings.suggested_amount
+                    )}
+                  </td>
+
+                </tr>
+
+                {result.spending_plan.categories.map((item) => {
+
+                  const meta = categoryDisplay(item.category);
+
+                  return (
+
+                    <tr key={item.category}>
+
+                      <td>
+                        {meta.icon} {meta.label}
+                      </td>
+
+                      <td>
+                        {formatCurrency(item.amount)}
+                      </td>
+
+                      <td>
+
+                        {item.status === "Review"
+                          ? "Review"
+                          : formatCurrency(item.suggested_amount)
+                        }
+
+                      </td>
+
+                    </tr>
+
+                  );
+
+                })}
+
+              </tbody>
+
+            </table>
+
+            <div className="plan-summary plan-summary-highlight">
+
+              <p className="plan-summary-title">If you follow this plan:</p>
+
+              <p>
+                Potential amount redirected from discretionary
+                spending:{" "}
+                <strong>
+                  {formatCurrency(
+                    result.spending_plan.savings.total_redirected
+                  )}
+                  /month
+                </strong>
+              </p>
+
+              <p>
+                Savings:{" "}
+                <strong>
+                  {formatCurrency(
+                    result.spending_plan.savings.current_amount
+                  )}
+                  {" → "}
+                  {formatCurrency(
+                    result.spending_plan.savings.suggested_amount
+                  )}
+                  /month
+                </strong>
+              </p>
+
+              <p>
+                Savings rate:{" "}
+                <strong>
+                  {formatPercent1(
+                    result.spending_plan.savings.current_rate
+                  )}
+                  {" → "}
+                  {formatPercent1(
+                    result.spending_plan.savings.suggested_rate
+                  )}
+                </strong>
+              </p>
+
+              <p>
+                Expense ratio:{" "}
+                <strong>
+                  {formatPercent1(
+                    result.features.Expense_Ratio
+                  )}
+                  {" → "}
+                  {formatPercent1(
+                    result.spending_plan.projected.expense_ratio
+                  )}
+                </strong>
+              </p>
+
+            </div>
+
+            {interactive && reducibleCategories.length > 0 && (
+
+              <>
+
+                <button
+                  type="button"
+                  className="predict-button try-plan-button"
+                  onClick={() => setPlanModalStep("preview")}
+                  disabled={loading}
+                >
+
+                  {appliedThisSession
+                    ? "🔄 Try Next Suggested Plan"
+                    : "🔄 Try Suggested Plan"
+                  }
+
+                </button>
+
+                <p className="section-description">
+                  See how the suggested changes could affect your
+                  budget before making any changes - simulating is a
+                  preview only, applying actually updates your budget.
+                </p>
+
+              </>
+
+            )}
+
+          </>
+
+        ) : (
+
+          <div className="financial-plan-priorities">
+
+            <p className="financial-plan-priority">
+              <strong>Priority 1 — Spending:</strong>{" "}
+              {flaggedCategories.length > 0 ? (
+                <>
+                  Review {categoryDisplay(flaggedCategories[0].category).label}{" "}
+                  spending{flaggedCategories[0].is_essential ? " when practical" : ""}.
+                </>
+              ) : (
+                <>No spending categories currently require review.</>
+              )}
+            </p>
+
+            <p className="financial-plan-priority">
+              <strong>Priority 2 — Savings:</strong>{" "}
+              Maintain your current savings target of{" "}
+              {formatCurrency(result.spending_plan.savings.current_amount)}/month.
+            </p>
+
+            <p className="financial-plan-priority">
+              <strong>Priority 3 — Monitoring:</strong>{" "}
+              Track your Expense Ratio and essential spending each month.
+            </p>
+
+          </div>
+
+        )}
+
+      </div>
+
+
+      {/* =================================================
+          Suggested Plan Modal - preview, then either a
+          Simulate Only readout or an Apply confirmation.
+          Nothing here calls the backend except the "Apply
+          Changes" step of the confirm screen - previewing
+          and simulating are pure arithmetic on numbers the
+          one real analysis already returned.
+          ================================================= */}
+
+      {planModalStep && (
+
+        <div className="modal-overlay" onClick={() => !applyingBudget && setPlanModalStep(null)}>
+
+          <div className="modal-card" onClick={(event) => event.stopPropagation()}>
+
+            {planModalStep === "preview" && (
+
+              <>
+
+                <h3>💡 Suggested Plan Preview</h3>
+
+                <p className="section-description">
+                  This is a planning scenario based on your{" "}
+                  {month ? formatMonthLabel(month) : "current"} spending.
+                </p>
+
+                <ul className="plan-preview-list">
+
+                  {reducibleCategories.map((item) => {
+
+                    const meta = categoryDisplay(item.category);
+
+                    return (
+
+                      <li className="plan-preview-row" key={item.category}>
+                        <span>{meta.icon} {meta.label}</span>
+                        <span>
+                          {formatCurrency(item.amount)} → {formatCurrency(item.suggested_amount)}
+                        </span>
+                      </li>
+
+                    );
+
+                  })}
+
+                  <li className="plan-preview-row plan-preview-row-savings">
+                    <span>💰 Savings</span>
+                    <span>
+                      {formatCurrency(result.spending_plan.savings.current_amount)} →{" "}
+                      {formatCurrency(result.spending_plan.savings.suggested_amount)}
+                    </span>
+                  </li>
+
+                </ul>
+
+                <p className="plan-preview-note">
+                  ⚠️ Choose Simulate Scenario to preview this with
+                  nothing changed, or Apply to Budget to actually
+                  update your budget. Your transactions are never
+                  changed either way.
+                </p>
+
+                <div className="modal-actions">
+
+                  <button
+                    type="button"
+                    className="predict-button secondary-button"
+                    onClick={() => setPlanModalStep(null)}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    className="predict-button secondary-button"
+                    onClick={() => setPlanModalStep("simulate")}
+                  >
+                    Simulate Scenario
+                  </button>
+
+                  <button
+                    type="button"
+                    className="predict-button"
+                    onClick={() => setPlanModalStep("confirm")}
+                    disabled={!userId}
+                  >
+                    Apply to Budget
+                  </button>
+
+                </div>
+
+              </>
+
+            )}
+
+            {planModalStep === "simulate" && (
+
+              <>
+
+                <h3>🔍 What-if Simulation</h3>
+
+                <p className="section-description">
+                  If you follow this suggested plan:
+                </p>
+
+                <ul className="plan-preview-list">
+
+                  {reducibleCategories.map((item) => {
+
+                    const meta = categoryDisplay(item.category);
+
+                    return (
+
+                      <li className="plan-preview-row" key={item.category}>
+                        <span>{meta.icon} {meta.label}</span>
+                        <span>
+                          {formatCurrency(item.amount)} → {formatCurrency(item.suggested_amount)}
+                        </span>
+                      </li>
+
+                    );
+
+                  })}
+
+                  <li className="plan-preview-row plan-preview-row-savings">
+                    <span>💰 Monthly Savings</span>
+                    <span>
+                      {formatCurrency(result.spending_plan.savings.current_amount)} →{" "}
+                      {formatCurrency(result.spending_plan.savings.suggested_amount)}
+                    </span>
+                  </li>
+
+                  <li className="plan-preview-row">
+                    <span>Savings Rate</span>
+                    <span>
+                      {formatPercent1(result.spending_plan.savings.current_rate)} →{" "}
+                      {formatPercent1(result.spending_plan.savings.suggested_rate)}
+                    </span>
+                  </li>
+
+                  <li className="plan-preview-row">
+                    <span>Expense Ratio</span>
+                    <span>
+                      {formatPercent1(result.features.Expense_Ratio)} →{" "}
+                      {formatPercent1(result.spending_plan.projected.expense_ratio)}
+                    </span>
+                  </li>
+
+                </ul>
+
+                <p className="plan-preview-note">
+                  ℹ️ This is a simulation only. Your budget and
+                  transactions will not be changed.
+                </p>
+
+                <div className="modal-actions">
+
+                  <button
+                    type="button"
+                    className="predict-button secondary-button"
+                    onClick={() => setPlanModalStep(null)}
+                  >
+                    Close
+                  </button>
+
+                </div>
+
+              </>
+
+            )}
+
+            {planModalStep === "confirm" && (
+
+              <>
+
+                <h3>⚠️ Confirm Budget Update</h3>
+
+                <p className="section-description">
+                  Apply the suggested plan to your{" "}
+                  {month ? formatMonthLabel(month) : "current"} budget?
+                </p>
+
+                <ul className="plan-preview-list">
+
+                  {reducibleCategories.map((item) => {
+
+                    const meta = categoryDisplay(item.category);
+
+                    return (
+
+                      <li className="plan-preview-row" key={item.category}>
+                        <span>{meta.icon} {meta.label}</span>
+                        <span>
+                          {formatCurrency(item.amount)} → <strong>{formatCurrency(item.suggested_amount)}</strong>
+                        </span>
+                      </li>
+
+                    );
+
+                  })}
+
+                  <li className="plan-preview-row plan-preview-row-savings">
+                    <span>💰 Monthly Savings Target</span>
+                    <span>
+                      {formatCurrency(result.spending_plan.savings.current_amount)} →{" "}
+                      <strong>{formatCurrency(result.spending_plan.savings.suggested_amount)}</strong>
+                    </span>
+                  </li>
+
+                </ul>
+
+                <p className="plan-preview-note">
+                  Your existing expense transactions will not be changed.
+                </p>
+
+                {applyBudgetError && (
+                  <p className="form-error">{applyBudgetError}</p>
+                )}
+
+                <div className="modal-actions">
+
+                  <button
+                    type="button"
+                    className="predict-button secondary-button"
+                    onClick={() => setPlanModalStep(null)}
+                    disabled={applyingBudget}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    className="predict-button"
+                    onClick={handleApplyToBudget}
+                    disabled={applyingBudget || !userId}
+                  >
+                    {applyingBudget ? "Applying..." : "Apply Changes"}
+                  </button>
+
+                </div>
+
+              </>
+
+            )}
+
+          </div>
+
+        </div>
+
+      )}
+
+
+    </>
+
+  );
+
+}
+
+export default RecommendationsBody;

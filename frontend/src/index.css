@@ -1,0 +1,223 @@
+:root {
+  /*
+    "Stormy Morning" palette - #384959 (dark blue-gray) / #6A89A7
+    (primary blue) / #88BDF2 (secondary blue) / #BDDDFC (light
+    blue-gray) / #FFFFFF. Status colours (success/warning/danger)
+    deliberately keep their own separate meaning and aren't part of
+    this palette swap.
+  */
+  --text: #5b7185;
+  --text-h: #384959;
+  --bg: #eaf2fb;
+  --surface: #ffffff;
+  --border: #d7e6f5;
+  --code-bg: #ffffff;
+
+  --accent: #4a6580;
+  --accent-2: #6a89a7;
+  --accent-bg: rgba(106, 137, 167, 0.12);
+  --accent-border: rgba(106, 137, 167, 0.4);
+
+  /*
+    Fixed gradient (not swapped per theme, unlike --accent above) -
+    white button text needs solid contrast against BOTH stops, which
+    conflicts with --accent also needing to be light enough to read
+    as text on a dark surface in dark mode. Keeping this pair fixed
+    and deep enough for white text keeps buttons readable in both
+    themes without duplicating it in the dark-mode blocks below.
+  */
+  --gradient: linear-gradient(135deg, #4a6580, #384959);
+
+  --social-bg: rgba(106, 137, 167, 0.08);
+  --shadow:
+    rgba(15, 23, 42, 0.04) 0 1px 2px, rgba(15, 23, 42, 0.06) 0 8px 24px;
+  --shadow-lg:
+    rgba(15, 23, 42, 0.06) 0 2px 4px, rgba(15, 23, 42, 0.1) 0 16px 40px;
+
+  --success: #059669;
+  --success-bg: rgba(5, 150, 105, 0.08);
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.08);
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.08);
+  --purple: #7c3aed;
+  --purple-bg: rgba(124, 58, 237, 0.08);
+
+  --cat-1: #2a78d6;
+  --cat-2: #eb6834;
+  --cat-3: #1baf7a;
+  --cat-4: #eda100;
+  --cat-5: #e87ba4;
+  --cat-6: #008300;
+  --cat-7: #4a3aa7;
+  --cat-8: #e34948;
+  --cat-other: #898781;
+
+  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Plus Jakarta Sans', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 16px/155% var(--sans);
+  letter-spacing: 0;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/*
+  Dark tokens apply when the OS prefers dark AND the viewer hasn't
+  explicitly chosen "light" (data-theme="light"), or when the viewer
+  has explicitly chosen "dark" (data-theme="dark") regardless of OS
+  preference. ThemeContext sets/clears data-theme on <html> based on
+  the saved preference (system/light/dark).
+*/
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --text: #a9bccc;
+    --text-h: #e7eef5;
+    --bg: #16202b;
+    --surface: #1e2a38;
+    --border: #2e3f52;
+    --code-bg: #1e2a38;
+
+    --accent: #88bdf2;
+    --accent-2: #bdddfc;
+    --accent-bg: rgba(136, 189, 242, 0.14);
+    --accent-border: rgba(136, 189, 242, 0.4);
+
+    --social-bg: rgba(136, 189, 242, 0.1);
+    --shadow:
+      rgba(0, 0, 0, 0.3) 0 1px 2px, rgba(0, 0, 0, 0.4) 0 8px 24px;
+    --shadow-lg:
+      rgba(0, 0, 0, 0.35) 0 2px 4px, rgba(0, 0, 0, 0.5) 0 16px 40px;
+
+    --success: #34d399;
+    --success-bg: rgba(52, 211, 153, 0.12);
+    --warning: #fbbf24;
+    --warning-bg: rgba(251, 191, 36, 0.12);
+    --danger: #f87171;
+    --danger-bg: rgba(248, 113, 113, 0.12);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167, 139, 250, 0.14);
+
+    --cat-1: #3987e5;
+    --cat-2: #d95926;
+    --cat-3: #199e70;
+    --cat-4: #c98500;
+    --cat-5: #d55181;
+    --cat-6: #008300;
+    --cat-7: #9085e9;
+    --cat-8: #e66767;
+    --cat-other: #898781;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --text: #a9bccc;
+  --text-h: #e7eef5;
+  --bg: #16202b;
+  --surface: #1e2a38;
+  --border: #2e3f52;
+  --code-bg: #1e2a38;
+
+  --accent: #88bdf2;
+  --accent-2: #bdddfc;
+  --accent-bg: rgba(136, 189, 242, 0.14);
+  --accent-border: rgba(136, 189, 242, 0.4);
+
+  --social-bg: rgba(136, 189, 242, 0.1);
+  --shadow:
+    rgba(0, 0, 0, 0.3) 0 1px 2px, rgba(0, 0, 0, 0.4) 0 8px 24px;
+  --shadow-lg:
+    rgba(0, 0, 0, 0.35) 0 2px 4px, rgba(0, 0, 0, 0.5) 0 16px 40px;
+
+  --success: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.12);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --purple: #a78bfa;
+  --purple-bg: rgba(167, 139, 250, 0.14);
+
+  --cat-1: #3987e5;
+  --cat-2: #d95926;
+  --cat-3: #199e70;
+  --cat-4: #c98500;
+  --cat-5: #d55181;
+  --cat-6: #008300;
+  --cat-7: #9085e9;
+  --cat-8: #e66767;
+  --cat-other: #898781;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 40px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0 0 12px;
+
+  @media (max-width: 640px) {
+    font-size: 30px;
+  }
+}
+
+h2 {
+  font-size: 22px;
+  line-height: 128%;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+
+h3 {
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+code {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--bg);
+}

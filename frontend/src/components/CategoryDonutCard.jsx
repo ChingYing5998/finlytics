@@ -51,7 +51,7 @@ const formatPercent1 = (ratio) =>
 // passes 2 to match its own 2-decimal transaction table.
 function CategoryDonutCard({
   title = "Spending by Category",
-  icon = "🍩",
+  icon = <span className="material-symbols-outlined" aria-hidden="true">pie_chart</span>,
   headerLink,
   monthExpenses,
   prevMonthExpenses,

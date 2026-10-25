@@ -2155,6 +2155,10 @@ select option {
   color: var(--success);
 }
 
+.section-icon-badge .material-symbols-outlined {
+  font-size: 18px;
+}
+
 .dashboard-link-button {
   display: inline-block;
   width: auto;
@@ -2233,6 +2237,30 @@ select option {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+/* ---- Notification Bell ---- */
+.notif-bell-button {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-h);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+
+  & .material-symbols-outlined {
+    font-size: 22px;
+  }
+
+  &:hover {
+    background: var(--bg);
+  }
 }
 
 /* ---- Budgets hero header ---- */
@@ -3699,8 +3727,14 @@ select option {
 
 .savings-funded-info-icon {
   margin-left: 4px;
-  font-size: 11px;
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--text);
   cursor: help;
+
+  & .material-symbols-outlined {
+    font-size: 18px;
+  }
 }
 
 .savings-funded-compact-chevron {
@@ -5060,7 +5094,12 @@ select option {
   justify-content: center;
   font-size: 20px;
   background: var(--accent-bg);
+  color: var(--accent);
   flex-shrink: 0;
+
+  & .material-symbols-outlined {
+    font-size: 24px;
+  }
 }
 
 .day-panel-total-label {
@@ -5295,7 +5334,12 @@ select option {
   justify-content: center;
   border-radius: 14px;
   background: var(--accent-bg);
+  color: var(--accent);
   font-size: 22px;
+
+  & .material-symbols-outlined {
+    font-size: 26px;
+  }
 }
 
 .budget-monthly-header-title {
@@ -5321,6 +5365,11 @@ select option {
   color: var(--text-h);
 }
 
+.budget-monthly-month-pill .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--accent);
+}
+
 .budget-monthly-figures {
   display: flex;
   align-items: center;
@@ -5344,6 +5393,20 @@ select option {
   justify-content: center;
   border-radius: 14px;
   font-size: 22px;
+
+  & .material-symbols-outlined {
+    font-size: 26px;
+  }
+}
+
+.budget-monthly-figure-icon-spent {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.budget-monthly-figure-icon-remaining {
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 .budget-monthly-figure-icon-spent {
@@ -5512,7 +5575,7 @@ select option {
 
 .budget-stat-card-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
@@ -5563,6 +5626,7 @@ select option {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text-h);
+  white-space: nowrap;
 }
 
 .budget-stat-card-sub {

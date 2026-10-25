@@ -435,7 +435,13 @@ function Expenses() {
         <section className="card">
 
           <div className="card-header-row">
-            <h3><span className="section-icon-badge section-icon-badge-accent">🗓️</span>Transactions ({sortedExpenses.length})</h3>
+              <h3>
+                <span className="section-icon-badge section-icon-badge-accent">
+                  <span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                </span>
+                Transactions ({sortedExpenses.length})
+              </h3>  
+            
             <span className="expenses-header-total">{headerTotalLabel}: {formatCurrency2(headerTotalValue)}</span>
           </div>
 
@@ -691,11 +697,15 @@ function Expenses() {
           >
 
             <div className="card-header-row">
-              <h3>
-                <span className="section-icon-badge section-icon-badge-warning">💳</span>
-                Spending from Savings
-                <span className="savings-funded-info-icon" title="Spending covered by money already saved, not this month's income">ℹ️</span>
-              </h3>
+                <h3>
+                  <span className="section-icon-badge section-icon-badge-warning">
+                    <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+                  </span>
+                  Spending from Savings
+                  <span className="savings-funded-info-icon" title="Spending covered by money already saved, not this month's income">
+                    <span className="material-symbols-outlined" aria-hidden="true">info</span>
+                  </span>
+                </h3>
               {savingsFundedExpenses.length > 0 && <span className="savings-funded-compact-chevron">›</span>}
             </div>
 
@@ -712,7 +722,12 @@ function Expenses() {
 
           <div className="card">
 
-            <h3><span className="section-icon-badge section-icon-badge-accent">💡</span>Expense Insights</h3>
+            <h3>
+              <span className="section-icon-badge section-icon-badge-accent">
+                <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+              </span>
+              Expense Insights
+            </h3>
 
             {monthExpenses.length === 0 ? (
 

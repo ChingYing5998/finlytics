@@ -358,7 +358,9 @@ function Budgets() {
 
           <div className="budget-monthly-header-left">
 
-            <span className="budget-monthly-header-icon" aria-hidden="true">📊</span>
+            <span className="budget-monthly-header-icon" aria-hidden="true">
+              <span className="material-symbols-outlined">account_balance_wallet</span>
+            </span>
 
             <div>
               <h2 className="budget-monthly-header-title">Monthly Budget</h2>
@@ -369,7 +371,8 @@ function Budgets() {
 
           {!loading && summary && (
             <span className="budget-monthly-month-pill">
-              📅 {monthLabel}
+              <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+              {monthLabel}
             </span>
           )}
 
@@ -387,7 +390,9 @@ function Budgets() {
 
               <div className="budget-monthly-figure">
 
-                <span className="budget-monthly-figure-icon budget-monthly-figure-icon-spent" aria-hidden="true">👛</span>
+                <span className="budget-monthly-figure-icon budget-monthly-figure-icon-spent" aria-hidden="true">
+                  <span className="material-symbols-outlined">payments</span>
+                </span>
 
                 <div>
                   <p className="budget-monthly-figure-amount">{formatCurrencyWhole(totalActual)}</p>
@@ -401,7 +406,9 @@ function Budgets() {
 
               <div className="budget-monthly-figure">
 
-                <span className="budget-monthly-figure-icon budget-monthly-figure-icon-remaining" aria-hidden="true">🪙</span>
+                <span className="budget-monthly-figure-icon budget-monthly-figure-icon-remaining" aria-hidden="true">
+                  <span className="material-symbols-outlined">money_bag</span>
+                </span>
 
                 <div>
                   <p className={`budget-monthly-figure-amount ${remaining < 0 ? "budget-monthly-figure-amount-negative" : ""}`}>
@@ -449,7 +456,7 @@ function Budgets() {
                 : `${formatCurrencyWhole(Math.abs(remaining))} over budget`}
             </p>
 
-            <div className="budget-stat-cards-row">
+                        <div className="budget-stat-cards-row">
 
               <div className="budget-stat-card budget-stat-card-healthy">
                 <button
@@ -462,16 +469,15 @@ function Budgets() {
                   ›
                 </button>
                 <div className="budget-stat-card-top">
-                  <span className="budget-stat-card-icon" aria-hidden="true">✓</span>
+                  <span className="budget-stat-card-icon" aria-hidden="true">
+                    <span className="material-symbols-outlined">check</span>
+                  </span>
                   <div className="budget-stat-card-text">
                     <p className="budget-stat-card-count">{withinCount}</p>
                     <p className="budget-stat-card-label">Within Budget</p>
                     <p className="budget-stat-card-sub">categories</p>
                   </div>
                 </div>
-                <svg className="budget-stat-card-wave" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M0 20 Q 20 6, 40 20 T 80 20 T 120 20 T 160 20" fill="none" stroke="currentColor" strokeWidth="2" />
-                </svg>
               </div>
 
               <div className="budget-stat-card budget-stat-card-moderate">
@@ -485,16 +491,15 @@ function Budgets() {
                   ›
                 </button>
                 <div className="budget-stat-card-top">
-                  <span className="budget-stat-card-icon" aria-hidden="true">!</span>
+                  <span className="budget-stat-card-icon" aria-hidden="true">
+                    <span className="material-symbols-outlined">priority_high</span>
+                  </span>
                   <div className="budget-stat-card-text">
                     <p className="budget-stat-card-count">{approachingCount}</p>
                     <p className="budget-stat-card-label">Approaching Limit</p>
                     <p className="budget-stat-card-sub">categories</p>
                   </div>
                 </div>
-                <svg className="budget-stat-card-wave" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M0 14 Q 20 28, 40 14 T 80 14 T 120 14 T 160 14" fill="none" stroke="currentColor" strokeWidth="2" />
-                </svg>
               </div>
 
               <div className="budget-stat-card budget-stat-card-unhealthy">
@@ -508,16 +513,15 @@ function Budgets() {
                   ›
                 </button>
                 <div className="budget-stat-card-top">
-                  <span className="budget-stat-card-icon" aria-hidden="true">✕</span>
+                  <span className="budget-stat-card-icon" aria-hidden="true">
+                    <span className="material-symbols-outlined">close</span>
+                  </span>
                   <div className="budget-stat-card-text">
                     <p className="budget-stat-card-count">{overCount}</p>
                     <p className="budget-stat-card-label">Over Budget</p>
                     <p className="budget-stat-card-sub">categories</p>
                   </div>
                 </div>
-                <svg className="budget-stat-card-wave" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M0 10 Q 20 24, 40 10 T 80 10 T 120 10 T 160 10" fill="none" stroke="currentColor" strokeWidth="2" />
-                </svg>
               </div>
 
             </div>

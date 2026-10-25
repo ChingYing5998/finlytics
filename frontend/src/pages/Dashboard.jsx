@@ -632,13 +632,13 @@ function Dashboard() {
 
             <div className="notif-bell-wrap">
 
-              <button
+                            <button
                 type="button"
                 className="notif-bell-button"
                 onClick={handleBellClick}
                 aria-label="Notifications"
               >
-                🔔
+                <span className="material-symbols-outlined" aria-hidden="true">notifications</span>
                 {unreadCount > 0 && (
                   <span className="notif-bell-badge">{unreadCount}</span>
                 )}
@@ -899,7 +899,12 @@ function Dashboard() {
 
         <div className="card">
 
-          <h3><span className="section-icon-badge section-icon-badge-accent">📅</span>Monthly Calendar</h3>
+          <h3>
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            </span>
+            Monthly Calendar
+          </h3>
 
           {monthExpensesLoading && monthExpenses.length === 0 ? (
 
@@ -934,7 +939,9 @@ function Dashboard() {
 
           <div className="day-panel-total-box">
 
-            <span className="day-panel-total-icon">💳</span>
+              <span className="day-panel-total-icon">
+                <span className="material-symbols-outlined" aria-hidden="true">payments</span>
+              </span>
 
             <div>
               <p className="day-panel-total-label">Total Expenses</p>
@@ -1006,8 +1013,12 @@ function Dashboard() {
         <div className="card">
 
           <div className="trend-chart-card-header">
-            <h3><span className="section-icon-badge section-icon-badge-accent">📈</span>Income vs Expenses</h3>
-
+              <h3>
+                <span className="section-icon-badge section-icon-badge-accent">
+                  <span className="material-symbols-outlined" aria-hidden="true">analytics</span>
+                </span>
+                Income vs Expenses
+              </h3>
             <select
               className="trend-months-select"
               value={trendMonths}
@@ -1027,8 +1038,12 @@ function Dashboard() {
         <div className="card">
 
           <div className="category-donut-header">
-            <h3><span className="section-icon-badge section-icon-badge-accent">📊</span>Top Spending Categories</h3>
-
+              <h3>
+                <span className="section-icon-badge section-icon-badge-accent">
+                  <span className="material-symbols-outlined" aria-hidden="true">pie_chart</span>
+                </span>
+                Top Spending Categories
+              </h3>
             <div className="category-donut-header-controls">
               <select
                 className="simple-select"

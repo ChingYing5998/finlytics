@@ -52,3 +52,5 @@ $RECYCLE.BIN/
 *.lnk
 # Large trained model files (over GitHub 100 MB limit)
 models/
+
+finance.db

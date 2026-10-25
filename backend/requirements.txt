@@ -1,0 +1,24 @@
+# Web framework
+Flask==3.1.3
+flask-cors==6.0.5
+gunicorn==23.0.0
+python-dotenv==1.2.3
+google-auth==2.59.0
+
+# ML / data
+joblib==1.6.0
+numpy==2.4.6
+shap==0.51.0
+
+# CPU-only PyTorch build. tabpfn depends on torch, and installing it
+# without this line pulls the full CUDA build (2GB+ of NVIDIA
+# packages) that a CPU-only host like Render's free/starter tier
+# doesn't have a GPU for and can't use. This line must stay above
+# tabpfn so pip resolves torch from here first.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.0
+
+tabpfn==9.0.0
+
+# PDF generation (Financial History -> Export Report)
+reportlab==5.0.1

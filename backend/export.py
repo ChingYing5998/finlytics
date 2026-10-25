@@ -1,0 +1,371 @@
+# ==========================================================
+# export.py
+# Data Export (Settings -> Data & Privacy -> Export Data)
+# ==========================================================
+# Bundles the user's own records into a ZIP of CSV files, grouped
+# the same way the Settings UI lets them pick: Transactions,
+# Financial Analysis, AI Recommendations, Budgets, Savings Goals.
+# Each group is independent - a user who only wants their raw
+# transactions doesn't have to download analysis/recommendation data
+# they didn't ask for, and vice versa.
+
+import csv
+import io
+import traceback
+import zipfile
+from datetime import date
+
+from flask import Blueprint, request, jsonify, send_file
+
+from database import (
+    get_connection,
+    get_budgets,
+    list_expenses,
+    split_expense_by_funding_source,
+    get_savings_goals
+)
+from preprocessing import compute_financial_profile
+
+
+export_bp = Blueprint("export", __name__)
+
+VALID_GROUPS = (
+    "transactions", "financial_analysis", "recommendations",
+    "budgets", "savings_goals"
+)
+
+
+def _csv_bytes(fieldnames, rows):
+
+    buffer = io.StringIO()
+
+    writer = csv.DictWriter(buffer, fieldnames=fieldnames)
+    writer.writeheader()
+
+    for row in rows:
+        writer.writerow(row)
+
+    # utf-8-sig so the RM amounts and the file in general open with
+    # correct encoding straight in Excel, not just text editors.
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+def _build_transactions_csv(user_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT expense_date, type, category, amount, description
+        FROM expenses
+        WHERE user_id = ?
+        ORDER BY expense_date ASC, expense_id ASC
+    """, (user_id,))
+
+    rows = [dict(row) for row in cursor.fetchall()]
+
+    connection.close()
+
+    return _csv_bytes(
+        ["Date", "Type", "Category", "Amount (RM)", "Description"],
+        [
+            {
+                "Date": row["expense_date"],
+                "Type": row["type"],
+                "Category": (row["category"] or "").replace("_", " "),
+                "Amount (RM)": row["amount"],
+                "Description": row["description"] or ""
+            }
+            for row in rows
+        ]
+    )
+
+
+def _build_financial_analysis_csv(user_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT
+            p.created_at, p.spending_behaviour,
+            p.Healthy_probability, p.Moderate_probability, p.Unhealthy_probability,
+            f.month AS analysed_month, f.Income, f.Desired_Savings, f.Rent,
+            f.Groceries, f.Transport, f.Utilities, f.Entertainment, f.Eating_Out,
+            f.Miscellaneous
+        FROM predictions p
+        JOIN financial_data f ON f.financial_id = p.financial_id
+        WHERE p.user_id = ?
+          AND (
+            f.month IS NULL
+            OR p.prediction_id = (
+                SELECT MAX(p2.prediction_id)
+                FROM predictions p2
+                JOIN financial_data f2 ON f2.financial_id = p2.financial_id
+                WHERE p2.user_id = p.user_id AND f2.month = f.month
+            )
+          )
+        ORDER BY p.prediction_id ASC
+    """, (user_id,))
+
+    rows = [dict(row) for row in cursor.fetchall()]
+
+    connection.close()
+
+    output_rows = []
+
+    for row in rows:
+
+        try:
+            profile = compute_financial_profile(row)
+        except (ValueError, KeyError, TypeError):
+            # A row with no/zero/malformed income can't be re-profiled
+            # (division by zero or a bad type) - skip it rather than
+            # fail the whole export over one historical row.
+            continue
+
+        output_rows.append({
+            "Month": row["analysed_month"] or (row["created_at"] or "")[:7],
+            "Spending Behaviour": row["spending_behaviour"],
+            "Savings Rate (%)": round(profile["Savings_Rate"] * 100, 2),
+            "Expense Ratio (%)": round(profile["Expense_Ratio"] * 100, 2),
+            "Essential Spending Ratio (%)": round(profile["Essential_Spending_Ratio"] * 100, 2),
+            "Healthy Probability (%)": round((row["Healthy_probability"] or 0) * 100, 2),
+            "Moderate Probability (%)": round((row["Moderate_probability"] or 0) * 100, 2),
+            "Unhealthy Probability (%)": round((row["Unhealthy_probability"] or 0) * 100, 2)
+        })
+
+    return _csv_bytes(
+        [
+            "Month", "Spending Behaviour", "Savings Rate (%)", "Expense Ratio (%)",
+            "Essential Spending Ratio (%)", "Healthy Probability (%)",
+            "Moderate Probability (%)", "Unhealthy Probability (%)"
+        ],
+        output_rows
+    )
+
+
+def _build_recommendations_csv(user_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT f.month AS analysed_month, p.created_at, p.spending_behaviour,
+               r.recommendation
+        FROM recommendations r
+        JOIN predictions p ON p.prediction_id = r.prediction_id
+        JOIN financial_data f ON f.financial_id = p.financial_id
+        WHERE p.user_id = ?
+          AND (
+            f.month IS NULL
+            OR p.prediction_id = (
+                SELECT MAX(p2.prediction_id)
+                FROM predictions p2
+                JOIN financial_data f2 ON f2.financial_id = p2.financial_id
+                WHERE p2.user_id = p.user_id AND f2.month = f.month
+            )
+          )
+        ORDER BY p.prediction_id ASC, r.recommendation_id ASC
+    """, (user_id,))
+
+    rows = [dict(row) for row in cursor.fetchall()]
+
+    connection.close()
+
+    return _csv_bytes(
+        ["Month", "Spending Behaviour", "Recommendation"],
+        [
+            {
+                "Month": row["analysed_month"] or (row["created_at"] or "")[:7],
+                "Spending Behaviour": row["spending_behaviour"],
+                "Recommendation": row["recommendation"]
+            }
+            for row in rows
+        ]
+    )
+
+
+def _build_budgets_csv(user_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT DISTINCT month FROM budgets WHERE user_id = ? ORDER BY month ASC
+    """, (user_id,))
+
+    months = [row["month"] for row in cursor.fetchall()]
+
+    connection.close()
+
+    output_rows = []
+
+    for month in months:
+
+        budget_amounts = get_budgets(user_id, month)
+        expenses = list_expenses(user_id, month=month)
+
+        actual_totals = {}
+
+        for expense in expenses:
+
+            income_funded_amount, _ = split_expense_by_funding_source(expense)
+
+            actual_totals[expense["category"]] = (
+                actual_totals.get(expense["category"], 0) + income_funded_amount
+            )
+
+        for category in sorted(budget_amounts):
+
+            budget_amount = budget_amounts[category]
+            actual_amount = actual_totals.get(category, 0)
+
+            if actual_amount > budget_amount:
+                status = "Over Budget"
+            elif actual_amount >= budget_amount * 0.8:
+                status = "Approaching Limit"
+            else:
+                status = "Within Budget"
+
+            output_rows.append({
+                "Month": month,
+                "Category": category.replace("_", " "),
+                "Budget (RM)": budget_amount,
+                "Spent (RM)": round(actual_amount, 2),
+                "Status": status
+            })
+
+    return _csv_bytes(
+        ["Month", "Category", "Budget (RM)", "Spent (RM)", "Status"],
+        output_rows
+    )
+
+
+def _build_savings_goals_csv(user_id):
+
+    goals = get_savings_goals(user_id)
+
+    return _csv_bytes(
+        [
+            "Goal", "Target Amount (RM)", "Saved Amount (RM)", "Target Date",
+            "Monthly Contribution (RM)", "Linked Category", "Status"
+        ],
+        [
+            {
+                "Goal": goal["name"],
+                "Target Amount (RM)": goal["target_amount"],
+                "Saved Amount (RM)": round(goal["saved_amount"], 2),
+                "Target Date": goal["target_date"] or "",
+                "Monthly Contribution (RM)": goal["monthly_contribution"] or 0,
+                "Linked Category": (goal["linked_category"] or "").replace("_", " "),
+                "Status": goal["status"]
+            }
+            for goal in goals
+        ]
+    )
+
+
+def _build_savings_goal_contributions_csv(user_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT g.name AS goal_name, c.amount, c.contribution_date, c.type, c.note
+        FROM savings_goal_contributions c
+        JOIN savings_goals g ON g.goal_id = c.goal_id
+        WHERE c.user_id = ?
+        ORDER BY c.contribution_date ASC, c.contribution_id ASC
+    """, (user_id,))
+
+    rows = [dict(row) for row in cursor.fetchall()]
+
+    connection.close()
+
+    return _csv_bytes(
+        ["Date", "Goal", "Amount (RM)", "Type", "Note"],
+        [
+            {
+                "Date": row["contribution_date"],
+                "Goal": row["goal_name"],
+                "Amount (RM)": row["amount"],
+                "Type": row["type"],
+                "Note": row["note"] or ""
+            }
+            for row in rows
+        ]
+    )
+
+
+# Each data group maps to one or more (filename, builder) pairs -
+# Savings Goals is the only group that spans two files, since goal
+# summaries and the contribution log have unrelated columns.
+_GROUP_FILES = {
+    "transactions": [("transactions.csv", _build_transactions_csv)],
+    "financial_analysis": [("financial_analysis.csv", _build_financial_analysis_csv)],
+    "recommendations": [("recommendations.csv", _build_recommendations_csv)],
+    "budgets": [("budgets.csv", _build_budgets_csv)],
+    "savings_goals": [
+        ("savings_goals.csv", _build_savings_goals_csv),
+        ("savings_goal_contributions.csv", _build_savings_goal_contributions_csv)
+    ]
+}
+
+
+@export_bp.route("/export/data", methods=["GET"])
+def export_data():
+
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    groups = [group for group in request.args.get("groups", "").split(",") if group]
+
+    invalid_groups = [group for group in groups if group not in VALID_GROUPS]
+
+    if invalid_groups:
+        return jsonify({"error": f"Unknown data group(s): {', '.join(invalid_groups)}"}), 400
+
+    if not groups:
+        return jsonify({"error": "Select at least one data group to export."}), 400
+
+    try:
+
+        buffer = io.BytesIO()
+
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+
+            for group in groups:
+                for filename, builder in _GROUP_FILES[group]:
+
+                    try:
+                        zip_file.writestr(filename, builder(user_id))
+
+                    except Exception:
+                        # One group's data shouldn't be able to sink the
+                        # whole export - write a short note in its place
+                        # and keep going, so the other selected files
+                        # still download successfully.
+                        traceback.print_exc()
+                        zip_file.writestr(
+                            filename.replace(".csv", "_error.txt"),
+                            f"Could not generate {filename} - please try again "
+                            "or contact support if this keeps happening.\n"
+                        )
+
+        buffer.seek(0)
+
+        return send_file(
+            buffer,
+            mimetype="application/zip",
+            as_attachment=True,
+            download_name=f"Finlytics_Export_{date.today().isoformat()}.zip"
+        )
+
+    except Exception as error:
+
+        traceback.print_exc()
+
+        return jsonify({"error": f"Export failed: {error}"}), 500

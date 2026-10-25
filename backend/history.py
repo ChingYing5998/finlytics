@@ -1,0 +1,285 @@
+# ==========================================================
+# history.py
+# Financial / AI Assessment History
+# ==========================================================
+
+from flask import Blueprint, request, jsonify
+
+from database import (
+    get_assessment_history,
+    get_assessment_detail,
+    get_prediction_id_for_month,
+    get_savings_goals,
+    get_savings_funded_totals_by_category,
+    get_monthly_trends
+)
+from preprocessing import compute_financial_profile
+from recommendation import (
+    build_spending_plan,
+    attach_savings_goals,
+    describe_shap_explanation,
+    get_top_shap_feature
+)
+
+
+history_bp = Blueprint("history", __name__)
+
+
+@history_bp.route("/financial-history", methods=["GET"])
+def financial_history():
+
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    month = request.args.get("month")
+
+    history = get_assessment_history(user_id, month=month)
+
+    return jsonify({
+        "success": True,
+        "history": history
+    })
+
+
+# ==========================================================
+# Monthly Trends (Income vs Expenses, Savings, Spending by Category)
+# ==========================================================
+# Built from real expense/income data over time, independent of
+# whether an AI Spending Analysis was ever run for those months.
+
+@history_bp.route("/financial-trends", methods=["GET"])
+def financial_trends():
+
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    months = request.args.get("months", default=6, type=int)
+    months = max(1, min(months, 24))
+
+    trends = get_monthly_trends(user_id, months=months)
+
+    return jsonify({
+        "success": True,
+        "monthly_summary": trends["monthly_summary"],
+        "category_totals": trends["category_totals"]
+    })
+
+
+# ==========================================================
+# Rebuild The Recommendations View For One Past Assessment
+# ==========================================================
+# Shared by the "view one past assessment" route and "load whatever
+# was analysed for this month" route below - neither re-runs the
+# model, both just replay the financial data and SHAP values that
+# were recorded at the time through the same deterministic
+# spending-plan/explanation functions a live analysis uses.
+
+def _build_assessment_payload(user_id, detail):
+
+    profile = compute_financial_profile({
+        "Income": detail["Income"],
+        "Desired_Savings": detail["Desired_Savings"],
+        "Rent": detail["Rent"],
+        "Groceries": detail["Groceries"],
+        "Transport": detail["Transport"],
+        "Utilities": detail["Utilities"],
+        "Entertainment": detail["Entertainment"],
+        "Eating_Out": detail["Eating_Out"],
+        "Miscellaneous": detail["Miscellaneous"] or 0
+    })
+
+    # savings_goals/savings_funded_categories reflect the user's
+    # CURRENT goals, not a historical snapshot (goal state was never
+    # recorded at analysis time) - the same approach already taken
+    # for spending_plan, which also re-evaluates today's dataset
+    # reference ranges rather than replaying frozen ones.
+    savings_goals = get_savings_goals(user_id)
+
+    spending_plan = build_spending_plan(profile)
+    spending_plan["categories"] = attach_savings_goals(
+        spending_plan["categories"], savings_goals
+    )
+
+    savings_funded_categories = (
+        get_savings_funded_totals_by_category(user_id, detail["analysed_month"])
+        if detail["analysed_month"] else []
+    )
+
+    shap_explanation = {
+        "Savings_Rate": detail["shap_Savings_Rate"],
+        "Expense_Ratio": detail["shap_Expense_Ratio"],
+        "Essential_Spending_Ratio": detail["shap_Essential_Spending_Ratio"]
+    }
+
+    has_shap = all(value is not None for value in shap_explanation.values())
+
+    explanation_text = (
+        describe_shap_explanation(shap_explanation, detail["spending_behaviour"])
+        if has_shap else ""
+    )
+
+    return {
+        "success": True,
+        "prediction_id": detail["prediction_id"],
+        "created_at": detail["created_at"],
+        "month": detail["analysed_month"],
+        "analysed_month": detail["analysed_month"],
+        "spending_behaviour": detail["spending_behaviour"],
+        "probabilities": {
+            "Healthy": detail["Healthy_probability"],
+            "Moderate": detail["Moderate_probability"],
+            "Unhealthy": detail["Unhealthy_probability"]
+        },
+        "features": {
+            "Income": profile["Income"],
+            "Desired_Savings": profile["Desired_Savings"],
+            "Savings_Rate": profile["Savings_Rate"],
+            "Expense_Ratio": profile["Expense_Ratio"],
+            "Essential_Spending_Ratio": profile["Essential_Spending_Ratio"],
+            "Miscellaneous": profile["Miscellaneous"],
+            "Total_Expenses": profile["Total_Expenses"]
+        },
+        "shap_explanation": shap_explanation if has_shap else None,
+        "top_shap_feature": get_top_shap_feature(shap_explanation) if has_shap else None,
+        "explanation_text": explanation_text,
+        "spending_plan": spending_plan,
+        "recommendations": detail["recommendations"],
+        "savings_goals": savings_goals,
+        "savings_funded_categories": savings_funded_categories
+    }
+
+
+# ==========================================================
+# Detail For One Past Assessment
+# ==========================================================
+# Rebuilds the same recommendation view a live analysis produces,
+# from the financial data and SHAP values recorded at the time -
+# it does not re-run the model, so it reflects what was actually
+# predicted then rather than a fresh prediction under today's model.
+
+@history_bp.route("/financial-history/<int:prediction_id>", methods=["GET"])
+def financial_history_detail(prediction_id):
+
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    detail = get_assessment_detail(user_id, prediction_id)
+
+    if not detail:
+        return jsonify({"error": "No matching record was found."}), 404
+
+    return jsonify(_build_assessment_payload(user_id, detail))
+
+
+# ==========================================================
+# Whatever Was Analysed For A Given Month
+# ==========================================================
+# AI Analysis's month picker uses this to load an already-saved
+# analysis the moment the user switches months, rather than only
+# ever showing "Analyse My Spending"'s result for whichever month
+# happened to be selected when they last clicked it. Since
+# save_prediction() now keeps one record per (user_id, month), this
+# is unambiguous - there's exactly one (or zero) analysis for a
+# given month to show.
+
+@history_bp.route("/assessment-for-month", methods=["GET"])
+def assessment_for_month():
+
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    month = request.args.get("month")
+
+    if not month:
+        return jsonify({"error": "month is required."}), 400
+
+    prediction_id = get_prediction_id_for_month(user_id, month)
+
+    if not prediction_id:
+        return jsonify({"success": True, "found": False})
+
+    detail = get_assessment_detail(user_id, prediction_id)
+
+    if not detail:
+        return jsonify({"success": True, "found": False})
+
+    payload = _build_assessment_payload(user_id, detail)
+    payload["found"] = True
+
+    return jsonify(payload)
+
+
+# ==========================================================
+# Compare Two Periods
+# ==========================================================
+# Financial History's "Compare Periods" card - each side needs an
+# analysis to have been run for that month (same "latest per month"
+# record everything else here replays), since Savings Rate/Expense
+# Ratio/Behaviour only exist once /analyse has produced them. Income/
+# Total Expenses come from that same snapshot rather than a fresh
+# query against today's expenses rows, so the numbers always match
+# what that month's own analysis actually saw.
+
+def _build_compare_period(user_id, month):
+
+    prediction_id = get_prediction_id_for_month(user_id, month)
+
+    if not prediction_id:
+        return {"month": month, "found": False}
+
+    detail = get_assessment_detail(user_id, prediction_id)
+
+    if not detail:
+        return {"month": month, "found": False}
+
+    profile = compute_financial_profile({
+        "Income": detail["Income"],
+        "Desired_Savings": detail["Desired_Savings"],
+        "Rent": detail["Rent"],
+        "Groceries": detail["Groceries"],
+        "Transport": detail["Transport"],
+        "Utilities": detail["Utilities"],
+        "Entertainment": detail["Entertainment"],
+        "Eating_Out": detail["Eating_Out"],
+        "Miscellaneous": detail["Miscellaneous"] or 0
+    })
+
+    return {
+        "month": month,
+        "found": True,
+        "income": profile["Income"],
+        "total_expenses": profile["Total_Expenses"],
+        "savings_rate": profile["Savings_Rate"],
+        "expense_ratio": profile["Expense_Ratio"],
+        "essential_spending_ratio": profile["Essential_Spending_Ratio"],
+        "spending_behaviour": detail["spending_behaviour"]
+    }
+
+
+@history_bp.route("/financial-history/compare", methods=["GET"])
+def financial_history_compare():
+
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    month1 = request.args.get("month1")
+    month2 = request.args.get("month2")
+
+    if not month1 or not month2:
+        return jsonify({"error": "month1 and month2 are required."}), 400
+
+    return jsonify({
+        "success": True,
+        "period1": _build_compare_period(user_id, month1),
+        "period2": _build_compare_period(user_id, month2)
+    })

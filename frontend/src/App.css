@@ -6421,27 +6421,86 @@ select option {
   }
 }
 
-/* Unnecessary spending summary (recommendations) */
+/* Unnecessary spending (recommendations) - plain sentences for
+   first-time users */
 
-.unnecessary-summary {
-  margin: 4px 0 14px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
+.unnecessary-hero {
+  margin: 4px 0 16px;
+  padding: 18px 20px;
+  border-radius: 14px;
   color: var(--text-h);
-  line-height: 1.6;
+  line-height: 1.5;
 
   & p {
     margin: 0;
   }
 }
 
-.unnecessary-summary-high {
+.unnecessary-hero-high {
   background: var(--danger-bg);
-  border-color: var(--danger);
+
+  & .unnecessary-hero-amount {
+    color: var(--danger);
+  }
 }
 
-.unnecessary-summary-ok {
+.unnecessary-hero-ok {
   background: var(--success-bg);
-  border-color: var(--success);
+
+  & .unnecessary-hero-amount {
+    color: var(--success);
+  }
+}
+
+.unnecessary-hero-amount {
+  margin: 2px 0 !important;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.unnecessary-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.unnecessary-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text-h);
+  font-size: 14.5px;
+  line-height: 1.5;
+
+  & h4 {
+    margin: 0 0 10px;
+    font-size: 16px;
+  }
+
+  & p {
+    margin: 6px 0;
+  }
+}
+
+.unnecessary-card-more {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.unnecessary-card-ok {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.unnecessary-card-tip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--success-bg);
+  font-size: 14px;
+
+  & strong {
+    color: var(--success);
+  }
 }

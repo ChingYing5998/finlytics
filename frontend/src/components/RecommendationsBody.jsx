@@ -481,41 +481,41 @@ function RecommendationsBody({
 
         <div className="recommendations-overview-grid">
 
-          <div className="overview-tile overview-tile-danger">
-            <span className="overview-tile-icon material-symbols-outlined" aria-hidden="true">warning</span>
-            <span className="overview-tile-value">{needsAttentionCount}</span>
-            <span className="overview-tile-label">
-              Categor{needsAttentionCount === 1 ? "y" : "ies"} for Review
-            </span>
-            <p className="overview-tile-caption">
-              {needsAttentionCount > 0
-                ? `${needsAttentionCount} categor${needsAttentionCount === 1 ? "y is" : "ies are"} above your usual range and may need attention.`
-                : "No categories currently need attention."
-              }
-            </p>
-          </div>
+          {[
+            {
+              tone: "danger",
+              icon: "priority_high",
+              value: needsAttentionCount,
+              label: "For review",
+              hint: "Above your usual range - may need attention."
+            },
+            {
+              tone: "success",
+              icon: "check",
+              value: withinRangeCount,
+              label: "Within range",
+              hint: "In line with people who have the same monthly money."
+            },
+            {
+              tone: "neutral",
+              icon: "info",
+              value: specialNoteCount,
+              label: "No usual range",
+              hint: "Not enough data to compare against, or paid from savings."
+            }
+          ].map((tile) => (
 
-          <div className="overview-tile overview-tile-success">
-            <span className="overview-tile-icon material-symbols-outlined" aria-hidden="true">check_circle</span>
-            <span className="overview-tile-value">{withinRangeCount}</span>
-            <span className="overview-tile-label">Categories within range</span>
-            <p className="overview-tile-caption">
-              {withinRangeCount > 0
-                ? `${withinRangeCount} categor${withinRangeCount === 1 ? "y is" : "ies are"} within your usual range.`
-                : "No categories are within your usual range yet."
-              }
-            </p>
-          </div>
+            <div className={`overview-tile overview-tile-${tile.tone}`} key={tile.tone} title={tile.hint}>
+              <span className="overview-tile-icon" aria-hidden="true">
+                <span className="material-symbols-outlined">{tile.icon}</span>
+              </span>
+              <span className="overview-tile-text">
+                <span className="overview-tile-value">{tile.value}</span>
+                <span className="overview-tile-label">{tile.label}</span>
+              </span>
+            </div>
 
-          <div className="overview-tile overview-tile-accent">
-            <span className="overview-tile-icon material-symbols-outlined" aria-hidden="true">info</span>
-            <span className="overview-tile-value">{specialNoteCount}</span>
-            <span className="overview-tile-label">Categories with No Usual Range</span>
-            <p className="overview-tile-caption">
-              These categories don't have enough history to compare
-              against, or are paid from savings.
-            </p>
-          </div>
+          ))}
 
         </div>
 

@@ -10,7 +10,7 @@ import os
 import joblib
 import numpy as np
 import torch
-from datetime import date
+from datetime import date, datetime
 
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
@@ -424,29 +424,41 @@ def run_prediction_pipeline(data):
         # ==================================================
         # Save Everything to SQLite
         # ==================================================
+        # "save": False is sent by "Predict with Suggested Plan" on the
+        # Quick Analysis page - a what-if run that shouldn't appear in
+        # the user's history.
 
-        database_result = save_prediction(
+        if data.get("save", True) is False:
 
-            financial_data=data,
+            database_result = {
+                "created_at": datetime.now().isoformat(),
+                "saved": False
+            }
 
-            spending_behaviour=
-                predicted_class,
+        else:
 
-            probabilities=
-                probability_result,
+            database_result = save_prediction(
 
-            shap_values=
-                shap_explanation,
+                financial_data=data,
 
-            recommendations=
-                recommendations,
+                spending_behaviour=
+                    predicted_class,
 
-            user_id=
-                user_id,
+                probabilities=
+                    probability_result,
 
-            month=
-                data.get("month")
-        )
+                shap_values=
+                    shap_explanation,
+
+                recommendations=
+                    recommendations,
+
+                user_id=
+                    user_id,
+
+                month=
+                    data.get("month")
+            )
 
 
         # ==================================================

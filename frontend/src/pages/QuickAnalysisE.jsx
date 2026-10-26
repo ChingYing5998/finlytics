@@ -5,6 +5,7 @@ import { useAuth } from "../context/useAuth";
 import CurrencyField from "../components/CurrencyField";
 import AnalysisSummary from "../components/AnalysisSummary";
 import RecommendationsBody from "../components/RecommendationsBody";
+import PlanComparison from "../components/PlanComparison";
 import "../App.css";
 
 
@@ -51,6 +52,12 @@ function QuickAnalysisE() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // The amounts the shown result was predicted from, and the what-if
+  // result for the suggested plan built from them
+  const [submittedInput, setSubmittedInput] = useState(null);
+  const [planResult, setPlanResult] = useState(null);
+  const [predictingPlan, setPredictingPlan] = useState(false);
+
   const handleChange = (event) => {
     setForm({ ...form, [event.target.name]: event.target.value });
   };
@@ -67,6 +74,7 @@ function QuickAnalysisE() {
     setLoading(true);
     setError("");
     setResult(null);
+    setPlanResult(null);
 
     try {
 
@@ -82,6 +90,7 @@ function QuickAnalysisE() {
       });
 
       setResult(data);
+      setSubmittedInput(body);
 
     }
 
@@ -102,7 +111,48 @@ function QuickAnalysisE() {
   const handleReset = () => {
     setForm(EMPTY_FORM);
     setResult(null);
+    setPlanResult(null);
     setError("");
+  };
+
+  // Same amounts, but categories the plan reduces use their suggested
+  // amount and the savings target includes the money redirected to it.
+  const handlePredictPlan = async () => {
+
+    const planInput = { ...submittedInput, save: false };
+
+    for (const item of result.spending_plan.categories) {
+      if (item.status === "Reduce") planInput[item.category] = item.suggested_amount;
+    }
+
+    planInput.Desired_Savings = result.spending_plan.savings.suggested_amount;
+
+    setPredictingPlan(true);
+    setError("");
+
+    try {
+
+      const data = await apiRequest("/predict-e", {
+        method: "POST",
+        body: JSON.stringify(planInput)
+      });
+
+      setPlanResult(data);
+
+    }
+
+    catch (err) {
+
+      setError(err.message);
+
+    }
+
+    finally {
+
+      setPredictingPlan(false);
+
+    }
+
   };
 
   const recommendationResult = result && {
@@ -175,10 +225,16 @@ function QuickAnalysisE() {
             interactive={false}
             showHeader={false}
             userId={user.user_id}
+            onPredictPlan={handlePredictPlan}
+            predictingPlan={predictingPlan}
           />
 
         </section>
 
+      )}
+
+      {result && planResult && (
+        <PlanComparison before={result} after={planResult} featureSet="E" />
       )}
 
     </div>

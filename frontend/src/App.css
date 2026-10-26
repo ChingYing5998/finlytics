@@ -6386,3 +6386,37 @@ select option {
     margin-top: 8px;
   }
 }
+
+/* Expandable rows in "+ N more categories need attention" */
+
+.rec-overflow-item {
+  border-bottom: 1px solid var(--border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.rec-overflow-toggle {
+  width: 100%;
+  border: none;
+  border-bottom: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .rec-overflow-label {
+    color: var(--accent);
+  }
+}
+
+.rec-overflow-details {
+  padding: 4px 4px 14px 22px;
+  font-size: 13.5px;
+  color: var(--text);
+
+  & p {
+    margin: 6px 0;
+  }
+}

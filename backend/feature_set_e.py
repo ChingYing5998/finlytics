@@ -358,6 +358,18 @@ def run_prediction_pipeline_e(data):
         _extra_category_items(profile, references)
     )
 
+    # The extra categories stay unchanged in the plan, so add them to
+    # the projected ratios to match Expense_Ratio_All and
+    # Essential_Spending_Ratio_All
+    commitments = (
+        profile["Healthcare"] + profile["Education"] +
+        profile["Insurance"] + profile["Loan_Repayment"]
+    )
+    income = profile["Income"]
+
+    spending_plan["projected"]["expense_ratio"] += (commitments + profile["Miscellaneous"]) / income
+    spending_plan["projected"]["essential_spending_ratio"] += commitments / income
+
     # Feature levels under the matching Feature Set C names, which is
     # what the recommendation cards read
     levels = {

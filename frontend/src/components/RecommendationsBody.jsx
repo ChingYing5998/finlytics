@@ -76,7 +76,9 @@ function RecommendationsBody({
   loading = false,
   interactive = true,
   showHeader = true,
-  userId = null
+  userId = null,
+  onPredictPlan = null,
+  predictingPlan = false
 }) {
 
   // null | "preview" | "simulate" | "confirm" - which step of the
@@ -92,6 +94,7 @@ function RecommendationsBody({
   const [applyBudgetError, setApplyBudgetError] = useState("");
   const [appliedThisSession, setAppliedThisSession] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [openOverflowKey, setOpenOverflowKey] = useState(null);
 
   /*
    * Categories above their observed reference range.
@@ -259,6 +262,15 @@ function RecommendationsBody({
   // Low / Typical / High against the dataset range, sent by the
   // backend. Older saved results don't have it, so those keep the
   // previous "within your usual range" wording.
+  // Which level is a problem for each feature - low savings, or high
+  // total / essential spending. The other direction (e.g. low
+  // essential spending) is shown but doesn't need attention.
+  const CONCERN_LEVEL = {
+    Savings_Rate: "Low",
+    Expense_Ratio: "High",
+    Essential_Spending_Ratio: "High"
+  };
+
   const LEVEL_WORDING = {
     Low: { badge: "Below Your Usual Range", phrase: "below the typical range" },
     High: { badge: "Above Your Usual Range", phrase: "above the typical range" },
@@ -268,18 +280,19 @@ function RecommendationsBody({
   const buildFeatureCard = (feature) => {
 
     const level = result.feature_levels?.[feature] || "Typical";
-    const meta = { ...FEATURE_CARD_META[feature], ...FEATURE_CARD_META[feature][level] };
+    const concern = level === CONCERN_LEVEL[feature];
+    const meta = { ...FEATURE_CARD_META[feature], ...(concern ? FEATURE_CARD_META[feature][level] : {}) };
     const wording = LEVEL_WORDING[level] || LEVEL_WORDING.Typical;
     const isTop = feature === result.top_shap_feature;
     const value = result.features[feature];
 
     return {
       key: `feature-${feature}`,
-      flagged: level !== "Typical",
+      flagged: concern,
       icon: meta.icon,
       title: meta.title,
       badgeLabel: wording.badge,
-      isTopShapDriver: isTop && level !== "Typical",
+      isTopShapDriver: isTop && concern,
       excess: 0,
       description: (
         <>
@@ -327,6 +340,10 @@ function RecommendationsBody({
   });
 
   const recommendationCards = sortedRecommendationCards.slice(0, CARD_LIMIT);
+
+  // Several cards can address the top SHAP feature (e.g. two essential
+  // categories); only the highest-priority one gets the label.
+  const topPriorityKey = sortedRecommendationCards.find((card) => card.isTopShapDriver)?.key;
 
   // Flagged categories bumped out of the top cards still need to be
   // visible somewhere on this page, just not as full cards - listed
@@ -493,7 +510,7 @@ function RecommendationsBody({
                 <p className="section-description">{card.savingsFundedNote}</p>
               )}
 
-              {card.isTopShapDriver && (
+              {card.key === topPriorityKey && (
                 <p className="flag-card-shap-relevance">
                   🎯 Top priority - most influential to this classification (SHAP)
                 </p>
@@ -545,13 +562,51 @@ function RecommendationsBody({
 
               {overflowFlaggedCards.map((card) => {
 
-                const meta = categoryDisplay(card.key);
+                const meta = card.key.startsWith("feature-")
+                  ? { icon: card.icon, label: card.title }
+                  : categoryDisplay(card.key);
+
+                const isOpen = openOverflowKey === card.key;
 
                 return (
 
-                  <li className="rec-overflow-row" key={card.key}>
-                    <span className="rec-overflow-label">{meta.icon} {meta.label}</span>
-                    <span className="status-badge status-badge-danger">{card.badgeLabel}</span>
+                  <li className="rec-overflow-item" key={card.key}>
+
+                    <button
+                      type="button"
+                      className="rec-overflow-row rec-overflow-toggle"
+                      onClick={() => setOpenOverflowKey(isOpen ? null : card.key)}
+                      aria-expanded={isOpen}
+                    >
+                      <span className="rec-overflow-label">
+                        {isOpen ? "▾" : "▸"} {meta.icon} {meta.label}
+                      </span>
+                      <span className="status-badge status-badge-danger">{card.badgeLabel}</span>
+                    </button>
+
+                    {isOpen && (
+
+                      <div className="rec-overflow-details">
+
+                        <p className="flag-card-label">🔍 Why this recommendation?</p>
+                        <p className="rec-card-description">{card.description}</p>
+
+                        <p className="flag-card-label">💡 Recommendation</p>
+                        <p>{card.recommendationText}</p>
+
+                        {card.footer && (
+                          <p className="section-description">
+                            Suggested amount: <strong>{formatCurrency(card.footer.suggested)}/month</strong>
+                            {card.footer.redirected > 0 && (
+                              <> · Potential amount redirected: <strong>{formatCurrency(card.footer.redirected)}/month</strong></>
+                            )}
+                          </p>
+                        )}
+
+                      </div>
+
+                    )}
+
                   </li>
 
                 );
@@ -957,6 +1012,28 @@ function RecommendationsBody({
               </p>
 
             </div>
+
+            {onPredictPlan && (
+
+              <>
+
+                <button
+                  type="button"
+                  className="predict-button try-plan-button"
+                  onClick={onPredictPlan}
+                  disabled={predictingPlan}
+                >
+                  {predictingPlan ? "Predicting..." : "🔮 Predict with Suggested Plan"}
+                </button>
+
+                <p className="section-description">
+                  Runs the model again with the suggested amounts to see how your spending
+                  behaviour would change. Nothing is saved.
+                </p>
+
+              </>
+
+            )}
 
             {interactive && reducibleCategories.length > 0 && (
 

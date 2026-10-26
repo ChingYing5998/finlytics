@@ -46,6 +46,9 @@ const MONTH_NAMES = [
 
 export const formatMonthLabel = (monthStr) => {
 
+  // Quick Analysis results are saved without a month
+  if (!monthStr) return "";
+
   const [year, month] = monthStr.split("-").map(Number);
 
   return `${MONTH_NAMES[month - 1]} ${year}`;

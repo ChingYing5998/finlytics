@@ -90,6 +90,10 @@ function FinancialHistoryDetail() {
 
   }
 
+  // Quick Analysis results have no analysed month - show the month
+  // they were run in instead
+  const displayMonth = detail.analysed_month || detail.created_at?.slice(0, 7);
+
   return (
 
     <div className="financial-history-detail-page">
@@ -102,10 +106,14 @@ function FinancialHistoryDetail() {
 
         <h2>Spending Analysis — {formatDate(detail.created_at)}</h2>
 
-        {detail.analysed_month && (
+        {detail.analysed_month ? (
           <p className="section-description">
             Covers your transactions for{" "}
             <strong>{formatMonthLabel(detail.analysed_month)}</strong>.
+          </p>
+        ) : (
+          <p className="section-description">
+            From <strong>Quick Analysis</strong> - based on the amounts you entered, not your logged transactions.
           </p>
         )}
 
@@ -117,11 +125,11 @@ function FinancialHistoryDetail() {
           the same as a live analysis.
         </p>
 
-        <AnalysisSummary result={detail} month={detail.analysed_month} />
+        <AnalysisSummary result={detail} month={displayMonth} />
 
         <RecommendationsBody
           result={detail}
-          month={detail.analysed_month}
+          month={displayMonth}
           interactive={false}
           showHeader={false}
         />

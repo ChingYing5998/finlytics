@@ -1289,8 +1289,20 @@ select option {
 
 .overview-tile-icon {
   display: block;
-  font-size: 16px;
+  font-size: 24px !important;
   margin-bottom: 6px;
+}
+
+.overview-tile-danger .overview-tile-icon {
+  color: var(--danger);
+}
+
+.overview-tile-success .overview-tile-icon {
+  color: var(--success);
+}
+
+.overview-tile-accent .overview-tile-icon {
+  color: var(--accent);
 }
 
 .overview-tile-value {

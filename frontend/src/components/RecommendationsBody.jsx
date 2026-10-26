@@ -473,13 +473,16 @@ function RecommendationsBody({
       <div className="result-section">
 
         <h3>
-          🎯 Overview
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">analytics</span>
+          </span>
+          Overview
         </h3>
 
         <div className="recommendations-overview-grid">
 
           <div className="overview-tile overview-tile-danger">
-            <span className="overview-tile-icon">⚠️</span>
+            <span className="overview-tile-icon material-symbols-outlined" aria-hidden="true">warning</span>
             <span className="overview-tile-value">{needsAttentionCount}</span>
             <span className="overview-tile-label">
               Categor{needsAttentionCount === 1 ? "y" : "ies"} for Review
@@ -493,16 +496,19 @@ function RecommendationsBody({
           </div>
 
           <div className="overview-tile overview-tile-success">
-            <span className="overview-tile-icon">✅</span>
+            <span className="overview-tile-icon material-symbols-outlined" aria-hidden="true">check_circle</span>
             <span className="overview-tile-value">{withinRangeCount}</span>
             <span className="overview-tile-label">Categories within range</span>
             <p className="overview-tile-caption">
-              Most of your spending categories are within your usual range.
+              {withinRangeCount > 0
+                ? `${withinRangeCount} categor${withinRangeCount === 1 ? "y is" : "ies are"} within your usual range.`
+                : "No categories are within your usual range yet."
+              }
             </p>
           </div>
 
           <div className="overview-tile overview-tile-accent">
-            <span className="overview-tile-icon">ℹ️</span>
+            <span className="overview-tile-icon material-symbols-outlined" aria-hidden="true">info</span>
             <span className="overview-tile-value">{specialNoteCount}</span>
             <span className="overview-tile-label">Categories with No Usual Range</span>
             <p className="overview-tile-caption">

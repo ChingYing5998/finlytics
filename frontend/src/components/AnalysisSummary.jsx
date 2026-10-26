@@ -43,22 +43,48 @@ const formatGeneratedAt = (isoString) => {
 
 };
 
-const KEY_INDICATOR_TILES = [
+// Feature Set C is the main model. Feature Set E (comparison model,
+// Quick Analysis E page) counts every expense column, so its expense
+// and essential ratios have their own keys and labels.
+const FEATURE_SET_FIELDS = {
+  C: {
+    expense: "Expense_Ratio",
+    essential: "Essential_Spending_Ratio",
+    total: "Total_Expenses",
+    expenseLabel: "Expense Ratio",
+    essentialLabel: "Essential Spending Ratio",
+    expenseCaption: "Portion of income spent",
+    essentialCaption: "Portion of expenses on essentials (rent, groceries, etc.)"
+  },
+  E: {
+    expense: "Expense_Ratio_All",
+    essential: "Essential_Spending_Ratio_All",
+    total: "Total_Expenses_All",
+    expenseLabel: "Expense Ratio (all expenses)",
+    essentialLabel: "Essential Spending Ratio (needs + commitments)",
+    expenseCaption: "Portion of income spent, including fixed commitments",
+    essentialCaption: "Portion of income on needs, loans, insurance, healthcare and education"
+  }
+};
+
+const keyIndicatorTiles = (fields) => [
   {
     feature: "Savings_Rate", icon: "💰", label: "Savings Rate",
     caption: "Portion of income saved", toneClass: "overview-tile-success"
   },
   {
-    feature: "Expense_Ratio", icon: "📉", label: "Expense Ratio",
-    caption: "Portion of income spent", toneClass: "overview-tile-danger"
+    feature: fields.expense, icon: "📉", label: fields.expenseLabel,
+    caption: fields.expenseCaption, toneClass: "overview-tile-danger"
   },
   {
-    feature: "Essential_Spending_Ratio", icon: "🏷️", label: "Essential Spending Ratio",
-    caption: "Portion of expenses on essentials (rent, groceries, etc.)", toneClass: "overview-tile-accent"
+    feature: fields.essential, icon: "🏷️", label: fields.essentialLabel,
+    caption: fields.essentialCaption, toneClass: "overview-tile-accent"
   }
 ];
 
-function AnalysisSummary({ result, month }) {
+function AnalysisSummary({ result, month, featureSet = "C" }) {
+
+  const fields = FEATURE_SET_FIELDS[featureSet];
 
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
 
@@ -183,7 +209,7 @@ function AnalysisSummary({ result, month }) {
 
         <div className="recommendations-overview-grid">
 
-          {KEY_INDICATOR_TILES.map((tile) => (
+          {keyIndicatorTiles(fields).map((tile) => (
 
             <div className={`overview-tile ${tile.toneClass}`} key={tile.feature}>
               <span className="overview-tile-icon">{tile.icon}</span>
@@ -196,7 +222,7 @@ function AnalysisSummary({ result, month }) {
 
           <div className="overview-tile overview-tile-warning">
             <span className="overview-tile-icon">💳</span>
-            <span className="overview-tile-value">{formatCurrency(result.features.Total_Expenses)}</span>
+            <span className="overview-tile-value">{formatCurrency(result.features[fields.total])}</span>
             <span className="overview-tile-label">Total Expenses</span>
             <p className="overview-tile-caption">Total income-funded expenses this month</p>
           </div>
@@ -248,20 +274,20 @@ function AnalysisSummary({ result, month }) {
 
             <li className="metric-row">
               <span className="section-icon-badge section-icon-badge-warning">📉</span>
-              <span className="metric-row-label">Expense Ratio</span>
-              <span className="metric-row-value">{formatPercent1(result.features.Expense_Ratio)}</span>
+              <span className="metric-row-label">{fields.expenseLabel}</span>
+              <span className="metric-row-value">{formatPercent1(result.features[fields.expense])}</span>
             </li>
 
             <li className="metric-row">
               <span className="section-icon-badge section-icon-badge-accent">🏷️</span>
-              <span className="metric-row-label">Essential Spending Ratio</span>
-              <span className="metric-row-value">{formatPercent1(result.features.Essential_Spending_Ratio)}</span>
+              <span className="metric-row-label">{fields.essentialLabel}</span>
+              <span className="metric-row-value">{formatPercent1(result.features[fields.essential])}</span>
             </li>
 
             <li className="metric-row">
               <span className="section-icon-badge section-icon-badge-success">💳</span>
               <span className="metric-row-label">Total Expenses</span>
-              <span className="metric-row-value">{formatCurrency(result.features.Total_Expenses)}</span>
+              <span className="metric-row-value">{formatCurrency(result.features[fields.total])}</span>
             </li>
 
           </ul>

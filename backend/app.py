@@ -21,7 +21,8 @@ from recommendation import (
     build_spending_plan,
     attach_savings_goals,
     describe_shap_explanation,
-    get_top_shap_feature
+    get_top_shap_feature,
+    feature_levels
 )
 from database import (
     save_prediction,
@@ -471,6 +472,9 @@ def run_prediction_pipeline(data):
 
             "top_shap_feature":
                 get_top_shap_feature(shap_explanation),
+
+            "feature_levels":
+                feature_levels(profile),
 
             "explanation_text":
                 explanation_text,

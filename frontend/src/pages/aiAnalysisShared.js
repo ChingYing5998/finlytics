@@ -14,7 +14,9 @@ export const CATEGORY_META = {
 // that mix-up, so it gets a clearer display name; every other
 // feature's underscore-replaced name is already unambiguous.
 const FEATURE_DISPLAY_NAMES = {
-  Savings_Rate: "Desired Savings Rate"
+  Savings_Rate: "Desired Savings Rate",
+  Expense_Ratio_All: "Expense Ratio (all expenses)",
+  Essential_Spending_Ratio_All: "Essential Spending Ratio (needs + commitments)"
 };
 
 export const featureDisplayName = (feature) =>

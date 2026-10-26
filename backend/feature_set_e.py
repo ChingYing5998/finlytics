@@ -22,8 +22,14 @@ import torch
 
 from preprocessing import compute_financial_profile
 from shap_utils import ExactShapExplainer
+from datetime import datetime
+
 from recommendation import (
+    determine_level,
     generate_recommendations,
+    build_spending_plan,
+    attach_savings_goals,
+    describe_shap_explanation,
     get_top_shap_feature,
     format_percent,
     format_reference
@@ -158,50 +164,117 @@ def compute_financial_profile_e(data):
 
 
 # ==========================================================
+# Dataset reference ranges for Feature Set E
+# ==========================================================
+# Q25-Q75 of the training data (same 80/20 split as the notebook)
+# for the two E ratios and for each extra category. Education and
+# Loan_Repayment use only people who pay them (20% and 60% of the
+# dataset pay nothing), so RM0 doesn't drag the typical range down.
+
+EXTRA_CATEGORIES = ["Healthcare", "Education", "Insurance", "Loan_Repayment", "Miscellaneous"]
+
+PAYERS_ONLY = ["Education", "Loan_Repayment"]
+
+
+def _dataset_references(loaded):
+
+    if "dataset_references" in loaded:
+        return loaded["dataset_references"]
+
+    from sklearn.model_selection import train_test_split
+
+    df = pd.read_csv(DATASET_PATH)
+    train_df, _ = train_test_split(df, test_size=0.2, random_state=42)
+
+    essential = train_df["Rent"] + train_df["Groceries"] + train_df["Transport"] + train_df["Utilities"]
+    commitments = train_df["Healthcare"] + train_df["Education"] + train_df["Insurance"] + train_df["Loan_Repayment"]
+    lifestyle = train_df["Entertainment"] + train_df["Eating_Out"]
+
+    ratios = {
+        "Essential_Spending_Ratio_All": (essential + commitments) / train_df["Income"],
+        "Expense_Ratio_All": (essential + commitments + lifestyle + train_df["Miscellaneous"]) / train_df["Income"]
+    }
+
+    for category in EXTRA_CATEGORIES:
+        amounts = train_df[category]
+        if category in PAYERS_ONLY:
+            amounts = amounts[amounts > 0]
+        ratios[f"{category}_Ratio"] = amounts / train_df.loc[amounts.index, "Income"]
+
+    references = {}
+
+    for feature, values in ratios.items():
+        references[feature] = loaded["reference"].get(feature) or {
+            "q25": float(values.quantile(0.25)),
+            "median": float(values.quantile(0.50)),
+            "q75": float(values.quantile(0.75))
+        }
+
+    loaded["dataset_references"] = references
+
+    return references
+
+
+def _level(value, reference):
+
+    if value < reference["q25"]:
+        return "Low"
+
+    if value > reference["q75"]:
+        return "High"
+
+    return "Typical"
+
+
+# ==========================================================
+# Extra categories in the spending plan
+# ==========================================================
+# Each extra category is compared with its own dataset range. They
+# are needs or fixed commitments, so a high one is flagged for review
+# only - never given a suggested cut. Miscellaneous is discretionary.
+
+def _extra_category_items(profile, references):
+
+    items = []
+
+    for category in EXTRA_CATEGORIES:
+
+        amount = profile[category]
+
+        if amount <= 0:
+            continue
+
+        percent_of_income = amount / profile["Income"]
+        reference = references[f"{category}_Ratio"]
+        level = _level(percent_of_income, reference)
+
+        items.append({
+            "category": category,
+            "amount": amount,
+            "percent_of_income": percent_of_income,
+            "status": "Review" if level == "High" else "Maintain",
+            "level": level,
+            "is_essential": category != "Miscellaneous",
+            "has_reference_range": True,
+            "reference_range": {"q25": reference["q25"], "q75": reference["q75"]},
+            "suggested_amount": amount,
+            "redirected_amount": 0,
+            "linked_goal": None
+        })
+
+    return items
+
+
+# ==========================================================
 # Commitments recommendation
 # ==========================================================
 # Only Feature Set E sees loans and insurance, so it adds one
 # recommendation about them when needs-plus-commitments is above
-# the dataset's typical range (Q25-Q75 of the training data).
+# the dataset's typical range.
 
-def _essential_all_reference(loaded):
+def _commitment_recommendation(profile, references):
 
-    if "essential_all_reference" in loaded:
-        return loaded["essential_all_reference"]
-
-    reference = loaded["reference"].get("Essential_Spending_Ratio_All")
-
-    if reference is None and os.path.exists(DATASET_PATH):
-
-        # Same 80/20 split as the notebook, so only training rows are used
-        from sklearn.model_selection import train_test_split
-
-        df = pd.read_csv(DATASET_PATH)
-
-        essential_all = (
-            df["Rent"] + df["Groceries"] + df["Transport"] + df["Utilities"] +
-            df["Healthcare"] + df["Education"] + df["Insurance"] + df["Loan_Repayment"]
-        ) / df["Income"]
-
-        train_values, _ = train_test_split(essential_all, test_size=0.2, random_state=42)
-
-        reference = {
-            "q25": float(train_values.quantile(0.25)),
-            "median": float(train_values.quantile(0.50)),
-            "q75": float(train_values.quantile(0.75))
-        }
-
-    loaded["essential_all_reference"] = reference
-
-    return reference
-
-
-def _commitment_recommendation(profile, loaded):
-
-    reference = _essential_all_reference(loaded)
-
-    if not reference:
-        return None
+    reference = references["Essential_Spending_Ratio_All"]
 
     ratio = profile["Essential_Spending_Ratio_All"]
 
@@ -265,7 +338,9 @@ def run_prediction_pipeline_e(data):
         {E_TO_C_DRIVER.get(feature, feature): value for feature, value in shap_explanation.items()}
     )
 
-    commitment_text = _commitment_recommendation(profile, loaded)
+    references = _dataset_references(loaded)
+
+    commitment_text = _commitment_recommendation(profile, references)
 
     if commitment_text:
         if top_feature == "Essential_Spending_Ratio_All":
@@ -274,6 +349,22 @@ def run_prediction_pipeline_e(data):
             recommendations.insert(0, commitment_text + strongest)
         else:
             recommendations.insert(len(recommendations) - 1, commitment_text)
+
+    # Spending plan: the six dataset categories as usual, plus the
+    # extra Feature Set E categories with their own dataset ranges
+    spending_plan = build_spending_plan(profile, [])
+    spending_plan["categories"] = (
+        attach_savings_goals(spending_plan["categories"], []) +
+        _extra_category_items(profile, references)
+    )
+
+    # Feature levels under the matching Feature Set C names, which is
+    # what the recommendation cards read
+    levels = {
+        "Savings_Rate": determine_level("Savings_Rate", profile["Savings_Rate"]),
+        "Expense_Ratio": _level(profile["Expense_Ratio_All"], references["Expense_Ratio_All"]),
+        "Essential_Spending_Ratio": _level(profile["Essential_Spending_Ratio_All"], references["Essential_Spending_Ratio_All"])
+    }
 
     return {
         "success": True,
@@ -292,5 +383,10 @@ def run_prediction_pipeline_e(data):
         },
         "shap_explanation": shap_explanation,
         "top_shap_feature": top_feature,
-        "recommendations": recommendations
+        "feature_levels": levels,
+        "explanation_text": describe_shap_explanation(shap_explanation, predicted_class),
+        "spending_plan": spending_plan,
+        "recommendations": recommendations,
+        "savings_goals": [],
+        "created_at": datetime.now().isoformat()
     }

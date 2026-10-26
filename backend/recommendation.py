@@ -76,6 +76,28 @@ def determine_level(feature, value):
 
 
 # ==========================================================
+# Level of each model feature (for the recommendation cards)
+# ==========================================================
+# Low / Typical / High against the dataset Q25-Q75 range, so the
+# frontend can say "below the typical range" instead of assuming a
+# feature is fine whenever no spending category was flagged.
+
+MODEL_FEATURES = [
+    "Savings_Rate",
+    "Expense_Ratio",
+    "Essential_Spending_Ratio"
+]
+
+
+def feature_levels(profile):
+
+    return {
+        feature: determine_level(feature, profile[feature])
+        for feature in MODEL_FEATURES
+    }
+
+
+# ==========================================================
 # Generate personalised recommendations
 # ==========================================================
 
@@ -551,7 +573,9 @@ def attach_savings_goals(categories, savings_goals):
 # name is already unambiguous.
 
 FEATURE_DISPLAY_NAMES = {
-    "Savings_Rate": "Desired Savings Rate"
+    "Savings_Rate": "Desired Savings Rate",
+    "Expense_Ratio_All": "Expense Ratio (all expenses)",
+    "Essential_Spending_Ratio_All": "Essential Spending Ratio (needs and commitments)"
 }
 
 

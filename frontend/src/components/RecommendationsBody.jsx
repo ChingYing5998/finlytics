@@ -228,43 +228,66 @@ function RecommendationsBody({
       icon: "💰",
       title: "Maintain Your Savings Target",
       lowerLabel: "desired savings rate",
-      recommendationText: "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent."
+      recommendationText: "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent.",
+      Low: {
+        title: "Increase Your Savings Target",
+        recommendationText: "Try to raise your monthly savings target towards the typical range - even a small increase builds a stronger financial buffer."
+      }
     },
     Expense_Ratio: {
       icon: "📉",
       title: "Monitor Your Expense Ratio",
       lowerLabel: "expense ratio",
-      recommendationText: "Continue monitoring your discretionary spending to stay within a healthy range."
+      recommendationText: "Continue monitoring your discretionary spending to stay within a healthy range.",
+      High: {
+        title: "Reduce Your Expense Ratio",
+        recommendationText: "Your total spending is high for your income. Review your spending across categories to find where you can cut back."
+      }
     },
     Essential_Spending_Ratio: {
       icon: "📊",
       title: "Keep Monitoring Essential Expenses",
       lowerLabel: "essential spending ratio",
-      recommendationText: "Continue monitoring your essential expenses (e.g., rent, groceries, transport) and keep enough income available for your savings goals."
+      recommendationText: "Continue monitoring your essential expenses (e.g., rent, groceries, transport) and keep enough income available for your savings goals.",
+      High: {
+        title: "Review Your Essential Expenses",
+        recommendationText: "A large share of your income goes to essential costs. Review recurring commitments such as housing and utilities where practical."
+      }
     }
+  };
+
+  // Low / Typical / High against the dataset range, sent by the
+  // backend. Older saved results don't have it, so those keep the
+  // previous "within your usual range" wording.
+  const LEVEL_WORDING = {
+    Low: { badge: "Below Your Usual Range", phrase: "below the typical range" },
+    High: { badge: "Above Your Usual Range", phrase: "above the typical range" },
+    Typical: { badge: "Within Your Usual Range", phrase: "within your usual range" }
   };
 
   const buildFeatureCard = (feature) => {
 
-    const meta = FEATURE_CARD_META[feature];
+    const level = result.feature_levels?.[feature] || "Typical";
+    const meta = { ...FEATURE_CARD_META[feature], ...FEATURE_CARD_META[feature][level] };
+    const wording = LEVEL_WORDING[level] || LEVEL_WORDING.Typical;
     const isTop = feature === result.top_shap_feature;
     const value = result.features[feature];
 
     return {
       key: `feature-${feature}`,
-      flagged: false,
+      flagged: level !== "Typical",
       icon: meta.icon,
       title: meta.title,
-      badgeLabel: "Within Your Usual Range",
-      isTopShapDriver: false,
+      badgeLabel: wording.badge,
+      isTopShapDriver: isTop && level !== "Typical",
       excess: 0,
       description: (
         <>
-          Your {meta.lowerLabel} is {formatPercent1(value)}, which{" "}
+          Your {meta.lowerLabel} is {formatPercent1(value)}, which is {wording.phrase}
           {isTop ? (
-            <>was the strongest factor in your {result.spending_behaviour} classification.</>
+            <> and was the strongest factor in your {result.spending_behaviour} classification.</>
           ) : (
-            <>is within your usual range.</>
+            <>.</>
           )}
         </>
       ),

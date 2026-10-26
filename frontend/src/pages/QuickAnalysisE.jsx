@@ -3,6 +3,8 @@ import { useState } from "react";
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import CurrencyField from "../components/CurrencyField";
+import AnalysisSummary from "../components/AnalysisSummary";
+import RecommendationsBody from "../components/RecommendationsBody";
 import "../App.css";
 
 
@@ -24,21 +26,20 @@ const FIELDS = [
   { key: "Miscellaneous", label: "Miscellaneous" }
 ];
 
-const FEATURE_LABELS = {
-  Savings_Rate: "Desired Savings Rate",
-  Expense_Ratio_All: "Expense Ratio (all expenses)",
-  Essential_Spending_Ratio_All: "Essential Spending Ratio (needs + commitments)"
+// The recommendation cards link each card to the Feature Set C SHAP
+// features, so the E features are mapped onto their C equivalents.
+const E_TO_C_FEATURE = {
+  Savings_Rate: "Savings_Rate",
+  Expense_Ratio_All: "Expense_Ratio",
+  Essential_Spending_Ratio_All: "Essential_Spending_Ratio"
 };
 
-const BADGE_CLASS = {
-  Healthy: "badge-healthy",
-  Moderate: "badge-moderate",
-  Unhealthy: "badge-unhealthy"
+const currentMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 };
 
 const EMPTY_FORM = Object.fromEntries(FIELDS.map((field) => [field.key, ""]));
-
-const percent = (value) => `${(value * 100).toFixed(1)}%`;
 
 
 function QuickAnalysisE() {
@@ -104,9 +105,15 @@ function QuickAnalysisE() {
     setError("");
   };
 
-  const shapRows = result
-    ? Object.entries(result.shap_explanation).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-    : [];
+  const recommendationResult = result && {
+    ...result,
+    top_shap_feature: E_TO_C_FEATURE[result.top_shap_feature],
+    features: {
+      ...result.features,
+      Expense_Ratio: result.features.Expense_Ratio_All,
+      Essential_Spending_Ratio: result.features.Essential_Spending_Ratio_All
+    }
+  };
 
 
   return (
@@ -158,118 +165,19 @@ function QuickAnalysisE() {
 
       {result && (
 
-        <>
+        <section className="card">
 
-          <section className="card">
+          <AnalysisSummary result={result} month={currentMonth()} featureSet="E" />
 
-            <h2>
-              <span className="section-icon-badge section-icon-badge-accent">
-                <span className="material-symbols-outlined" aria-hidden="true">analytics</span>
-              </span>
-              Result
-            </h2>
+          <RecommendationsBody
+            result={recommendationResult}
+            month={currentMonth()}
+            interactive={false}
+            showHeader={false}
+            userId={user.user_id}
+          />
 
-            <p className="quick-analysis-e-result">
-              Spending behaviour:{" "}
-              <span className={`status-badge ${BADGE_CLASS[result.spending_behaviour] || ""}`}>
-                {result.spending_behaviour}
-              </span>
-            </p>
-
-            <div className="table-scroll-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Group</th>
-                    <th>Probability</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Object.entries(result.probabilities).map(([group, probability]) => (
-                    <tr key={group}>
-                      <td>{group}</td>
-                      <td>{percent(probability)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="table-scroll-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Your ratios</th>
-                    <th>Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td>Desired Savings Rate</td><td>{percent(result.features.Savings_Rate)}</td></tr>
-                  <tr><td>Expense Ratio (all expenses)</td><td>{percent(result.features.Expense_Ratio_All)}</td></tr>
-                  <tr><td>Essential Spending Ratio (needs + commitments)</td><td>{percent(result.features.Essential_Spending_Ratio_All)}</td></tr>
-                  <tr><td>Fixed commitments (insurance + loan)</td><td>{percent(result.features.Commitment_Ratio)}</td></tr>
-                  <tr><td>Wants (entertainment + eating out)</td><td>{percent(result.features.Lifestyle_Ratio)}</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-          </section>
-
-          <section className="card">
-
-            <h2>
-              <span className="section-icon-badge section-icon-badge-accent">
-                <span className="material-symbols-outlined" aria-hidden="true">info</span>
-              </span>
-              Why this result (SHAP)
-            </h2>
-
-            <p className="section-description">
-              Positive values pushed the prediction towards {result.spending_behaviour}; negative values pushed it away.
-            </p>
-
-            <div className="table-scroll-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Feature</th>
-                    <th>SHAP value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shapRows.map(([feature, value]) => (
-                    <tr key={feature} className={feature === result.top_shap_feature ? "how-it-works-selected" : ""}>
-                      <td>
-                        {FEATURE_LABELS[feature] || feature}
-                        {feature === result.top_shap_feature && " (strongest factor)"}
-                      </td>
-                      <td>{value >= 0 ? "+" : ""}{value.toFixed(3)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-          </section>
-
-          <section className="card">
-
-            <h2>
-              <span className="section-icon-badge section-icon-badge-accent">
-                <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
-              </span>
-              Recommendations
-            </h2>
-
-            <ul className="how-it-works-list">
-              {result.recommendations.map((text) => (
-                <li key={text}>{text}</li>
-              ))}
-            </ul>
-
-          </section>
-
-        </>
+        </section>
 
       )}
 

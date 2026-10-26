@@ -9,13 +9,13 @@ from flask_cors import CORS
 import os
 import joblib
 import numpy as np
-import shap
 import torch
 from datetime import date
 
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from feature_set_e import run_prediction_pipeline_e
+from shap_utils import ExactShapExplainer
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -187,7 +187,7 @@ shap_background = joblib.load(
 # Create SHAP Explainer
 # ==========================================================
 
-explainer = shap.Explainer(
+explainer = ExactShapExplainer(
     model.predict_proba,
     shap_background
 )

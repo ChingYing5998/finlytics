@@ -18,10 +18,10 @@ import os
 import joblib
 import numpy as np
 import pandas as pd
-import shap
 import torch
 
 from preprocessing import compute_financial_profile
+from shap_utils import ExactShapExplainer
 from recommendation import (
     generate_recommendations,
     get_top_shap_feature,
@@ -106,7 +106,7 @@ def _load_feature_set_e():
         "feature_names": feature_names,
         "class_names": class_names,
         "reference": joblib.load(os.path.join(MODEL_DIR, E_FILES["recommendation_reference"])),
-        "explainer": shap.Explainer(model.predict_proba, background)
+        "explainer": ExactShapExplainer(model.predict_proba, background)
     }
 
     return _loaded

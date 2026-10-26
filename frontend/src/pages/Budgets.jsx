@@ -166,7 +166,7 @@ function Budgets() {
       const percent = Math.round((row.actual_amount / row.budget_amount) * 100);
 
       insights.push({
-        icon: "❌", tone: "danger",
+        icon: "cancel", tone: "danger",
         title: `${meta.label} is ${formatCurrencyWhole(overAmount)} over your budget.`,
         detail: `You have spent ${formatCurrencyWhole(row.actual_amount)}, which is ${percent}% of your budget (${formatCurrencyWhole(row.budget_amount)}). Consider reducing discretionary spending.`
       });
@@ -179,7 +179,7 @@ function Budgets() {
       const percent = Math.round((row.actual_amount / row.budget_amount) * 100);
 
       insights.push({
-        icon: "⚠️", tone: "warning",
+        icon: "warning", tone: "warning",
         title: `${meta.label} is at ${percent}% of your budget.`,
         detail: `You have spent ${formatCurrencyWhole(row.actual_amount)} of ${formatCurrencyWhole(row.budget_amount)}. You are close to your limit.`
       });
@@ -191,12 +191,12 @@ function Budgets() {
       insights.push(
         remaining >= 0
           ? {
-              icon: "✅", tone: "success",
+              icon: "check_circle", tone: "success",
               title: "Overall spending is within your monthly budget.",
               detail: `You still have ${formatCurrencyWhole(remaining)} remaining for this month (${Math.round(utilisation * 100)}% used). Keep up the good progress!`
             }
           : {
-              icon: "❌", tone: "danger",
+              icon: "cancel", tone: "danger",
               title: "You're over your total monthly budget.",
               detail: `You've spent ${formatCurrencyWhole(totalActual)} of ${formatCurrencyWhole(totalBudget)} budgeted (${Math.round(utilisation * 100)}% used). Consider adjusting your spending for the rest of the month.`
             }
@@ -206,7 +206,7 @@ function Budgets() {
 
     else {
       insights.push({
-        icon: "💡", tone: "info",
+        icon: "lightbulb", tone: "info",
         title: "No budget set yet.",
         detail: "Set a budget for your categories to start tracking your spending."
       });
@@ -394,7 +394,9 @@ function Budgets() {
             <div className="budget-plan-card">
 
               <p className="budget-plan-title">
-                <span className="section-icon-badge section-icon-badge-accent">📅</span>
+                <span className="section-icon-badge section-icon-badge-accent">
+                  <span className="material-symbols-outlined" aria-hidden="true">event_note</span>
+                </span>
                 {monthLabel} Plan
               </p>
 
@@ -589,7 +591,12 @@ function Budgets() {
 
         <div className="category-donut-header">
 
-          <h2><span className="section-icon-badge section-icon-badge-accent">📊</span> Budget vs Actual</h2>
+          <h2>
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+            </span>
+            Budget vs Actual
+          </h2>
 
           <select
             className="simple-select"
@@ -616,7 +623,12 @@ function Budgets() {
       <section className="card" ref={categoryTableRef}>
 
         <div className="card-header-row">
-          <h2><span className="section-icon-badge section-icon-badge-accent">🗂️</span> Category Budgets</h2>
+          <h2>
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">category</span>
+            </span>
+            Category Budgets
+          </h2>
           <button type="button" className="category-budgets-edit-button" onClick={() => setModalState({})}>
             ✏️ Edit Budgets
           </button>
@@ -739,7 +751,12 @@ function Budgets() {
         <section className="card">
 
           <div className="card-header-row">
-            <h2><span className="section-icon-badge section-icon-badge-warning">💡</span> Budget Insights</h2>
+            <h2>
+              <span className="section-icon-badge section-icon-badge-warning">
+                <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+              </span>
+              Budget Insights
+            </h2>
           </div>
 
           {insights.length === 0 ? (
@@ -753,7 +770,9 @@ function Budgets() {
               {insights.map((insight, index) => (
 
                 <li className={`insight-item insight-item-${insight.tone}`} key={index}>
-                  <span className="insight-item-icon">{insight.icon}</span>
+                  <span className="insight-item-icon">
+                    <span className="material-symbols-outlined" aria-hidden="true">{insight.icon}</span>
+                  </span>
                   <span className="insight-item-text">
                     <p className="insight-item-title">{insight.title}</p>
                     <p className="insight-item-detail">{insight.detail}</p>
@@ -770,12 +789,19 @@ function Budgets() {
 
         <section className="card">
 
-          <h2><span className="section-icon-badge section-icon-badge-accent">⚡</span> Quick Actions</h2>
+          <h2>
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">bolt</span>
+            </span>
+            Quick Actions
+          </h2>
 
           <div className="quick-actions-grid">
 
             <button type="button" className="quick-action-button" onClick={() => setModalState({})}>
-              <span className="quick-action-icon">📅</span>
+              <span className="quick-action-icon">
+                <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
+              </span>
               <span>
                 <p className="quick-action-title">Create Budget</p>
                 <p className="quick-action-sub">Set or update your monthly budgets.</p>
@@ -783,7 +809,9 @@ function Budgets() {
             </button>
 
             <button type="button" className="quick-action-button" onClick={() => setConfirmAction("copy")}>
-              <span className="quick-action-icon">📋</span>
+              <span className="quick-action-icon">
+                <span className="material-symbols-outlined" aria-hidden="true">content_copy</span>
+              </span>
               <span>
                 <p className="quick-action-title">Copy Previous Month</p>
                 <p className="quick-action-sub">Use last month's budgets as a template.</p>
@@ -796,7 +824,9 @@ function Budgets() {
               onClick={() => setConfirmAction("reset")}
               disabled={totalBudget === 0}
             >
-              <span className="quick-action-icon">🔄</span>
+              <span className="quick-action-icon">
+                <span className="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+              </span>
               <span>
                 <p className="quick-action-title">Reset Budgets</p>
                 <p className="quick-action-sub">Clear all category budgets.</p>
@@ -804,7 +834,9 @@ function Budgets() {
             </button>
 
             <button type="button" className="quick-action-button" onClick={() => setShowHistory(true)}>
-              <span className="quick-action-icon">🕘</span>
+              <span className="quick-action-icon">
+                <span className="material-symbols-outlined" aria-hidden="true">history</span>
+              </span>
               <span>
                 <p className="quick-action-title">View Budget History</p>
                 <p className="quick-action-sub">See past month budgets and spend.</p>

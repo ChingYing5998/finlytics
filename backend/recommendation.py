@@ -251,8 +251,9 @@ def generate_recommendations(
     ):
 
         add_recommendation(
-            f"Your total expenses come to {format_percent(expense_ratio)} "
-            f"of your income — above {format_reference(expense_ref)}. "
+            f"Your spending on essentials, eating out and entertainment "
+            f"comes to {format_percent(expense_ratio)} of your income — "
+            f"above {format_reference(expense_ref)}. "
             f"Review your spending across categories to identify where "
             f"you can cut back.",
             driver="Expense_Ratio"
@@ -447,8 +448,8 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
     # ======================================================
     # Custom / non-mapped categories (e.g. Travel, Healthcare)
     #
-    # These are included in the total spending calculation
-    # (Expense Ratio, Miscellaneous) but have no dataset
+    # These are included in Total_Expenses (Miscellaneous) but
+    # not in Expense_Ratio, and have no dataset
     # reference range, so they're never classified as
     # above/below/within a range and never given an invented
     # suggested reduction.
@@ -586,6 +587,6 @@ def describe_shap_explanation(shap_explanation, spending_behaviour):
         f"{top_feature} had the strongest SHAP contribution to the "
         f"{spending_behaviour} classification and is therefore prioritised "
         f"in the recommendations below. Category-level recommendations are "
-        f"additionally based on how your spending compares to your usual "
-        f"range for each category."
+        f"additionally based on how your spending compares to the typical "
+        f"range of users in the dataset for each category."
     )

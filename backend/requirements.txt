@@ -18,7 +18,7 @@ shap==0.51.0
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.14.0
 
-tabpfn==9.0.0
+tabpfn==9.1.0
 
 # PDF generation (Financial History -> Export Report)
 reportlab==5.0.1

@@ -54,3 +54,6 @@ $RECYCLE.BIN/
 models/
 
 finance.db
+
+models_copy/
+logs_copy/

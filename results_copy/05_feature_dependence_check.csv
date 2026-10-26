@@ -1,0 +1,9 @@
+Input Features,Model,Test Accuracy,Test Macro F1
+Main features,Random Forest (GridSearchCV),0.9942,0.9932
+Main features,XGBoost (Optuna),0.9965,0.996
+Main features,CatBoost (GridSearchCV),0.995,0.994
+Main features,TabPFN (Pre-trained),0.9982,0.998
+Profile features only,Random Forest (GridSearchCV),0.6198,0.4583
+Profile features only,XGBoost (Optuna),0.5975,0.4582
+Profile features only,CatBoost (GridSearchCV),0.6202,0.4544
+Profile features only,TabPFN (Pre-trained),0.6255,0.4512

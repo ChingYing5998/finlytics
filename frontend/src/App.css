@@ -5308,6 +5308,62 @@ select option {
   color: var(--text);
 }
 
+/* ---- Monthly Plan (income, savings target, budgets) ---- */
+
+.budget-plan-card {
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.budget-plan-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.budget-plan-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.budget-plan-row-total {
+  margin-bottom: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.budget-plan-message {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.budget-plan-message-ok {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.budget-plan-message-warning {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.budget-plan-message-info {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
 /* ---- Monthly Budget card ---- */
 
 .budget-monthly-header {

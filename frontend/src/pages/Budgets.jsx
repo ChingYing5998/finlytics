@@ -126,6 +126,11 @@ function Budgets() {
   const utilisation = summary?.utilisation || 0;
   const monthLabel = formatMonthLabel(month);
 
+  const income = summary?.income || 0;
+  const savingsTarget = summary?.savings_target || 0;
+  const availableToSpend = summary?.available_to_spend ?? income - savingsTarget;
+  const unbudgetedAmount = summary?.unbudgeted_amount ?? availableToSpend - totalBudget;
+
   const currentValuesForModal = () => {
 
     const values = {};
@@ -385,6 +390,50 @@ function Budgets() {
         ) : (
 
           <>
+
+            <div className="budget-plan-card">
+
+              <p className="budget-plan-title">📅 {monthLabel} Plan</p>
+
+              <div className="budget-plan-row">
+                <span>Income</span>
+                <span>{formatCurrencyWhole(income)}</span>
+              </div>
+
+              <div className="budget-plan-row">
+                <span>− Monthly savings target (money to keep)</span>
+                <span>{formatCurrencyWhole(savingsTarget)}</span>
+              </div>
+
+              <div className="budget-plan-row budget-plan-row-total">
+                <span>= Available to spend</span>
+                <span>{formatCurrencyWhole(availableToSpend)}</span>
+              </div>
+
+              <div className="budget-plan-row">
+                <span>Total category budgets set</span>
+                <span>{formatCurrencyWhole(totalBudget)}</span>
+              </div>
+
+              {income <= 0 ? (
+                <p className="budget-plan-message budget-plan-message-info">
+                  ℹ️ No income logged for {monthLabel} yet, so your plan can't be checked.
+                </p>
+              ) : unbudgetedAmount >= 0 ? (
+                <p className="budget-plan-message budget-plan-message-ok">
+                  ✅ Your plan fits within your income. {formatCurrencyWhole(unbudgetedAmount)} left to budget.
+                </p>
+              ) : (
+                <p className="budget-plan-message budget-plan-message-warning">
+                  ⚠️ Your budgets and savings target add up to{" "}
+                  {formatCurrencyWhole(totalBudget + savingsTarget)}, which is{" "}
+                  {formatCurrencyWhole(Math.abs(unbudgetedAmount))} more than your income
+                  ({formatCurrencyWhole(income)}). Lower some budgets or your savings target
+                  to keep your plan realistic.
+                </p>
+              )}
+
+            </div>
 
             <div className="budget-monthly-figures">
 

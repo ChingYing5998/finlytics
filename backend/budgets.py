@@ -15,7 +15,10 @@ from database import (
     get_recommended_budgets,
     get_budget_history,
     list_expenses,
-    split_expense_by_funding_source
+    split_expense_by_funding_source,
+    ensure_recurring_income_for_month,
+    get_income_total,
+    get_savings_goal
 )
 
 
@@ -130,6 +133,15 @@ def view_budgets():
 
     utilisation = (total_actual / total_budget) if total_budget else 0
 
+    # Monthly plan: income minus the savings target is what's
+    # available to spend, so the page can warn when the category
+    # budgets add up to more than that.
+    ensure_recurring_income_for_month(user_id, month)
+
+    income = get_income_total(user_id, month)
+    savings_target = get_savings_goal(user_id)
+    available_to_spend = income - savings_target
+
     return jsonify({
         "success": True,
         "month": month,
@@ -137,6 +149,10 @@ def view_budgets():
         "total_budget": total_budget,
         "total_actual": total_actual,
         "utilisation": utilisation,
+        "income": income,
+        "savings_target": savings_target,
+        "available_to_spend": available_to_spend,
+        "unbudgeted_amount": available_to_spend - total_budget,
         "recommended_amounts": get_recommended_budgets(user_id, month)
     })
 

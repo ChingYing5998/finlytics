@@ -6,16 +6,18 @@
 # Healthcare, Education, Insurance, Loan_Repayment and
 # Miscellaneous are added to essential and total spending.
 #
-# It is a separate comparison model, trained and saved by the
-# "FEATURE SET E MODEL FOR THE WEB APP" notebook cell. The main
-# app keeps using Feature Set C - this module is only used by the
-# Quick Analysis (Feature Set E) page, and its results are not
-# saved to the user's history.
+# It is a separate comparison model: the full notebook pipeline run
+# with Feature Set E, saved in models_copy/ with the same file names
+# as the main Feature Set C model in models/. The main app keeps
+# using Feature Set C - this module is only used by the Quick
+# Analysis (Feature Set E) page, and its results are not saved to
+# the user's history.
 
 import os
 
 import joblib
 import numpy as np
+import pandas as pd
 import shap
 import torch
 
@@ -23,8 +25,6 @@ from preprocessing import compute_financial_profile
 from recommendation import (
     generate_recommendations,
     get_top_shap_feature,
-    recommendation_reference,
-    determine_level,
     format_percent,
     format_reference
 )
@@ -32,13 +32,20 @@ from recommendation import (
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-MODEL_DIR = os.path.join(BASE_DIR, "models")
+MODEL_DIR = os.path.join(BASE_DIR, "models_copy")
+
+DATASET_PATH = os.path.join(
+    BASE_DIR,
+    "dataset",
+    "Indian Personal Finance and Spending Habits.csv"
+)
 
 E_FILES = {
-    "model": "tabpfn_deploy_model_E.pkl",
-    "feature_names": "feature_names_E.pkl",
-    "class_names": "class_names_E.pkl",
-    "shap_background": "shap_background_E.pkl"
+    "model": "tabpfn_deploy_model.pkl",
+    "feature_names": "feature_names.pkl",
+    "class_names": "class_names.pkl",
+    "shap_background": "shap_background.pkl",
+    "recommendation_reference": "recommendation_reference.pkl"
 }
 
 # The recommendation engine prioritises advice by the Feature Set C
@@ -73,9 +80,17 @@ def _load_feature_set_e():
 
     if missing:
         raise FileNotFoundError(
-            "The Feature Set E model has not been created yet. Run the "
-            "'FEATURE SET E MODEL FOR THE WEB APP' cell in the notebook. "
+            "The Feature Set E model was not found. Put the files from the "
+            "notebook run with Feature Set E in the models_copy folder. "
             "Missing: " + ", ".join(missing)
+        )
+
+    feature_names = list(joblib.load(os.path.join(MODEL_DIR, E_FILES["feature_names"])))
+
+    if "Expense_Ratio_All" not in feature_names:
+        raise FileNotFoundError(
+            "The model in models_copy is not the Feature Set E model "
+            f"(its features are {feature_names})."
         )
 
     model = joblib.load(os.path.join(MODEL_DIR, E_FILES["model"]))
@@ -83,7 +98,6 @@ def _load_feature_set_e():
     if not torch.cuda.is_available():
         model.to("cpu")
 
-    feature_names = list(joblib.load(os.path.join(MODEL_DIR, E_FILES["feature_names"])))
     class_names = [str(name) for name in joblib.load(os.path.join(MODEL_DIR, E_FILES["class_names"]))]
     background = joblib.load(os.path.join(MODEL_DIR, E_FILES["shap_background"]))
 
@@ -91,6 +105,7 @@ def _load_feature_set_e():
         "model": model,
         "feature_names": feature_names,
         "class_names": class_names,
+        "reference": joblib.load(os.path.join(MODEL_DIR, E_FILES["recommendation_reference"])),
         "explainer": shap.Explainer(model.predict_proba, background)
     }
 
@@ -147,18 +162,50 @@ def compute_financial_profile_e(data):
 # ==========================================================
 # Only Feature Set E sees loans and insurance, so it adds one
 # recommendation about them when needs-plus-commitments is above
-# the dataset's typical range.
+# the dataset's typical range (Q25-Q75 of the training data).
 
-def _commitment_recommendation(profile):
+def _essential_all_reference(loaded):
 
-    reference = recommendation_reference.get("Essential_Spending_Ratio_All")
+    if "essential_all_reference" in loaded:
+        return loaded["essential_all_reference"]
+
+    reference = loaded["reference"].get("Essential_Spending_Ratio_All")
+
+    if reference is None and os.path.exists(DATASET_PATH):
+
+        # Same 80/20 split as the notebook, so only training rows are used
+        from sklearn.model_selection import train_test_split
+
+        df = pd.read_csv(DATASET_PATH)
+
+        essential_all = (
+            df["Rent"] + df["Groceries"] + df["Transport"] + df["Utilities"] +
+            df["Healthcare"] + df["Education"] + df["Insurance"] + df["Loan_Repayment"]
+        ) / df["Income"]
+
+        train_values, _ = train_test_split(essential_all, test_size=0.2, random_state=42)
+
+        reference = {
+            "q25": float(train_values.quantile(0.25)),
+            "median": float(train_values.quantile(0.50)),
+            "q75": float(train_values.quantile(0.75))
+        }
+
+    loaded["essential_all_reference"] = reference
+
+    return reference
+
+
+def _commitment_recommendation(profile, loaded):
+
+    reference = _essential_all_reference(loaded)
 
     if not reference:
         return None
 
     ratio = profile["Essential_Spending_Ratio_All"]
 
-    if determine_level("Essential_Spending_Ratio_All", ratio) != "High":
+    if ratio <= reference["q75"]:
         return None
 
     return (
@@ -218,7 +265,7 @@ def run_prediction_pipeline_e(data):
         {E_TO_C_DRIVER.get(feature, feature): value for feature, value in shap_explanation.items()}
     )
 
-    commitment_text = _commitment_recommendation(profile)
+    commitment_text = _commitment_recommendation(profile, loaded)
 
     if commitment_text:
         if top_feature == "Essential_Spending_Ratio_All":

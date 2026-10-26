@@ -22,6 +22,26 @@ const categoryDisplay = (categoryName) =>
     label: categoryName.replace(/_/g, " ")
   };
 
+// Practical tips shown in each flagged category's recommendation, so
+// the advice says what to actually do rather than only "review it".
+const CATEGORY_TIPS = {
+  Entertainment: "Set a fixed monthly entertainment budget, cancel subscriptions you rarely use, and swap some paid outings for free or low-cost activities.",
+  Eating_Out: "Cook at home on weekdays, bring lunch to work, and keep eating out to planned days instead of everyday convenience.",
+  Groceries: "Plan meals for the week, shop with a list, compare prices and buy store brands or in bulk for items you use often.",
+  Transport: "Use public transport or carpool where possible, combine errands into fewer trips, and check fuel, parking and e-hailing costs.",
+  Utilities: "Switch off appliances and air-conditioning when not needed, and check your phone and internet plans for a cheaper package.",
+  Rent: "Rent is usually fixed - consider sharing, or a cheaper place, when your tenancy is renewed.",
+  Healthcare: "Check whether your employer, insurance or a panel clinic covers routine visits and medicine.",
+  Education: "Look for scholarships, instalment plans or lower-cost course options.",
+  Insurance: "Compare policies and check for overlapping coverage between your plans.",
+  Loan_Repayment: "Avoid taking on new debt, and ask your bank about refinancing or consolidating to a lower rate.",
+  Miscellaneous: "Track small everyday purchases for a month to see where this money goes."
+};
+
+// The two discretionary ("wants") categories - the main source of
+// unnecessary spending.
+const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
+
 const FREQUENCY_PERIOD_PHRASE = { Daily: "today", Weekly: "this week", Monthly: "this month" };
 
 /*
@@ -147,6 +167,8 @@ function RecommendationsBody({
   // every feature already has an actionable one). This ties every
   // card back to the SHAP feature it addresses, so the XAI connection
   // stays visible even when there's nothing to flag.
+  const income = result.features.Income;
+
   const buildCategoryCard = (item) => {
 
     const meta = categoryDisplay(item.category);
@@ -173,8 +195,13 @@ function RecommendationsBody({
         <>
           You spent {formatCurrency(item.amount)}{" "}
           ({formatPercent1(item.percent_of_income)} of your income)
-          on {meta.label} this month. This is higher than the usual
-          range we use for comparison.
+          on {meta.label} this month. For your income, people in the
+          dataset typically spend{" "}
+          {formatCurrency(item.reference_range.q25 * income)}–{formatCurrency(item.reference_range.q75 * income)}{" "}
+          ({formatPercent1(item.reference_range.q25)}–{formatPercent1(item.reference_range.q75)}), so you
+          spend about{" "}
+          <strong>{formatCurrency(Math.max(item.amount - item.reference_range.q75 * income, 0))} more</strong>{" "}
+          than the typical maximum.
         </>
       ) : (
         <>
@@ -206,16 +233,18 @@ function RecommendationsBody({
           </>
         )
       ) : item.is_essential ? (
-        meta.label === "Rent" ? (
-          <>Rent is usually fixed - review housing costs when your lease is renewed.</>
-        ) : (
-          <>This is an essential expense - review for cost optimisation rather than an immediate reduction.</>
-        )
+        <>
+          {CATEGORY_TIPS[item.category] || "Look for cheaper options for this cost where practical."}{" "}
+          {item.category !== "Rent" && (
+            <>This is a need, so no cut is suggested automatically - even bringing it to the typical maximum of{" "}
+            {formatCurrency(item.reference_range.q75 * income)} would free up{" "}
+            {formatCurrency(Math.max(item.amount - item.reference_range.q75 * income, 0))}/month.</>
+          )}
+        </>
       ) : (
         <>
-          Consider reducing {meta.label.toLowerCase()} spending or
-          setting a lower monthly budget. The suggested amount is a
-          planning scenario, not a requirement.
+          {CATEGORY_TIPS[item.category] || `Consider setting a lower monthly budget for ${meta.label.toLowerCase()}.`}{" "}
+          The suggested amount below is a first step (25% less), not a requirement.
         </>
       ),
       footer: item.status === "Reduce" ? {
@@ -354,6 +383,15 @@ function RecommendationsBody({
     .slice(CARD_LIMIT)
     .filter((card) => card.flagged);
 
+  // ---- Unnecessary spending (wants) summary ----
+  const wantItems = result.spending_plan.categories.filter(
+    (item) => WANT_CATEGORIES.includes(item.category) && item.reference_range
+  );
+  const wantsTotal = wantItems.reduce((sum, item) => sum + item.amount, 0);
+  const wantsTypicalMax = wantItems.reduce((sum, item) => sum + item.reference_range.q75 * income, 0);
+  const wantsExcess = Math.max(wantsTotal - wantsTypicalMax, 0);
+  const wantsPlanSaving = wantItems.reduce((sum, item) => sum + item.redirected_amount, 0);
+
   // ---- Overview counts ----
   const needsAttentionCount = flaggedCategories.length;
   const withinRangeCount = result.spending_plan.categories.filter((item) => item.status === "Maintain").length;
@@ -475,6 +513,86 @@ function RecommendationsBody({
         </div>
 
       </div>
+
+
+      {/* =================================================
+          Unnecessary Spending
+          ================================================= */}
+
+      {wantItems.length > 0 && (
+
+        <div className="result-section">
+
+          <h3>
+            🛍️ Your Unnecessary Spending
+          </h3>
+
+          <p className="section-description">
+            Entertainment and eating out are wants - spending you can choose to reduce.
+          </p>
+
+          <div className={`unnecessary-summary ${wantsExcess > 0 ? "unnecessary-summary-high" : "unnecessary-summary-ok"}`}>
+            {wantsExcess > 0 ? (
+              <p>
+                You spend <strong>{formatCurrency(wantsTotal)}/month</strong> ({formatPercent1(wantsTotal / income)} of
+                your income) on wants. For your income the typical maximum is about{" "}
+                <strong>{formatCurrency(wantsTypicalMax)}</strong>, so about{" "}
+                <strong>{formatCurrency(wantsExcess)}/month ({formatCurrency(wantsExcess * 12)}/year)</strong> is
+                above what is typical - this is your unnecessary spending.
+              </p>
+            ) : (
+              <p>
+                You spend <strong>{formatCurrency(wantsTotal)}/month</strong> ({formatPercent1(wantsTotal / income)} of
+                your income) on wants, which is within the typical maximum of about{" "}
+                <strong>{formatCurrency(wantsTypicalMax)}</strong> for your income. No unnecessary spending found here.
+              </p>
+            )}
+          </div>
+
+          <div className="table-scroll-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>You spend</th>
+                  <th>Typical for your income</th>
+                  <th>Above typical</th>
+                  <th>Suggested first step</th>
+                </tr>
+              </thead>
+              <tbody>
+                {wantItems.map((item) => {
+
+                  const meta = categoryDisplay(item.category);
+                  const above = Math.max(item.amount - item.reference_range.q75 * income, 0);
+
+                  return (
+                    <tr key={item.category}>
+                      <td>{meta.icon} {meta.label}</td>
+                      <td>{formatCurrency(item.amount)} ({formatPercent1(item.percent_of_income)})</td>
+                      <td>{formatCurrency(item.reference_range.q25 * income)}–{formatCurrency(item.reference_range.q75 * income)}</td>
+                      <td>{above > 0 ? <strong>{formatCurrency(above)}</strong> : "—"}</td>
+                      <td>{item.status === "Reduce" ? `${formatCurrency(item.suggested_amount)} (save ${formatCurrency(item.redirected_amount)})` : "Keep as is"}</td>
+                    </tr>
+                  );
+
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {wantsPlanSaving > 0 && (
+            <p className="section-description">
+              Cutting these by 25% as a first step would save{" "}
+              <strong>{formatCurrency(wantsPlanSaving)}/month ({formatCurrency(wantsPlanSaving * 12)}/year)</strong>,
+              which the suggested plan adds to your savings. Bringing them down to the typical maximum would
+              save {formatCurrency(wantsExcess)}/month.
+            </p>
+          )}
+
+        </div>
+
+      )}
 
 
       {/* =================================================

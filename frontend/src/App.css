@@ -6420,3 +6420,28 @@ select option {
     margin: 6px 0;
   }
 }
+
+/* Unnecessary spending summary (recommendations) */
+
+.unnecessary-summary {
+  margin: 4px 0 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  line-height: 1.6;
+
+  & p {
+    margin: 0;
+  }
+}
+
+.unnecessary-summary-high {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.unnecessary-summary-ok {
+  background: var(--success-bg);
+  border-color: var(--success);
+}

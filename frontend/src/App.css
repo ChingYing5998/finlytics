@@ -6386,3 +6386,9 @@ select option {
     margin-top: 8px;
   }
 }
+
+.quick-analysis-e-result {
+  margin: 0 0 12px;
+  color: var(--text-h);
+  font-weight: 600;
+}

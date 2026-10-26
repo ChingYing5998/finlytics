@@ -12,7 +12,8 @@ const NAV_ITEMS = [
   { to: "/budgets", icon: "🎯", label: "Budgets" },
   { to: "/savings-goals", icon: "🪙", label: "Savings Goals" },
   { to: "/ai-analysis", icon: "🤖", label: "AI Analysis" },
-  { to: "/quick-analysis", icon: "⚡", label: "Quick Analysis" },
+  { to: "/quick-analysis", icon: "⚡", label: "Quick Analysis (C)" },
+  { to: "/quick-analysis-e", icon: "🧪", label: "Quick Analysis (E)" },
   { to: "/financial-history", icon: "📊", label: "Financial History" },
   { to: "/how-it-works", icon: "📘", label: "How It Works" },
   { to: "/settings", icon: "⚙️", label: "Settings" }

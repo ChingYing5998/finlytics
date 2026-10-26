@@ -100,7 +100,7 @@ function QuickAnalysis() {
 
       <div className="dashboard-header">
         <div>
-          <h1 className="dashboard-title">Quick Analysis</h1>
+          <h1 className="dashboard-title">Quick Analysis (Feature Set C)</h1>
           <p className="dashboard-header-sub">
             Enter your monthly amounts to predict your spending behaviour and get personalised recommendations.
           </p>

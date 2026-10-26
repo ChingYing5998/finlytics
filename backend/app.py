@@ -15,6 +15,7 @@ from datetime import date
 
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
+from feature_set_e import run_prediction_pipeline_e
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -522,6 +523,66 @@ def predict():
                 return guard
 
         return jsonify(run_prediction_pipeline(data))
+
+    except Exception as e:
+
+        return jsonify({
+
+            "success":
+                False,
+
+            "error":
+                str(e)
+
+        }), 500
+
+
+# ==========================================================
+# Prediction Route - Feature Set E (comparison model)
+# ==========================================================
+# Same as /predict, but uses the Feature Set E model (all expense
+# columns). Results are not saved, so the user's history keeps
+# showing only the main Feature Set C analysis.
+
+@app.route(
+    "/predict-e",
+    methods=["POST"]
+)
+def predict_e():
+
+    try:
+
+        data = request.get_json()
+
+        if not data:
+
+            return jsonify({
+                "error":
+                    "No financial data was provided."
+            }), 400
+
+        request_user_id = data.get("user_id")
+
+        if request_user_id is not None:
+
+            guard = verified_email_required(int(request_user_id))
+
+            if guard:
+                return guard
+
+        return jsonify(run_prediction_pipeline_e(data))
+
+    except FileNotFoundError as e:
+
+        return jsonify({
+
+            "success":
+                False,
+
+            "error":
+                str(e)
+
+        }), 503
 
     except Exception as e:
 

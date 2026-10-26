@@ -393,7 +393,10 @@ function Budgets() {
 
             <div className="budget-plan-card">
 
-              <p className="budget-plan-title">📅 {monthLabel} Plan</p>
+              <p className="budget-plan-title">
+                <span className="section-icon-badge section-icon-badge-accent">📅</span>
+                {monthLabel} Plan
+              </p>
 
               <div className="budget-plan-row">
                 <span>Income</span>

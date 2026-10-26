@@ -5318,8 +5318,10 @@ select option {
 }
 
 .budget-plan-title {
-  margin: 0 0 10px;
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  margin: 0 0 12px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-h);
 }

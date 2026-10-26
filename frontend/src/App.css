@@ -6504,3 +6504,169 @@ select option {
     color: var(--success);
   }
 }
+
+/* "If You Follow the Suggested Plan" (Quick Analysis) */
+
+.plan-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 15px;
+}
+
+.plan-answer-changed {
+  background: var(--success-bg);
+}
+
+.plan-answer-arrow {
+  color: var(--success);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.plan-chart-title {
+  margin: 18px 0 2px;
+  color: var(--text-h);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.plan-chart-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.plan-chart-row-label {
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.plan-chart-bar {
+  display: flex;
+  gap: 2px;
+  height: 30px;
+}
+
+.plan-chart-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+
+  &:first-child {
+    border-radius: 4px 0 0 4px;
+  }
+
+  &:last-child {
+    border-radius: 0 4px 4px 0;
+  }
+}
+
+.plan-chart-seg-healthy {
+  background: var(--success);
+}
+
+.plan-chart-seg-moderate {
+  background: var(--warning);
+}
+
+.plan-chart-seg-unhealthy {
+  background: var(--danger);
+}
+
+.plan-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 8px 0 4px 132px;
+  color: var(--text);
+  font-size: 13px;
+
+  & i {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-right: 6px;
+    border-radius: 3px;
+    vertical-align: -1px;
+  }
+}
+
+.plan-change-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.plan-change-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.plan-change-label {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.plan-change-value {
+  color: var(--text-h);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.plan-change-note {
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.plan-change-note-good {
+  color: var(--success);
+}
+
+.plan-change-note-bad {
+  color: var(--danger);
+}
+
+.plan-use {
+  margin-top: 20px;
+}
+
+.plan-use-done {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--success-bg);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+
+  .plan-chart-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .plan-chart-legend {
+    margin-left: 0;
+  }
+
+}

@@ -210,7 +210,13 @@ function QuickAnalysis() {
       )}
 
       {result && planResult && (
-        <PlanComparison before={result} after={planResult} featureSet="C" />
+        <PlanComparison
+          before={result}
+          after={planResult}
+          featureSet="C"
+          userId={user.user_id}
+          month={currentMonth()}
+        />
       )}
 
     </div>

@@ -24,7 +24,7 @@ const FIELDS = [
   { key: "Education", label: "Education" },
   { key: "Insurance", label: "Insurance" },
   { key: "Loan_Repayment", label: "Loan Repayment" },
-  { key: "Miscellaneous", label: "Miscellaneous" }
+  { key: "Miscellaneous", label: "Other spending (optional, e.g. gifts, haircuts)" }
 ];
 
 // The recommendation cards link each card to the Feature Set C SHAP

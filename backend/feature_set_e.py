@@ -2,9 +2,10 @@
 # feature_set_e.py
 # Quick Analysis with Feature Set E (comparison model)
 # ==========================================================
-# Feature Set E is Feature Set C with ALL expense columns:
-# Healthcare, Education, Insurance, Loan_Repayment and
-# Miscellaneous are added to essential and total spending.
+# Feature Set E is Feature Set C with the other expense columns:
+# Healthcare, Education, Insurance and Loan_Repayment are added to
+# essential and total spending. Miscellaneous is not part of the model
+# (same as the notebook) - it only counts towards the total shown.
 #
 # It is a separate comparison model: the full notebook pipeline run
 # with Feature Set E, saved in models_copy/ with the same file names
@@ -141,12 +142,15 @@ def compute_financial_profile_e(data):
         loan_repayment
     )
 
-    total_all = (
+    # Same as the notebook's Expense_Ratio_All: needs, commitments and
+    # wants, without Miscellaneous
+    model_expenses_all = (
         essential_all +
         profile["Entertainment"] +
-        profile["Eating_Out"] +
-        profile["Miscellaneous"]
+        profile["Eating_Out"]
     )
+
+    total_all = model_expenses_all + profile["Miscellaneous"]
 
     profile.update({
         "Healthcare": healthcare,
@@ -155,7 +159,7 @@ def compute_financial_profile_e(data):
         "Loan_Repayment": loan_repayment,
         "Essential_Spending_All": essential_all,
         "Total_Expenses_All": total_all,
-        "Expense_Ratio_All": total_all / income,
+        "Expense_Ratio_All": model_expenses_all / income,
         "Essential_Spending_Ratio_All": essential_all / income,
         "Commitment_Ratio": (insurance + loan_repayment) / income
     })
@@ -192,7 +196,7 @@ def _dataset_references(loaded):
 
     ratios = {
         "Essential_Spending_Ratio_All": (essential + commitments) / train_df["Income"],
-        "Expense_Ratio_All": (essential + commitments + lifestyle + train_df["Miscellaneous"]) / train_df["Income"]
+        "Expense_Ratio_All": (essential + commitments + lifestyle) / train_df["Income"]
     }
 
     for category in EXTRA_CATEGORIES:
@@ -367,7 +371,7 @@ def run_prediction_pipeline_e(data):
     )
     income = profile["Income"]
 
-    spending_plan["projected"]["expense_ratio"] += (commitments + profile["Miscellaneous"]) / income
+    spending_plan["projected"]["expense_ratio"] += commitments / income
     spending_plan["projected"]["essential_spending_ratio"] += commitments / income
 
     # Feature levels under the matching Feature Set C names, which is

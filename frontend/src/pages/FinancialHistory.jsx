@@ -6,6 +6,7 @@ import { useAuth } from "../context/useAuth";
 import { BEHAVIOUR_META, formatCurrency, formatPercent1, formatMonthLabel } from "./aiAnalysisShared";
 import IncomeExpensesChart from "../components/IncomeExpensesChart";
 import ExportReportModal from "../components/ExportReportModal";
+import { MoneyBar, MoneyLegend } from "../components/MoneyBreakdown";
 import "../App.css";
 
 
@@ -30,34 +31,136 @@ const formatDateTime = (isoString) => {
 
 };
 
-// A single Compare Periods table row's Change cell - "better/worse"
-// only applies to metrics with a clear direction (Income up, Expenses
-// down); Essential Spending Ratio has no inherent good direction, so
-// higherIsBetter stays null and it renders as a plain signed delta.
-const CompareChange = ({ value1, value2, fmt, higherIsBetter = null }) => {
+// Compare Months: the two months' money side by side as "Where Your
+// Money Goes" bars, then what changed in plain words - for first-time
+// users, the answer first and no ratios.
+
+const BEHAVIOUR_RANK = { Healthy: 0, Moderate: 1, Unhealthy: 2 };
+
+const ChangeNote = ({ value1, value2, lowerIsBetter = false }) => {
 
   const delta = value2 - value1;
 
-  if (Math.abs(delta) < 1e-9) {
-    return <span className="compare-change-same">No change</span>;
+  if (Math.abs(delta) < 0.5) {
+    return <span className="compare-month-note">no change</span>;
   }
 
-  const isUp = delta > 0;
-
-  if (higherIsBetter === null) {
-    return <span className="compare-change-same">{isUp ? "+" : "-"}{fmt(Math.abs(delta))}</span>;
-  }
-
-  const isBetter = isUp === higherIsBetter;
+  const better = lowerIsBetter ? delta < 0 : delta > 0;
 
   return (
-    <span className={`trend-badge ${isBetter ? "trend-badge-up" : "trend-badge-down"}`}>
-      {isUp ? "▲" : "▼"} {fmt(Math.abs(delta))}
+    <span className={`compare-month-note ${better ? "compare-month-note-good" : "compare-month-note-bad"}`}>
+      {delta > 0 ? "▲" : "▼"} {formatCurrency(Math.abs(delta))} {delta > 0 ? "more" : "less"}
     </span>
   );
 
 };
 
+function CompareMonths({ period1, period2 }) {
+
+  const amounts = (period) => ({
+    income: period.income,
+    needs: period.needs,
+    wants: period.wants,
+    other: period.other,
+    saving: period.saving
+  });
+
+  const rank1 = BEHAVIOUR_RANK[period1.spending_behaviour];
+  const rank2 = BEHAVIOUR_RANK[period2.spending_behaviour];
+  const tone = rank2 < rank1 ? "good" : rank2 > rank1 ? "bad" : "same";
+
+  const savedMore = period2.saving - period1.saving;
+  const wantsLess = period1.wants - period2.wants;
+
+  const boxes = [
+    { icon: "💰", label: "Money in", key: "income", lowerIsBetter: false },
+    { icon: "🪙", label: "You saved", key: "saving", lowerIsBetter: false },
+    { icon: "🛍️", label: "Spent on wants", key: "wants", lowerIsBetter: true },
+    { icon: "🏷️", label: "Spent on needs", key: "needs", lowerIsBetter: true }
+  ];
+
+  return (
+
+    <div className="compare-months">
+
+      <div className={`compare-months-answer compare-months-answer-${tone}`}>
+        <p>
+          {tone === "good" && <>🎉 Your spending behaviour improved from <strong>{period1.spending_behaviour}</strong> to <strong>{period2.spending_behaviour}</strong>.</>}
+          {tone === "bad" && <>Your spending behaviour went from <strong>{period1.spending_behaviour}</strong> to <strong>{period2.spending_behaviour}</strong>.</>}
+          {tone === "same" && <>Your spending behaviour stayed <strong>{period2.spending_behaviour}</strong>.</>}
+        </p>
+        <p>
+          {savedMore > 0.5
+            ? <>You saved <strong>{formatCurrency(savedMore)} more</strong></>
+            : savedMore < -0.5
+              ? <>You saved <strong>{formatCurrency(-savedMore)} less</strong></>
+              : <>Your savings stayed the same</>}
+          {" and "}
+          {wantsLess > 0.5
+            ? <>spent <strong>{formatCurrency(wantsLess)} less</strong> on wants</>
+            : wantsLess < -0.5
+              ? <>spent <strong>{formatCurrency(-wantsLess)} more</strong> on wants</>
+              : <>spent the same on wants</>}
+          {" than in "}{formatMonthLabel(period1.month)}.
+        </p>
+      </div>
+
+      <p className="compare-months-title">Where your money went</p>
+
+      {[period1, period2].map((period) => (
+        <div className="compare-months-row" key={period.month}>
+          <span className="compare-months-row-label">
+            {formatMonthLabel(period.month)}
+            <span className={`status-badge ${BEHAVIOUR_META[period.spending_behaviour]?.className || ""}`}>
+              {BEHAVIOUR_META[period.spending_behaviour]?.icon} {period.spending_behaviour}
+            </span>
+          </span>
+          <MoneyBar amounts={amounts(period)} />
+        </div>
+      ))}
+
+      <div className="compare-months-legend">
+        {/* Combined amounts, so the legend lists every part either month has */}
+        <MoneyLegend
+          amounts={{
+            income: period1.income + period2.income,
+            needs: period1.needs + period2.needs,
+            wants: period1.wants + period2.wants,
+            other: period1.other + period2.other,
+            saving: period1.saving + period2.saving
+          }}
+          showValues={false}
+        />
+      </div>
+
+      <p className="compare-months-title">What changed</p>
+
+      <div className="compare-months-grid">
+        {boxes.map((box) => (
+          <div className="compare-month-box" key={box.key}>
+            <span className="compare-month-label">{box.icon} {box.label}</span>
+            <span className="compare-month-value">
+              {formatCurrency(period1[box.key])} ➜ {formatCurrency(period2[box.key])}
+            </span>
+            <ChangeNote value1={period1[box.key]} value2={period2[box.key]} lowerIsBetter={box.lowerIsBetter} />
+          </div>
+        ))}
+      </div>
+
+      <p className="compare-months-unnecessary">
+        🛍️ <strong>Unnecessary spending</strong> (wants above what&apos;s normal for your money):{" "}
+        <strong>{formatCurrency(period1.unnecessary_spending)} ➜ {formatCurrency(period2.unnecessary_spending)}</strong>
+        {period2.unnecessary_spending < period1.unnecessary_spending - 0.5 && <> - down {formatCurrency(period1.unnecessary_spending - period2.unnecessary_spending)}. Keep going! 👍</>}
+        {period2.unnecessary_spending > period1.unnecessary_spending + 0.5 && <> - up {formatCurrency(period2.unnecessary_spending - period1.unnecessary_spending)}.</>}
+      </p>
+
+      <p className="section-description how-it-works-note">Based on your AI Analysis for each month.</p>
+
+    </div>
+
+  );
+
+}
 
 function FinancialHistory() {
 
@@ -341,10 +444,10 @@ function FinancialHistory() {
 
       <section className="card">
 
-        <h2><span className="section-icon-badge section-icon-badge-accent">⚖️</span> Compare Periods</h2>
+        <h2><span className="section-icon-badge section-icon-badge-accent">⚖️</span> Compare Months</h2>
 
         <p className="section-description">
-          See how your financial performance changed between two analysed months.
+          See how your money changed between two months you analysed.
         </p>
 
         {availableMonths.length < 2 ? (
@@ -423,114 +526,7 @@ function FinancialHistory() {
 
                 <>
 
-                  <div className="table-scroll-wrap">
-
-                    <table className="data-table compare-periods-table">
-
-                      <thead>
-                        <tr>
-                          <th>Indicator</th>
-                          <th>{formatMonthLabel(compareResult.period1.month)}</th>
-                          <th>{formatMonthLabel(compareResult.period2.month)}</th>
-                          <th>Change</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-
-                        <tr>
-                          <td>Income</td>
-                          <td>{formatCurrency(compareResult.period1.income)}</td>
-                          <td>{formatCurrency(compareResult.period2.income)}</td>
-                          <td>
-                            <CompareChange
-                              value1={compareResult.period1.income}
-                              value2={compareResult.period2.income}
-                              fmt={formatCurrency}
-                              higherIsBetter
-                            />
-                          </td>
-                        </tr>
-
-                        <tr>
-                          <td>Expenses</td>
-                          <td>{formatCurrency(compareResult.period1.total_expenses)}</td>
-                          <td>{formatCurrency(compareResult.period2.total_expenses)}</td>
-                          <td>
-                            <CompareChange
-                              value1={compareResult.period1.total_expenses}
-                              value2={compareResult.period2.total_expenses}
-                              fmt={formatCurrency}
-                              higherIsBetter={false}
-                            />
-                          </td>
-                        </tr>
-
-                        <tr>
-                          <td>Savings Rate</td>
-                          <td>{formatPercent1(compareResult.period1.savings_rate)}</td>
-                          <td>{formatPercent1(compareResult.period2.savings_rate)}</td>
-                          <td>
-                            <CompareChange
-                              value1={compareResult.period1.savings_rate}
-                              value2={compareResult.period2.savings_rate}
-                              fmt={formatPercent1}
-                              higherIsBetter
-                            />
-                          </td>
-                        </tr>
-
-                        <tr>
-                          <td>Expense Ratio</td>
-                          <td>{formatPercent1(compareResult.period1.expense_ratio)}</td>
-                          <td>{formatPercent1(compareResult.period2.expense_ratio)}</td>
-                          <td>
-                            <CompareChange
-                              value1={compareResult.period1.expense_ratio}
-                              value2={compareResult.period2.expense_ratio}
-                              fmt={formatPercent1}
-                              higherIsBetter={false}
-                            />
-                          </td>
-                        </tr>
-
-                        <tr>
-                          <td>Essential Spending Ratio</td>
-                          <td>{formatPercent1(compareResult.period1.essential_spending_ratio)}</td>
-                          <td>{formatPercent1(compareResult.period2.essential_spending_ratio)}</td>
-                          <td>
-                            <CompareChange
-                              value1={compareResult.period1.essential_spending_ratio}
-                              value2={compareResult.period2.essential_spending_ratio}
-                              fmt={formatPercent1}
-                            />
-                          </td>
-                        </tr>
-
-                        <tr>
-                          <td>Behaviour</td>
-                          <td>
-                            <span className={`status-badge ${BEHAVIOUR_META[compareResult.period1.spending_behaviour]?.className || ""}`}>
-                              {BEHAVIOUR_META[compareResult.period1.spending_behaviour]?.icon} {compareResult.period1.spending_behaviour}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`status-badge ${BEHAVIOUR_META[compareResult.period2.spending_behaviour]?.className || ""}`}>
-                              {BEHAVIOUR_META[compareResult.period2.spending_behaviour]?.icon} {compareResult.period2.spending_behaviour}
-                            </span>
-                          </td>
-                          <td>
-                            {compareResult.period1.spending_behaviour === compareResult.period2.spending_behaviour
-                              ? <span className="compare-change-same">Same</span>
-                              : <span className="financial-history-latest-tag">Changed</span>}
-                          </td>
-                        </tr>
-
-                      </tbody>
-
-                    </table>
-
-                  </div>
+                  <CompareMonths period1={compareResult.period1} period2={compareResult.period2} />
 
                   <button
                     type="button"

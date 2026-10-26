@@ -1,9 +1,8 @@
+import MoneyBreakdown from "./MoneyBreakdown";
 import {
   BEHAVIOUR_META,
   featureDisplayName,
-  formatCurrency,
   formatPercent,
-  formatPercent1,
   formatMonthLabel
 } from "../pages/aiAnalysisShared";
 
@@ -43,48 +42,7 @@ const formatGeneratedAt = (isoString) => {
 
 };
 
-// Feature Set C is the main model. Feature Set E (comparison model,
-// Quick Analysis E page) counts every expense column, so its expense
-// and essential ratios have their own keys and labels.
-const FEATURE_SET_FIELDS = {
-  C: {
-    expense: "Expense_Ratio",
-    essential: "Essential_Spending_Ratio",
-    total: "Total_Expenses",
-    expenseLabel: "Expense Ratio",
-    essentialLabel: "Essential Spending Ratio",
-    expenseCaption: "Portion of income spent",
-    essentialCaption: "Portion of expenses on essentials (rent, groceries, etc.)"
-  },
-  E: {
-    expense: "Expense_Ratio_All",
-    essential: "Essential_Spending_Ratio_All",
-    total: "Total_Expenses_All",
-    expenseLabel: "Expense Ratio (all expenses)",
-    essentialLabel: "Essential Spending Ratio (needs + commitments)",
-    expenseCaption: "Portion of income spent, including fixed commitments",
-    essentialCaption: "Portion of income on needs, loans, insurance, healthcare and education"
-  }
-};
-
-const keyIndicatorTiles = (fields) => [
-  {
-    feature: "Savings_Rate", icon: "💰", label: "Savings Rate",
-    caption: "Portion of income saved", toneClass: "overview-tile-success"
-  },
-  {
-    feature: fields.expense, icon: "📉", label: fields.expenseLabel,
-    caption: fields.expenseCaption, toneClass: "overview-tile-danger"
-  },
-  {
-    feature: fields.essential, icon: "🏷️", label: fields.essentialLabel,
-    caption: fields.essentialCaption, toneClass: "overview-tile-accent"
-  }
-];
-
-function AnalysisSummary({ result, month, featureSet = "C" }) {
-
-  const fields = FEATURE_SET_FIELDS[featureSet];
+function AnalysisSummary({ result, month }) {
 
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
 
@@ -193,108 +151,10 @@ function AnalysisSummary({ result, month, featureSet = "C" }) {
 
 
       {/* =================================================
-          Key Financial Indicators
+          Where Your Money Goes
           ================================================= */}
 
-      <div className="result-section">
-
-        <h3>
-          Key Financial Indicators
-        </h3>
-
-        <p className="section-description">
-          These indicators are calculated based on your income and
-          expenses for {formatMonthLabel(month)}.
-        </p>
-
-        <div className="recommendations-overview-grid">
-
-          {keyIndicatorTiles(fields).map((tile) => (
-
-            <div className={`overview-tile ${tile.toneClass}`} key={tile.feature}>
-              <span className="overview-tile-icon">{tile.icon}</span>
-              <span className="overview-tile-value">{formatPercent1(result.features[tile.feature])}</span>
-              <span className="overview-tile-label">{tile.label}</span>
-              <p className="overview-tile-caption">{tile.caption}</p>
-            </div>
-
-          ))}
-
-          <div className="overview-tile overview-tile-warning">
-            <span className="overview-tile-icon">💳</span>
-            <span className="overview-tile-value">{formatCurrency(result.features[fields.total])}</span>
-            <span className="overview-tile-label">Total Expenses</span>
-            <p className="overview-tile-caption">Total income-funded expenses this month</p>
-          </div>
-
-        </div>
-
-      </div>
-
-
-      {/* =================================================
-          Financial Summary
-          ================================================= */}
-
-      <div className="result-section">
-
-        <h3>
-          Your Financial Summary ({formatMonthLabel(month)})
-        </h3>
-
-        <p className="section-description">
-          A summary of your key financial information used for the analysis.
-        </p>
-
-        <div className="financial-summary-columns">
-
-          <ul className="metric-row-list">
-
-            <li className="metric-row">
-              <span className="section-icon-badge section-icon-badge-success">💰</span>
-              <span className="metric-row-label">Monthly Income</span>
-              <span className="metric-row-value">{formatCurrency(result.features.Income)}</span>
-            </li>
-
-            <li className="metric-row">
-              <span className="section-icon-badge section-icon-badge-warning">🪙</span>
-              <span className="metric-row-label">Desired Savings</span>
-              <span className="metric-row-value">{formatCurrency(result.features.Desired_Savings)}</span>
-            </li>
-
-            <li className="metric-row">
-              <span className="section-icon-badge section-icon-badge-accent">📈</span>
-              <span className="metric-row-label">Desired Savings Rate</span>
-              <span className="metric-row-value">{formatPercent1(result.features.Savings_Rate)}</span>
-            </li>
-
-          </ul>
-
-          <ul className="metric-row-list">
-
-            <li className="metric-row">
-              <span className="section-icon-badge section-icon-badge-warning">📉</span>
-              <span className="metric-row-label">{fields.expenseLabel}</span>
-              <span className="metric-row-value">{formatPercent1(result.features[fields.expense])}</span>
-            </li>
-
-            <li className="metric-row">
-              <span className="section-icon-badge section-icon-badge-accent">🏷️</span>
-              <span className="metric-row-label">{fields.essentialLabel}</span>
-              <span className="metric-row-value">{formatPercent1(result.features[fields.essential])}</span>
-            </li>
-
-            <li className="metric-row">
-              <span className="section-icon-badge section-icon-badge-success">💳</span>
-              <span className="metric-row-label">Total Expenses</span>
-              <span className="metric-row-value">{formatCurrency(result.features[fields.total])}</span>
-            </li>
-
-          </ul>
-
-        </div>
-
-      </div>
+      <MoneyBreakdown result={result} />
 
 
       {/* =================================================

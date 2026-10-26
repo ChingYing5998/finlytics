@@ -6670,3 +6670,170 @@ select option {
   }
 
 }
+
+/* Where Your Money Goes (analysis summary) */
+
+.money-part-needs { background: #2a78d6; }
+.money-part-wants { background: #eb6834; }
+.money-part-other { background: #6250d6; }
+.money-part-saving { background: #1baf7a; }
+.money-part-left { background: #b8c2cc; }
+
+.money-income {
+  margin: 0 0 10px;
+  color: var(--text-h);
+  font-size: 15px;
+}
+
+.money-bar {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+}
+
+.money-bar-seg:first-child { border-radius: 4px 0 0 4px; }
+.money-bar-seg:last-child { border-radius: 0 4px 4px 0; }
+
+.money-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.money-legend-item {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  column-gap: 8px;
+  color: var(--text);
+  font-size: 13px;
+
+  & i {
+    grid-row: span 3;
+    width: 12px;
+    height: 12px;
+    margin-top: 3px;
+    border-radius: 3px;
+  }
+}
+
+.money-legend-label { color: var(--text-h); font-weight: 600; }
+.money-legend-value { color: var(--text-h); font-size: 16px; font-weight: 800; }
+
+.money-insight {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 14px;
+}
+
+
+/* Compare Months (Financial History) */
+
+.compare-months {
+  margin-top: 16px;
+}
+
+.compare-months-answer {
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  color: var(--text-h);
+  font-size: 15px;
+  line-height: 1.6;
+
+  & p {
+    margin: 0;
+  }
+}
+
+.compare-months-answer-good { background: var(--success-bg); }
+.compare-months-answer-bad { background: var(--danger-bg); }
+.compare-months-answer-same { background: var(--bg); }
+
+.compare-months-title {
+  margin: 6px 0 8px;
+  color: var(--text-h);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.compare-months-row {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.compare-months-row-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.compare-months-legend {
+  margin: 0 0 18px 192px;
+
+  & .money-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 4px;
+  }
+
+  & .money-legend-item i {
+    grid-row: auto;
+    margin-top: 2px;
+  }
+}
+
+.compare-months-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.compare-month-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.compare-month-label { color: var(--text); font-size: 13px; }
+.compare-month-value { color: var(--text-h); font-size: 16px; font-weight: 800; }
+.compare-month-note { color: var(--text); font-size: 12.5px; font-weight: 600; }
+.compare-month-note-good { color: var(--success); }
+.compare-month-note-bad { color: var(--danger); }
+
+.compare-months-unnecessary {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--warning-bg);
+  color: var(--text-h);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+
+  .compare-months-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .compare-months-legend {
+    margin-left: 0;
+  }
+
+}

@@ -15,6 +15,7 @@ from database import (
 )
 from preprocessing import compute_financial_profile
 from recommendation import (
+    recommendation_reference,
     build_spending_plan,
     attach_savings_goals,
     describe_shap_explanation,
@@ -252,15 +253,31 @@ def _build_compare_period(user_id, month):
         "Miscellaneous": detail["Miscellaneous"] or 0
     })
 
+    income = profile["Income"]
+    wants = profile["Entertainment"] + profile["Eating_Out"]
+
+    # Unnecessary spending: wants above what's typical for this income
+    # (the dataset's Q75 for entertainment + eating out), the same
+    # measure the recommendations show
+    typical_wants_max = (
+        recommendation_reference["Entertainment_Ratio"]["q75"] +
+        recommendation_reference["EatingOut_Ratio"]["q75"]
+    ) * income
+
     return {
         "month": month,
         "found": True,
-        "income": profile["Income"],
+        "income": income,
         "total_expenses": profile["Total_Expenses"],
         "savings_rate": profile["Savings_Rate"],
         "expense_ratio": profile["Expense_Ratio"],
         "essential_spending_ratio": profile["Essential_Spending_Ratio"],
-        "spending_behaviour": detail["spending_behaviour"]
+        "spending_behaviour": detail["spending_behaviour"],
+        "needs": profile["Essential_Spending"],
+        "wants": wants,
+        "other": profile["Miscellaneous"],
+        "saving": profile["Desired_Savings"],
+        "unnecessary_spending": max(wants - typical_wants_max, 0)
     }
 
 

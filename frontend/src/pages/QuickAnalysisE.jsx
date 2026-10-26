@@ -217,7 +217,7 @@ function QuickAnalysisE() {
 
         <section className="card">
 
-          <AnalysisSummary result={result} month={currentMonth()} featureSet="E" />
+          <AnalysisSummary result={result} month={currentMonth()} />
 
           <RecommendationsBody
             result={recommendationResult}

@@ -1,0 +1,122 @@
+import { formatCurrency } from "../pages/aiAnalysisShared";
+
+
+// "Where Your Money Goes": the user's money for the month split into
+// needs, wants, saving and what's left over - shown once, in RM, so it
+// replaces separate percentage tiles. MoneyBar is shared with Compare
+// Months on Financial History, so both read the same way.
+
+const PARTS = [
+  { key: "needs", label: "Needs", className: "money-part-needs" },
+  { key: "wants", label: "Wants", className: "money-part-wants" },
+  { key: "other", label: "Other", className: "money-part-other" },
+  { key: "saving", label: "Saving", className: "money-part-saving" },
+  { key: "left", label: "Left over", className: "money-part-left" }
+];
+
+const share = (amount, income) => `${Math.round((amount / income) * 100)}%`;
+
+
+// amounts: { income, needs, wants, other, saving } in RM
+export function MoneyBar({ amounts }) {
+
+  const { income, needs, wants, other = 0, saving } = amounts;
+  const left = Math.max(income - needs - wants - other - saving, 0);
+  const values = { needs, wants, other, saving, left };
+
+  // If spending and saving add up to more than income, the bar is
+  // scaled to that total instead so it never overflows
+  const total = Math.max(income, needs + wants + other + saving);
+
+  return (
+
+    <div className="money-bar">
+      {PARTS.filter((part) => values[part.key] > 0).map((part) => (
+        <div
+          key={part.key}
+          className={`money-bar-seg ${part.className}`}
+          style={{ width: `${(values[part.key] / total) * 100}%` }}
+          title={`${part.label}: ${formatCurrency(values[part.key])} (${share(values[part.key], income)})`}
+        />
+      ))}
+    </div>
+
+  );
+
+}
+
+
+export function MoneyLegend({ amounts, showValues = true }) {
+
+  const { income, needs, wants, other = 0, saving } = amounts;
+  const values = { needs, wants, other, saving, left: Math.max(income - needs - wants - other - saving, 0) };
+
+  return (
+
+    <div className="money-legend">
+      {PARTS.filter((part) => values[part.key] > 0).map((part) => (
+        <div className="money-legend-item" key={part.key}>
+          <i className={part.className} />
+          <span className="money-legend-label">{part.label}</span>
+          {showValues && (
+            <>
+              <span className="money-legend-value">{formatCurrency(values[part.key])}</span>
+              <span className="money-legend-share">{share(values[part.key], income)}</span>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+
+  );
+
+}
+
+
+const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
+
+
+function MoneyBreakdown({ result }) {
+
+  const income = result.features.Income;
+  const categories = result.spending_plan?.categories || [];
+  const sumOf = (items) => items.reduce((total, item) => total + item.amount, 0);
+
+  const amounts = {
+    income,
+    needs: sumOf(categories.filter((item) => item.is_essential)),
+    wants: sumOf(categories.filter((item) => WANT_CATEGORIES.includes(item.category))),
+    other: sumOf(categories.filter((item) => !item.is_essential && !WANT_CATEGORIES.includes(item.category))),
+    saving: result.features.Desired_Savings
+  };
+
+  const left = income - amounts.needs - amounts.wants - amounts.other - amounts.saving;
+
+  const insight = left < 0
+    ? <>You plan to use <strong>{formatCurrency(-left)} more</strong> than the money you have this month.</>
+    : amounts.wants >= amounts.needs * 0.5
+      ? <>You spend <strong>{formatCurrency(amounts.wants)}</strong> on wants - that&apos;s {share(amounts.wants, income)} of your money, compared with <strong>{formatCurrency(amounts.saving)}</strong> saved.</>
+      : <>Most of your spending goes on needs. You save <strong>{formatCurrency(amounts.saving)}</strong> ({share(amounts.saving, income)}).</>;
+
+  return (
+
+    <div className="result-section">
+
+      <h3>Where Your Money Goes</h3>
+
+      <p className="money-income">
+        💰 Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
+      </p>
+
+      <MoneyBar amounts={amounts} />
+      <MoneyLegend amounts={amounts} />
+
+      <p className="money-insight">🛍️ {insight}</p>
+
+    </div>
+
+  );
+
+}
+
+export default MoneyBreakdown;

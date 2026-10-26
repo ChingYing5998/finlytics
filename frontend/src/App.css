@@ -1187,6 +1187,19 @@ select option {
   margin-top: 12px !important;
 }
 
+.flag-card-label,
+.flag-card-shap-relevance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.label-icon {
+  font-size: 18px !important;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
 .flag-card-action {
   font-size: 15px;
   font-weight: 700;

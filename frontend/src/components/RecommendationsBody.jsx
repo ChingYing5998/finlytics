@@ -611,7 +611,10 @@ function RecommendationsBody({
       <div className="result-section">
 
         <h3>
-          🎯 Your Top Recommendations
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">recommend</span>
+          </span>
+          Your Top Recommendations
         </h3>
 
         <div className="rec-card-grid">
@@ -629,7 +632,7 @@ function RecommendationsBody({
                 {card.badgeLabel}
               </span>
 
-              <p className="flag-card-label">🔍 Why this recommendation?</p>
+              <p className="flag-card-label"><span className="material-symbols-outlined label-icon" aria-hidden="true">search</span>Why this recommendation?</p>
 
               <p className="rec-card-description">{card.description}</p>
 
@@ -639,12 +642,12 @@ function RecommendationsBody({
 
               {card.key === topPriorityKey && (
                 <p className="flag-card-shap-relevance">
-                  🎯 Top priority - most influential to this classification (SHAP)
+                  <span className="material-symbols-outlined label-icon" aria-hidden="true">star</span>Top priority - most influential to this classification (SHAP)
                 </p>
               )}
 
               <div className="rec-card-recommendation-box">
-                <p className="flag-card-label">💡 Recommendation</p>
+                <p className="flag-card-label"><span className="material-symbols-outlined label-icon" aria-hidden="true">lightbulb</span>Recommendation</p>
                 <p>{card.recommendationText}</p>
               </div>
 
@@ -715,10 +718,10 @@ function RecommendationsBody({
 
                       <div className="rec-overflow-details">
 
-                        <p className="flag-card-label">🔍 Why this recommendation?</p>
+                        <p className="flag-card-label"><span className="material-symbols-outlined label-icon" aria-hidden="true">search</span>Why this recommendation?</p>
                         <p className="rec-card-description">{card.description}</p>
 
-                        <p className="flag-card-label">💡 Recommendation</p>
+                        <p className="flag-card-label"><span className="material-symbols-outlined label-icon" aria-hidden="true">lightbulb</span>Recommendation</p>
                         <p>{card.recommendationText}</p>
 
                         {card.footer && (

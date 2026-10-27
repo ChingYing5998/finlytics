@@ -7,16 +7,15 @@ import ThemeToggle from "./ThemeToggle";
 
 
 const NAV_ITEMS = [
-  { to: "/dashboard", icon: "🏠", label: "Dashboard" },
-  { to: "/expenses", icon: "💳", label: "Expenses" },
-  { to: "/budgets", icon: "🎯", label: "Budgets" },
-  { to: "/savings-goals", icon: "🪙", label: "Savings Goals" },
-  { to: "/ai-analysis", icon: "🤖", label: "AI Analysis" },
-  { to: "/quick-analysis", icon: "⚡", label: "Quick Analysis (C)" },
-  { to: "/quick-analysis-e", icon: "🧪", label: "Quick Analysis (E)" },
-  { to: "/financial-history", icon: "📊", label: "Financial History" },
-  { to: "/how-it-works", icon: "📘", label: "How It Works" },
-  { to: "/settings", icon: "⚙️", label: "Settings" }
+  { to: "/dashboard", label: "Dashboard" },
+  { to: "/expenses", label: "Expenses" },
+  { to: "/budgets", label: "Budgets" },
+  { to: "/savings-goals", label: "Savings Goals" },
+  { to: "/ai-analysis", label: "AI Analysis" },
+  { to: "/quick-analysis", label: "Quick Analysis" },
+  { to: "/financial-history", label: "Financial History" },
+  { to: "/how-it-works", label: "How It Works" },
+  { to: "/settings", label: "Settings" }
 ];
 
 
@@ -62,7 +61,6 @@ function Layout() {
           {NAV_ITEMS.map((item) => (
 
             <NavLink to={item.to} key={item.to}>
-              <span className="sidebar-nav-icon">{item.icon}</span>
               {item.label}
             </NavLink>
 

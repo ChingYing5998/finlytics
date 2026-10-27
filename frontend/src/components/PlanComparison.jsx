@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { apiRequest } from "../api";
 import { BEHAVIOUR_META, formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
+import PlanMonthPicker from "./PlanMonthPicker";
+import { planMonthOptions } from "../pages/aiAnalysisShared";
 
 
 // "If You Follow the Suggested Plan" on the Quick Analysis pages: the
@@ -88,12 +90,13 @@ function ChangeBox({ icon, label, before, after, betterWhenHigher, sameNote }) {
 }
 
 
-function PlanComparison({ before, after, featureSet = "C", userId = null, month = null }) {
+function PlanComparison({ before, after, featureSet = "C", userId = null }) {
 
   const [confirming, setConfirming] = useState(false);
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState("");
   const [appliedMessage, setAppliedMessage] = useState("");
+  const [applyMonth, setApplyMonth] = useState(() => planMonthOptions().nextMonth);
 
   const keys = FEATURE_KEYS[featureSet];
   const changed = before.spending_behaviour !== after.spending_behaviour;
@@ -113,7 +116,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null, month 
           method: "POST",
           body: JSON.stringify({
             user_id: userId,
-            month,
+            month: applyMonth,
             category: item.category,
             budget_amount: item.suggested_amount
           })
@@ -129,7 +132,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null, month 
       });
 
       setAppliedMessage(
-        `✅ Plan saved - your ${formatMonthLabel(month)} budgets and monthly savings target have been updated.`
+        `✅ Plan saved - your ${formatMonthLabel(applyMonth)} budgets and monthly savings target have been updated.`
       );
       setConfirming(false);
 
@@ -205,7 +208,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null, month 
         />
       </div>
 
-      {userId && month && reducedCategories.length > 0 && (
+      {userId && reducedCategories.length > 0 && (
 
         <div className="plan-use">
 
@@ -217,7 +220,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null, month 
                 ✅ Use This Plan
               </button>
               <p className="section-description">
-                Saves the suggested amounts as your {formatMonthLabel(month)} budgets and updates your
+                Saves the suggested amounts as your budgets for the month you choose and updates your
                 monthly savings target. You can change them any time on the Budgets page.
               </p>
             </>
@@ -239,8 +242,10 @@ function PlanComparison({ before, after, featureSet = "C", userId = null, month 
 
             <h3>Use this plan?</h3>
 
+            <PlanMonthPicker value={applyMonth} onChange={setApplyMonth} disabled={applying} />
+
             <p className="section-description">
-              These will be saved to your {formatMonthLabel(month)} budget:
+              These will be saved to your {formatMonthLabel(applyMonth)} budget:
             </p>
 
             <ul className="plan-preview-list">

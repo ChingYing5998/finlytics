@@ -86,3 +86,17 @@ export const formatFullDateTime = (isoString) => {
   return `${formatFullDate(isoString)}, ${time}`;
 
 };
+
+
+// This month and next month as YYYY-MM, for "Apply this plan to:"
+// (PlanMonthPicker)
+const toMonthKey = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+export const planMonthOptions = () => {
+  const now = new Date();
+  return {
+    thisMonth: toMonthKey(now),
+    nextMonth: toMonthKey(new Date(now.getFullYear(), now.getMonth() + 1, 1))
+  };
+};

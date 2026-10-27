@@ -8,6 +8,8 @@ import {
   formatMonthLabel
 } from "../pages/aiAnalysisShared";
 import AnalysisPeriodHeader from "./AnalysisPeriodHeader";
+import PlanMonthPicker from "./PlanMonthPicker";
+import { planMonthOptions } from "../pages/aiAnalysisShared";
 
 /*
  * CATEGORY_META only covers the six categories the ML model maps
@@ -115,6 +117,7 @@ function RecommendationsBody({
   const [applyBudgetMessage, setApplyBudgetMessage] = useState("");
   const [applyBudgetError, setApplyBudgetError] = useState("");
   const [appliedThisSession, setAppliedThisSession] = useState(false);
+  const [applyMonth, setApplyMonth] = useState(() => planMonthOptions().nextMonth);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [openOverflowKey, setOpenOverflowKey] = useState(null);
 
@@ -409,7 +412,7 @@ function RecommendationsBody({
   // one real analysis this page is showing).
   const handleApplyToBudget = async () => {
 
-    if (!userId || !month || reducibleCategories.length === 0) return;
+    if (!userId || reducibleCategories.length === 0) return;
 
     setApplyingBudget(true);
     setApplyBudgetError("");
@@ -421,7 +424,7 @@ function RecommendationsBody({
           method: "POST",
           body: JSON.stringify({
             user_id: userId,
-            month,
+            month: applyMonth,
             category: item.category,
             budget_amount: item.suggested_amount
           })
@@ -437,7 +440,7 @@ function RecommendationsBody({
       });
 
       setAppliedThisSession(true);
-      setApplyBudgetMessage(`✅ Applied to your ${formatMonthLabel(month)} budget.`);
+      setApplyBudgetMessage(`✅ Applied to your ${formatMonthLabel(applyMonth)} budget.`);
       setPlanModalStep(null);
 
     }
@@ -1171,7 +1174,9 @@ function RecommendationsBody({
 
             )}
 
-            {interactive && reducibleCategories.length > 0 && (
+            {/* Quick Analysis has its own Predict / Use This Plan
+                flow (onPredictPlan), so it doesn't get this button too */}
+            {(interactive || (userId && !onPredictPlan)) && reducibleCategories.length > 0 && (
 
               <>
 
@@ -1412,10 +1417,7 @@ function RecommendationsBody({
 
                 <h3>⚠️ Confirm Budget Update</h3>
 
-                <p className="section-description">
-                  Apply the suggested plan to your{" "}
-                  {month ? formatMonthLabel(month) : "current"} budget?
-                </p>
+                <PlanMonthPicker value={applyMonth} onChange={setApplyMonth} disabled={applyingBudget} />
 
                 <ul className="plan-preview-list">
 
@@ -1447,7 +1449,8 @@ function RecommendationsBody({
                 </ul>
 
                 <p className="plan-preview-note">
-                  Your existing expense transactions will not be changed.
+                  These become your {formatMonthLabel(applyMonth)} budgets. Your existing
+                  expense transactions will not be changed.
                 </p>
 
                 {applyBudgetError && (

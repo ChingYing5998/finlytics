@@ -132,6 +132,7 @@ function FinancialHistoryDetail() {
           month={displayMonth}
           interactive={false}
           showHeader={false}
+          userId={user.user_id}
         />
 
       </section>

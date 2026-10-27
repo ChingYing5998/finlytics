@@ -239,7 +239,6 @@ function QuickAnalysisE() {
           after={planResult}
           featureSet="E"
           userId={user.user_id}
-          month={currentMonth()}
         />
       )}
 

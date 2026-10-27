@@ -215,6 +215,8 @@ explainer = ExactShapExplainer(
 # Falls back to the notebook's saved figures if that file is missing.
 # Printed after every prediction - see model_report.py.
 
+LIVE_CHECK = os.environ.get("LIVE_CHECK") == "1"
+
 MODEL_PERFORMANCE = measure_test_performance(
     model,
     feature_names,
@@ -586,9 +588,11 @@ def run_prediction_pipeline(data):
 
         elapsed_seconds = time.perf_counter() - start_time
 
-        # New random group of training + test users checked at every
-        # prediction (about 1 s on a CPU) - see model_report.live_check
-        response["live_check"] = live_check(model)
+        # Optional demo: re-check the model on a new random group of
+        # training + test users at every prediction (about 1-2 s extra
+        # on a CPU). Off by default - start the backend with
+        # LIVE_CHECK=1 to turn it on. See model_report.live_check
+        response["live_check"] = live_check(model) if LIVE_CHECK else None
 
         log_prediction(
             FEATURE_SET,

@@ -9,6 +9,7 @@ from flask_cors import CORS
 import os
 import joblib
 import numpy as np
+import time
 import torch
 from datetime import date, datetime
 
@@ -16,6 +17,7 @@ from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from feature_set_e import run_prediction_pipeline_e
 from shap_utils import ExactShapExplainer
+from model_report import load_model_performance, log_prediction
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -94,6 +96,13 @@ BASE_DIR = os.path.dirname(
 MODEL_DIR = os.path.join(
     BASE_DIR,
     "models"
+)
+
+
+# Test scores of the deployed model, from the notebook's results
+# (printed after every prediction - see model_report.py)
+MODEL_PERFORMANCE = load_model_performance(
+    os.path.join(BASE_DIR, "results")
 )
 
 
@@ -223,6 +232,8 @@ def home():
 # Entertainment, Eating_Out, and optionally Miscellaneous.
 
 def run_prediction_pipeline(data):
+
+        start_time = time.perf_counter()
 
         user_id = data.get("user_id")
 
@@ -465,7 +476,7 @@ def run_prediction_pipeline(data):
         # Return API Response
         # ==================================================
 
-        return {
+        response = {
 
             "success":
                 True,
@@ -504,8 +515,21 @@ def run_prediction_pipeline(data):
                 database_result["created_at"],
 
             "database":
-                database_result
+                database_result,
+
+            "model_performance":
+                MODEL_PERFORMANCE
         }
+
+        log_prediction(
+            "C",
+            response,
+            dict(zip(feature_names, np.asarray(processed_data).reshape(-1).tolist())),
+            MODEL_PERFORMANCE,
+            time.perf_counter() - start_time
+        )
+
+        return response
 
 
 # ==========================================================

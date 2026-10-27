@@ -13,7 +13,8 @@ import "../App.css";
 // into the three model features (Savings_Rate, Expense_Ratio,
 // Essential_Spending_Ratio) in preprocessing.py. Healthcare,
 // Education, Insurance and Loan Repayment count as needs - leave them
-// at 0 if you don't pay them.
+// at 0 if you don't pay them. Other spending is shown in the total
+// but is not a model input (same as the notebook).
 const FIELDS = [
   { key: "Income", label: "Monthly Income" },
   { key: "Desired_Savings", label: "Desired Monthly Savings" },
@@ -23,10 +24,11 @@ const FIELDS = [
   { key: "Utilities", label: "Utilities" },
   { key: "Entertainment", label: "Entertainment" },
   { key: "Eating_Out", label: "Eating Out" },
-  { key: "Healthcare", label: "Healthcare (optional)" },
-  { key: "Education", label: "Education (optional)" },
-  { key: "Insurance", label: "Insurance (optional)" },
-  { key: "Loan_Repayment", label: "Loan Repayment (optional)" }
+  { key: "Healthcare", label: "Healthcare" },
+  { key: "Education", label: "Education" },
+  { key: "Insurance", label: "Insurance" },
+  { key: "Loan_Repayment", label: "Loan Repayment" },
+  { key: "Miscellaneous", label: "Other spending (optional, e.g. gifts, haircuts)" }
 ];
 
 const EMPTY_FORM = Object.fromEntries(FIELDS.map((field) => [field.key, ""]));
@@ -156,7 +158,7 @@ function QuickAnalysis() {
 
       <div className="dashboard-header">
         <div>
-          <h1 className="dashboard-title">Quick Analysis (Feature Set C)</h1>
+          <h1 className="dashboard-title">Quick Analysis</h1>
           <p className="dashboard-header-sub">
             Enter your monthly amounts to predict your spending behaviour and get personalised recommendations.
           </p>
@@ -219,7 +221,6 @@ function QuickAnalysis() {
         <PlanComparison
           before={result}
           after={planResult}
-          featureSet="C"
           userId={user.user_id}
         />
       )}

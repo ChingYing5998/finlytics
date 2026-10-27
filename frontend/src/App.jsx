@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -22,7 +22,6 @@ import FinancialHistory from "./pages/FinancialHistory";
 import FinancialHistoryDetail from "./pages/FinancialHistoryDetail";
 import Settings from "./pages/Settings";
 import QuickAnalysis from "./pages/QuickAnalysis";
-import QuickAnalysisE from "./pages/QuickAnalysisE";
 import HowItWorks from "./pages/HowItWorks";
 
 
@@ -56,7 +55,7 @@ function App() {
               <Route path="/financial-history/:predictionId" element={<FinancialHistoryDetail />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/quick-analysis" element={<QuickAnalysis />} />
-              <Route path="/quick-analysis-e" element={<QuickAnalysisE />} />
+              <Route path="/quick-analysis-e" element={<Navigate to="/quick-analysis" replace />} />
               <Route path="/how-it-works" element={<HowItWorks />} />
 
               <Route element={<AIAnalysisProvider><Outlet /></AIAnalysisProvider>}>

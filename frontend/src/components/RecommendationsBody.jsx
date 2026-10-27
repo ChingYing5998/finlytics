@@ -785,7 +785,12 @@ function RecommendationsBody({
       <div className="result-section">
 
         <div className="card-header-row">
-          <h3>📊 Your Spending Categories</h3>
+          <h3>
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">category</span>
+            </span>
+            Your Spending Categories
+          </h3>
           {result.spending_plan.categories.length > 6 && (
             <button
               type="button"
@@ -999,7 +1004,9 @@ function RecommendationsBody({
       <div className="result-section">
 
         <h3>
-          🎯{" "}
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">event_note</span>
+          </span>
           {appliedThisSession
             ? "Next Suggested Plan (What-if Scenario)"
             : "Suggested Financial Plan (What-if Scenario)"

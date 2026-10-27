@@ -419,39 +419,34 @@ function Budgets() {
                 <span>{formatCurrencyWhole(availableToSpend)}</span>
               </div>
 
-              <div className="budget-plan-row">
-                <span>− Category budgets set</span>
-                <span>{formatCurrencyWhole(totalBudget)}</span>
-              </div>
-
-              <div className="budget-plan-row budget-plan-row-total">
-                <span>= Not budgeted yet</span>
-                <span>{formatCurrencyWhole(Math.max(unbudgetedAmount, 0))}</span>
-              </div>
-
               <p className="budget-plan-explain">
-                Your savings target is taken out first, so only the rest is yours to spend.
-                Category budgets split that spending money between categories, and anything
-                not budgeted yet is still free to use or save. AI Analysis also uses your
-                savings target to work out your savings rate.
+                Your savings target is kept aside first. AI Analysis also uses it to work out
+                your savings rate.
               </p>
 
+              {/* Category budgets are optional spending limits, not money
+                  taken away - so they're only checked against what's
+                  available, never subtracted from it */}
               {income <= 0 ? (
                 <p className="budget-plan-message budget-plan-message-info">
-                  ℹ️ No income logged for {monthLabel} yet, so your plan can't be checked.
+                  ℹ️ No income logged for {monthLabel} yet, so your plan can&apos;t be checked.
+                </p>
+              ) : totalBudget === 0 ? (
+                <p className="budget-plan-message budget-plan-message-neutral">
+                  No category budgets set. That&apos;s fine - budgets are optional limits you can
+                  add if you want help controlling a category.
                 </p>
               ) : unbudgetedAmount >= 0 ? (
                 <p className="budget-plan-message budget-plan-message-ok">
-                  ✅ Your plan fits within your income. {formatCurrencyWhole(unbudgetedAmount)} of your
-                  spending money doesn&apos;t have a budget yet.
+                  ✅ Your category limits ({formatCurrencyWhole(totalBudget)}) fit within the{" "}
+                  {formatCurrencyWhole(availableToSpend)} you have to spend.
                 </p>
               ) : (
                 <p className="budget-plan-message budget-plan-message-warning">
-                  ⚠️ Your budgets and savings target add up to{" "}
-                  {formatCurrencyWhole(totalBudget + savingsTarget)}, which is{" "}
-                  {formatCurrencyWhole(Math.abs(unbudgetedAmount))} more than your income
-                  ({formatCurrencyWhole(income)}). Lower some budgets or your savings target
-                  to keep your plan realistic.
+                  ⚠️ Your category limits ({formatCurrencyWhole(totalBudget)}) are{" "}
+                  {formatCurrencyWhole(Math.abs(unbudgetedAmount))} more than the{" "}
+                  {formatCurrencyWhole(availableToSpend)} you have to spend after saving. Lower some
+                  budgets or your savings target to keep your plan realistic.
                 </p>
               )}
 

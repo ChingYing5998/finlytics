@@ -5409,6 +5409,12 @@ select option {
   color: var(--danger);
 }
 
+.budget-plan-message-neutral {
+  background: var(--accent-bg);
+  color: var(--text);
+  font-weight: 500;
+}
+
 .budget-plan-message-info {
   background: var(--warning-bg);
   color: var(--warning);

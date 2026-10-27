@@ -130,22 +130,16 @@ def _load_feature_set_e():
 
 def compute_financial_profile_e(data):
 
+    # compute_financial_profile() already counts Healthcare,
+    # Education, Insurance and Loan_Repayment as needs
     profile = compute_financial_profile(data)
 
     income = profile["Income"]
 
-    healthcare = float(data.get("Healthcare", 0) or 0)
-    education = float(data.get("Education", 0) or 0)
-    insurance = float(data.get("Insurance", 0) or 0)
-    loan_repayment = float(data.get("Loan_Repayment", 0) or 0)
+    insurance = profile["Insurance"]
+    loan_repayment = profile["Loan_Repayment"]
 
-    essential_all = (
-        profile["Essential_Spending"] +
-        healthcare +
-        education +
-        insurance +
-        loan_repayment
-    )
+    essential_all = profile["Essential_Spending"]
 
     # Same as the notebook's Expense_Ratio_All: needs, commitments and
     # wants, without Miscellaneous
@@ -158,10 +152,6 @@ def compute_financial_profile_e(data):
     total_all = model_expenses_all + profile["Miscellaneous"]
 
     profile.update({
-        "Healthcare": healthcare,
-        "Education": education,
-        "Insurance": insurance,
-        "Loan_Repayment": loan_repayment,
         "Essential_Spending_All": essential_all,
         "Total_Expenses_All": total_all,
         "Expense_Ratio_All": model_expenses_all / income,
@@ -242,11 +232,11 @@ def _level(value, reference):
 # are needs or fixed commitments, so a high one is flagged for review
 # only - never given a suggested cut. Miscellaneous is discretionary.
 
-def _extra_category_items(profile, references):
+def _extra_category_items(profile, references, categories=EXTRA_CATEGORIES):
 
     items = []
 
-    for category in EXTRA_CATEGORIES:
+    for category in categories:
 
         amount = profile[category]
 
@@ -363,23 +353,14 @@ def run_prediction_pipeline_e(data):
 
     # Spending plan: the six dataset categories as usual, plus the
     # extra Feature Set E categories with their own dataset ranges
+    # build_spending_plan() already adds Healthcare, Education,
+    # Insurance and Loan_Repayment (with their ranges) and counts them
+    # in the projected ratios; Miscellaneous is added here
     spending_plan = build_spending_plan(profile, [])
     spending_plan["categories"] = (
         attach_savings_goals(spending_plan["categories"], []) +
-        _extra_category_items(profile, references)
+        _extra_category_items(profile, references, ["Miscellaneous"])
     )
-
-    # The extra categories stay unchanged in the plan, so add them to
-    # the projected ratios to match Expense_Ratio_All and
-    # Essential_Spending_Ratio_All
-    commitments = (
-        profile["Healthcare"] + profile["Education"] +
-        profile["Insurance"] + profile["Loan_Repayment"]
-    )
-    income = profile["Income"]
-
-    spending_plan["projected"]["expense_ratio"] += commitments / income
-    spending_plan["projected"]["essential_spending_ratio"] += commitments / income
 
     # Feature levels under the matching Feature Set C names, which is
     # what the recommendation cards read

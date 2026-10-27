@@ -9,9 +9,11 @@ import PlanComparison from "../components/PlanComparison";
 import "../App.css";
 
 
-// The eight amounts the model needs. The backend turns them into the
-// three model features (Savings_Rate, Expense_Ratio,
-// Essential_Spending_Ratio) in preprocessing.py.
+// The amounts the model needs (Feature Set E). The backend turns them
+// into the three model features (Savings_Rate, Expense_Ratio,
+// Essential_Spending_Ratio) in preprocessing.py. Healthcare,
+// Education, Insurance and Loan Repayment count as needs - leave them
+// at 0 if you don't pay them.
 const FIELDS = [
   { key: "Income", label: "Monthly Income" },
   { key: "Desired_Savings", label: "Desired Monthly Savings" },
@@ -20,7 +22,11 @@ const FIELDS = [
   { key: "Transport", label: "Transport" },
   { key: "Utilities", label: "Utilities" },
   { key: "Entertainment", label: "Entertainment" },
-  { key: "Eating_Out", label: "Eating Out" }
+  { key: "Eating_Out", label: "Eating Out" },
+  { key: "Healthcare", label: "Healthcare (optional)" },
+  { key: "Education", label: "Education (optional)" },
+  { key: "Insurance", label: "Insurance (optional)" },
+  { key: "Loan_Repayment", label: "Loan Repayment (optional)" }
 ];
 
 const EMPTY_FORM = Object.fromEntries(FIELDS.map((field) => [field.key, ""]));

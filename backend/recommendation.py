@@ -26,6 +26,73 @@ recommendation_reference = joblib.load(
     REFERENCE_PATH
 )
 
+# Feature Set E: the app's Expense_Ratio and Essential_Spending_Ratio
+# hold the notebook's "_All" values (see preprocessing.py), so they
+# are compared with the "_All" reference ranges.
+for _short_name, _all_name in (
+    ("Expense_Ratio", "Expense_Ratio_All"),
+    ("Essential_Spending_Ratio", "Essential_Spending_Ratio_All")
+):
+    if _all_name in recommendation_reference:
+        recommendation_reference[_short_name] = recommendation_reference[_all_name]
+
+
+# ==========================================================
+# Reference ranges for the Feature Set E commitments
+# ==========================================================
+# Healthcare, Education, Insurance and Loan_Repayment are needs in
+# Feature Set E, so each is compared with its own Q25-Q75 range from
+# the training data (same 80/20 split as the notebook). Education and
+# Loan_Repayment use only people who pay them (20% and 60% of the
+# dataset pay nothing), so RM0 doesn't drag the typical range down.
+
+COMMITMENT_CATEGORIES = ["Healthcare", "Education", "Insurance", "Loan_Repayment"]
+
+PAYERS_ONLY = ["Education", "Loan_Repayment"]
+
+DATASET_PATH = os.path.join(
+    BASE_DIR,
+    "dataset",
+    "Indian Personal Finance and Spending Habits.csv"
+)
+
+_commitment_references = None
+
+
+def commitment_references():
+
+    global _commitment_references
+
+    if _commitment_references is not None:
+        return _commitment_references
+
+    import pandas as pd
+    from sklearn.model_selection import train_test_split
+
+    train_df, _ = train_test_split(
+        pd.read_csv(DATASET_PATH),
+        test_size=0.2,
+        random_state=42
+    )
+
+    _commitment_references = {}
+
+    for category in COMMITMENT_CATEGORIES:
+
+        amounts = train_df[category]
+
+        if category in PAYERS_ONLY:
+            amounts = amounts[amounts > 0]
+
+        ratios = amounts / train_df.loc[amounts.index, "Income"]
+
+        _commitment_references[category] = {
+            "q25": float(ratios.quantile(0.25)),
+            "q75": float(ratios.quantile(0.75))
+        }
+
+    return _commitment_references
+
 
 # ==========================================================
 # Formatting helpers
@@ -468,10 +535,55 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
         })
 
     # ======================================================
-    # Custom / non-mapped categories (e.g. Travel, Healthcare)
+    # Feature Set E commitments (Healthcare, Education,
+    # Insurance, Loan_Repayment)
+    #
+    # Needs or fixed commitments with their own dataset range:
+    # a high one is flagged for review, never given a cut.
+    # They are part of Expense_Ratio, so they also count in
+    # the projected ratios.
+    # ======================================================
+
+    commitment_ranges = commitment_references()
+
+    for category in COMMITMENT_CATEGORIES:
+
+        amount = profile.get(category, 0)
+
+        if amount <= 0:
+            continue
+
+        percent_of_income = amount / income
+        reference_range = commitment_ranges[category]
+
+        if percent_of_income > reference_range["q75"]:
+            level = "High"
+        elif percent_of_income < reference_range["q25"]:
+            level = "Low"
+        else:
+            level = "Typical"
+
+        total_suggested_expenses += amount
+        total_suggested_essential += amount
+
+        categories.append({
+            "category": category,
+            "amount": amount,
+            "percent_of_income": percent_of_income,
+            "status": "Review" if level == "High" else "Maintain",
+            "level": level,
+            "is_essential": True,
+            "has_reference_range": True,
+            "reference_range": reference_range,
+            "suggested_amount": amount,
+            "redirected_amount": 0
+        })
+
+    # ======================================================
+    # Custom / non-mapped categories (e.g. Travel, Transfer)
     #
     # These are included in Total_Expenses (Miscellaneous) but
-    # not in Expense_Ratio, and have no dataset
+    # not in Expense_Ratio (same as the notebook), and have no dataset
     # reference range, so they're never classified as
     # above/below/within a range and never given an invented
     # suggested reduction.

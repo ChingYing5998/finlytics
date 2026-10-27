@@ -90,7 +90,11 @@ def _build_assessment_payload(user_id, detail):
         "Utilities": detail["Utilities"],
         "Entertainment": detail["Entertainment"],
         "Eating_Out": detail["Eating_Out"],
-        "Miscellaneous": detail["Miscellaneous"] or 0
+        "Miscellaneous": detail["Miscellaneous"] or 0,
+        "Healthcare": detail["Healthcare"] or 0,
+        "Education": detail["Education"] or 0,
+        "Insurance": detail["Insurance"] or 0,
+        "Loan_Repayment": detail["Loan_Repayment"] or 0
     })
 
     # savings_goals/savings_funded_categories reflect the user's
@@ -250,7 +254,11 @@ def _build_compare_period(user_id, month):
         "Utilities": detail["Utilities"],
         "Entertainment": detail["Entertainment"],
         "Eating_Out": detail["Eating_Out"],
-        "Miscellaneous": detail["Miscellaneous"] or 0
+        "Miscellaneous": detail["Miscellaneous"] or 0,
+        "Healthcare": detail["Healthcare"] or 0,
+        "Education": detail["Education"] or 0,
+        "Insurance": detail["Insurance"] or 0,
+        "Loan_Repayment": detail["Loan_Repayment"] or 0
     })
 
     income = profile["Income"]

@@ -92,7 +92,7 @@ def _build_financial_analysis_csv(user_id):
             p.Healthy_probability, p.Moderate_probability, p.Unhealthy_probability,
             f.month AS analysed_month, f.Income, f.Desired_Savings, f.Rent,
             f.Groceries, f.Transport, f.Utilities, f.Entertainment, f.Eating_Out,
-            f.Miscellaneous
+            f.Miscellaneous, f.Healthcare, f.Education, f.Insurance, f.Loan_Repayment
         FROM predictions p
         JOIN financial_data f ON f.financial_id = p.financial_id
         WHERE p.user_id = ?

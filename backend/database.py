@@ -116,6 +116,23 @@ def create_tables():
         pass
 
 
+    # Feature Set E: Healthcare, Education, Insurance and
+    # Loan_Repayment are model inputs, so they are saved on their own
+    # (older rows have 0 here - their amounts are in Miscellaneous).
+
+    for column in ("Healthcare", "Education", "Insurance", "Loan_Repayment"):
+
+        try:
+
+            cursor.execute(
+                f"ALTER TABLE financial_data ADD COLUMN {column} REAL DEFAULT 0"
+            )
+
+        except sqlite3.OperationalError:
+
+            pass
+
+
     # month ("YYYY-MM") - which month's real transactions this row
     # aggregates, for a /analyse run. NULL for a hypothetical /predict
     # run (manual entry or "Try Suggested Plan"), which isn't tied to
@@ -1337,10 +1354,14 @@ def save_prediction(
             Entertainment,
             Eating_Out,
             Miscellaneous,
+            Healthcare,
+            Education,
+            Insurance,
+            Loan_Repayment,
             month
         )
 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         user_id,
         financial_data["Income"],
@@ -1352,6 +1373,10 @@ def save_prediction(
         financial_data["Entertainment"],
         financial_data["Eating_Out"],
         financial_data.get("Miscellaneous", 0),
+        financial_data.get("Healthcare", 0),
+        financial_data.get("Education", 0),
+        financial_data.get("Insurance", 0),
+        financial_data.get("Loan_Repayment", 0),
         month
     ))
 
@@ -1603,6 +1628,10 @@ def get_assessment_detail(user_id, prediction_id):
             f.Entertainment,
             f.Eating_Out,
             f.Miscellaneous,
+            f.Healthcare,
+            f.Education,
+            f.Insurance,
+            f.Loan_Repayment,
             f.month AS analysed_month,
             s.Savings_Rate AS shap_Savings_Rate,
             s.Expense_Ratio AS shap_Expense_Ratio,
@@ -1840,6 +1869,8 @@ DEFAULT_EXPENSE_CATEGORIES = [
     ("Eating_Out", "🍜", "Eating_Out", "Discretionary"),
     ("Healthcare", "🏥", None, "Essential"),
     ("Education", "🎓", None, "Essential"),
+    ("Insurance", "🛡️", None, "Essential"),
+    ("Loan_Repayment", "🏦", None, "Essential"),
     ("Transfer", "💸", None, "Essential"),
     ("Others", "📦", None, "Essential")
 ]

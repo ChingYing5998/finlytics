@@ -17,9 +17,11 @@ from datetime import datetime
 # load_model_performance() reads the notebook's saved figures and is
 # only used as a fallback if the labelled test set isn't available.
 #
-# The figures are printed after every prediction together with that
-# prediction's class, confidence, SHAP values and response time, and
-# returned to the frontend as "model_performance".
+# live_check() also runs the model on a new random group of training
+# and test users at every prediction, so each prediction has its own
+# accuracy check. The figures are printed after every prediction
+# together with that prediction's class, confidence, SHAP values and
+# response time, and returned to the frontend.
 
 
 # Train vs test accuracy shows whether the model predicts well on new
@@ -28,6 +30,17 @@ from datetime import datetime
 GOOD_ACCURACY = 0.90
 SMALL_GAP = 0.02
 OVERFIT_GAP = 0.05
+
+# Stability: does the accuracy stay about the same on different groups
+# of test users? 100 random groups of 1,000 test users at start-up, and
+# a fresh random group of 500 training + 500 test users at every
+# prediction.
+STABILITY_GROUPS = 100
+STABILITY_GROUP_SIZE = 1000
+LIVE_CHECK_SIZE = 500
+
+# Labelled users kept in memory for the live check (set at start-up)
+_labelled = {}
 
 
 def fit_verdict(train_accuracy, test_accuracy):
@@ -72,15 +85,29 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
     for split in ("Train", "Test"):
 
         rows = dataset[dataset["Split"] == split]
+        features = rows[feature_names].to_numpy(np.float32)
+        labels = rows["Spending_Behaviour"].to_numpy()
+
+        _labelled[split] = (features, labels)
 
         with torch.no_grad():
-            predictions = model.predict(rows[feature_names].to_numpy(np.float32))
+            predictions = model.predict(features)
 
         scores[split] = {
-            "accuracy": float(accuracy_score(rows["Spending_Behaviour"], predictions)),
-            "macro_f1": float(f1_score(rows["Spending_Behaviour"], predictions, average="macro")),
-            "users": int(len(rows))
+            "accuracy": float(accuracy_score(labels, predictions)),
+            "macro_f1": float(f1_score(labels, predictions, average="macro")),
+            "users": int(len(rows)),
+            "correct": predictions == labels
         }
+
+    # Stability test: accuracy on 100 different random groups of test
+    # users (from the predictions above, so no extra model runs)
+    rng = np.random.default_rng()
+    correct = scores["Test"]["correct"]
+    group_accuracies = np.array([
+        correct[rng.choice(len(correct), STABILITY_GROUP_SIZE, replace=False)].mean()
+        for _ in range(STABILITY_GROUPS)
+    ])
 
     seconds = time.perf_counter() - start
 
@@ -94,6 +121,14 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
         "test_macro_f1": scores["Test"]["macro_f1"],
         "test_users": scores["Test"]["users"],
         "accuracy_gap": scores["Train"]["accuracy"] - scores["Test"]["accuracy"],
+        "test_stability": {
+            "groups": STABILITY_GROUPS,
+            "group_size": STABILITY_GROUP_SIZE,
+            "mean": float(group_accuracies.mean()),
+            "std": float(group_accuracies.std()),
+            "min": float(group_accuracies.min()),
+            "max": float(group_accuracies.max())
+        },
         "verdict": fit_verdict(scores["Train"]["accuracy"], scores["Test"]["accuracy"]),
         "measured_live": True,
         "measured_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -107,11 +142,47 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
         f"  Test accuracy  : {performance['test_accuracy']:.2%}"
         f"  (Macro F1 {performance['test_macro_f1']:.4f}, {performance['test_users']:,} users)\n"
         f"  Difference     : {performance['accuracy_gap'] * 100:+.2f} percentage points\n"
-        f"  Verdict        : {performance['verdict']}",
+        f"  Verdict        : {performance['verdict']}\n"
+        f"  Stability      : {STABILITY_GROUPS} random groups of {STABILITY_GROUP_SIZE:,} test users -> "
+        f"average {group_accuracies.mean():.2%}, lowest {group_accuracies.min():.2%}, "
+        f"highest {group_accuracies.max():.2%} (std {group_accuracies.std() * 100:.2f} points)",
         flush=True
     )
 
     return performance
+
+
+def live_check(model):
+    """
+    Runs the model on a NEW random group of training and test users at
+    every prediction, so each prediction shows its own accuracy check.
+    The numbers move slightly between predictions because the group is
+    different each time; staying high and close means the model is
+    reliable. Returns None if the labelled users weren't loaded.
+    """
+
+    if not _labelled:
+        return None
+
+    import numpy as np
+    import torch
+
+    rng = np.random.default_rng()
+    result = {"sample_size": LIVE_CHECK_SIZE}
+
+    for split, (features, labels) in _labelled.items():
+
+        rows = rng.choice(len(labels), min(LIVE_CHECK_SIZE, len(labels)), replace=False)
+
+        with torch.no_grad():
+            predictions = model.predict(features[rows])
+
+        result[f"{split.lower()}_accuracy"] = float((predictions == labels[rows]).mean())
+
+    result["accuracy_gap"] = result["train_accuracy"] - result["test_accuracy"]
+    result["verdict"] = fit_verdict(result["train_accuracy"], result["test_accuracy"])
+
+    return result
 
 
 def load_model_performance(results_dir):
@@ -160,7 +231,7 @@ def load_model_performance(results_dir):
     }
 
 
-def log_prediction(feature_set, result, model_features, performance, elapsed_seconds):
+def log_prediction(feature_set, result, model_features, performance, elapsed_seconds, live=None):
 
     line = "=" * 62
 
@@ -168,29 +239,32 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     print(f" PREDICTION (Feature Set {feature_set})")
     print(line)
 
+    if live:
+        print(f" Live check        : new random {live['sample_size']} training + {live['sample_size']} test users (different every prediction)")
+        print(f" Train accuracy    : {live['train_accuracy']:.2%}")
+        print(f" Test accuracy     : {live['test_accuracy']:.2%}")
+        print(f" Train - test      : {live['accuracy_gap'] * 100:+.2f} percentage points -> {live['verdict']}")
+
     if performance:
         print(f" Model             : {performance['model']}")
-        print(f" Configuration     : {performance['configuration']}")
         if "train_accuracy" in performance:
             print(
-                f" Train accuracy    : {performance['train_accuracy']:.2%}"
-                f"  (Macro F1 {performance['train_macro_f1']:.4f},"
-                f" {performance['train_users']:,} training users)"
+                f" Full-set accuracy : train {performance['train_accuracy']:.2%} | "
+                f"test {performance['test_accuracy']:.2%} (Macro F1 {performance['test_macro_f1']:.4f}) "
+                f"- all {performance['train_users'] + performance['test_users']:,} users, "
+                f"measured at {performance['measured_at']}"
             )
-        print(
-            f" Test accuracy     : {performance['test_accuracy']:.2%}"
-            f"  (Macro F1 {performance['test_macro_f1']:.4f},"
-            f" {performance['test_users']:,} test users)"
-        )
-        if "verdict" in performance:
+            stability = performance["test_stability"]
             print(
-                f" Train - test      : {performance['accuracy_gap'] * 100:+.2f} percentage points"
-                f" -> {performance['verdict']}"
+                f" Stability         : {stability['groups']} random test groups -> "
+                f"average {stability['mean']:.2%}, range {stability['min']:.2%} to {stability['max']:.2%}"
             )
-        if performance.get("measured_live"):
-            print(f" Measured          : live at {performance['measured_at']} (when the backend started)")
         else:
-            print(" Measured          : from the notebook's saved results")
+            print(
+                f" Test accuracy     : {performance['test_accuracy']:.2%}"
+                f"  (Macro F1 {performance['test_macro_f1']:.4f},"
+                f" {performance['test_users']:,} test users) - from the notebook's saved results"
+            )
     else:
         print(" Test accuracy     : not available (results CSV files not found)")
 

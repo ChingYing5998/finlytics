@@ -16,7 +16,7 @@ from datetime import date, datetime
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from shap_utils import ExactShapExplainer
-from model_report import load_model_performance, log_prediction, measure_test_performance
+from model_report import load_model_performance, log_prediction, measure_test_performance, live_check
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -584,12 +584,19 @@ def run_prediction_pipeline(data):
                 MODEL_PERFORMANCE
         }
 
+        elapsed_seconds = time.perf_counter() - start_time
+
+        # New random group of training + test users checked at every
+        # prediction (about 1 s on a CPU) - see model_report.live_check
+        response["live_check"] = live_check(model)
+
         log_prediction(
             FEATURE_SET,
             response,
             dict(zip(feature_names, np.asarray(processed_data).reshape(-1).tolist())),
             MODEL_PERFORMANCE,
-            time.perf_counter() - start_time
+            elapsed_seconds,
+            response["live_check"]
         )
 
         return response

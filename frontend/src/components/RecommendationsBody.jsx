@@ -546,10 +546,10 @@ function RecommendationsBody({
             <>
 
               <div className="unnecessary-hero unnecessary-hero-high">
-                <p>You could save</p>
+                <p>You could save up to</p>
                 <p className="unnecessary-hero-amount">{formatCurrency(wantsExcess)} a month</p>
                 <p>
-                  by spending on eating out and entertainment like most people with the same
+                  if you spent on eating out and entertainment like most people with the same
                   monthly money (income or allowance) as you.
                 </p>
               </div>
@@ -569,7 +569,10 @@ function RecommendationsBody({
                       <h4>{meta.icon} {meta.label}</h4>
 
                       <p>You spent <strong>{formatCurrency(item.amount)}</strong> this month.</p>
-                      <p>Most people with the same monthly money spend <strong>{formatCurrency(usualMax)} or less</strong>.</p>
+                      <p>
+                        Most people with <strong>{formatCurrency(income)} a month</strong> spend{" "}
+                        <strong>{formatCurrency(usualMax)} or less</strong> on this.
+                      </p>
 
                       {above > 0 ? (
                         <p className="unnecessary-card-more">➜ {formatCurrency(above)} more than usual</p>
@@ -579,8 +582,22 @@ function RecommendationsBody({
 
                       {item.status === "Reduce" && (
                         <div className="unnecessary-card-tip">
-                          💡 Try spending <strong>{formatCurrency(item.suggested_amount)}</strong> next month - you'll
-                          save <strong>{formatCurrency(item.redirected_amount)}</strong>.
+                          {/* The plan cuts by 25% at a time, so a big gap is a
+                              first step rather than the whole way to usual */}
+                          {item.suggested_amount > usualMax ? (
+                            <>
+                              💡 <strong>First step:</strong> try spending{" "}
+                              <strong>{formatCurrency(item.suggested_amount)}</strong> next month (25% less) - you&apos;ll
+                              save <strong>{formatCurrency(item.redirected_amount)}</strong>. Keep going until you
+                              reach about <strong>{formatCurrency(usualMax)}</strong>.
+                            </>
+                          ) : (
+                            <>
+                              💡 Try spending <strong>{formatCurrency(item.suggested_amount)}</strong> next month
+                              (25% less) - you&apos;ll save <strong>{formatCurrency(item.redirected_amount)}</strong> and
+                              be back in the usual range.
+                            </>
+                          )}
                           <br />
                           {CATEGORY_TIPS[item.category]}
                         </div>

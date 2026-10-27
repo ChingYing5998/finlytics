@@ -341,7 +341,11 @@ function Budgets() {
             <MonthNav month={month} onChange={setMonth} />
 
             <button type="button" className="predict-button dashboard-header-action-button" onClick={() => setModalState({})}>
-              {totalBudget > 0 ? "✏️ Edit Budget" : "+ Create Budget"}
+              {totalBudget > 0 ? (
+                <><span className="material-symbols-outlined button-icon" aria-hidden="true">edit</span>Edit Budget</>
+              ) : (
+                <><span className="material-symbols-outlined button-icon" aria-hidden="true">add</span>Create Budget</>
+              )}
             </button>
 
           </div>
@@ -416,9 +420,21 @@ function Budgets() {
               </div>
 
               <div className="budget-plan-row">
-                <span>Total category budgets set</span>
+                <span>− Category budgets set</span>
                 <span>{formatCurrencyWhole(totalBudget)}</span>
               </div>
+
+              <div className="budget-plan-row budget-plan-row-total">
+                <span>= Not budgeted yet</span>
+                <span>{formatCurrencyWhole(Math.max(unbudgetedAmount, 0))}</span>
+              </div>
+
+              <p className="budget-plan-explain">
+                Your savings target is taken out first, so only the rest is yours to spend.
+                Category budgets split that spending money between categories, and anything
+                not budgeted yet is still free to use or save. AI Analysis also uses your
+                savings target to work out your savings rate.
+              </p>
 
               {income <= 0 ? (
                 <p className="budget-plan-message budget-plan-message-info">
@@ -426,7 +442,8 @@ function Budgets() {
                 </p>
               ) : unbudgetedAmount >= 0 ? (
                 <p className="budget-plan-message budget-plan-message-ok">
-                  ✅ Your plan fits within your income. {formatCurrencyWhole(unbudgetedAmount)} left to budget.
+                  ✅ Your plan fits within your income. {formatCurrencyWhole(unbudgetedAmount)} of your
+                  spending money doesn&apos;t have a budget yet.
                 </p>
               ) : (
                 <p className="budget-plan-message budget-plan-message-warning">
@@ -630,7 +647,8 @@ function Budgets() {
             Category Budgets
           </h2>
           <button type="button" className="category-budgets-edit-button" onClick={() => setModalState({})}>
-            ✏️ Edit Budgets
+            <span className="material-symbols-outlined button-icon" aria-hidden="true">edit</span>
+            Edit Budgets
           </button>
         </div>
 

@@ -3063,6 +3063,10 @@ select option {
 }
 
 .dashboard-header-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   width: auto;
   margin-top: 0;
   padding: 11px 20px;
@@ -6942,4 +6946,16 @@ select option {
 .plan-month-picker:disabled .plan-month-option {
   cursor: default;
   opacity: 0.6;
+}
+
+.button-icon {
+  font-size: 18px !important;
+  line-height: 1;
+}
+
+.budget-plan-explain {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
 }

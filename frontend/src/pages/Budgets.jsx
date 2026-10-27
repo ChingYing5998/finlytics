@@ -122,8 +122,16 @@ function Budgets() {
 
   const totalBudget = summary?.total_budget || 0;
   const totalActual = summary?.total_actual || 0;
-  const remaining = totalBudget - totalActual;
-  const utilisation = summary?.utilisation || 0;
+
+  // A budget is a limit for the categories it's set on, so only
+  // spending in those categories counts against it - spending in
+  // categories without a budget is shown separately, not as overspend
+  const budgetedSpent = sortedRows
+    .filter((row) => row.budget_amount > 0)
+    .reduce((sum, row) => sum + row.actual_amount, 0);
+  const unbudgetedSpent = Math.max(totalActual - budgetedSpent, 0);
+  const remaining = totalBudget - budgetedSpent;
+  const utilisation = totalBudget > 0 ? budgetedSpent / totalBudget : 0;
   const monthLabel = formatMonthLabel(month);
 
   const income = summary?.income || 0;
@@ -198,7 +206,7 @@ function Budgets() {
           : {
               icon: "cancel", tone: "danger",
               title: "You're over your total monthly budget.",
-              detail: `You've spent ${formatCurrencyWhole(totalActual)} of ${formatCurrencyWhole(totalBudget)} budgeted (${Math.round(utilisation * 100)}% used). Consider adjusting your spending for the rest of the month.`
+              detail: `You've spent ${formatCurrencyWhole(budgetedSpent)} of ${formatCurrencyWhole(totalBudget)} budgeted (${Math.round(utilisation * 100)}% used). Consider adjusting your spending for the rest of the month.`
             }
       );
 
@@ -452,145 +460,168 @@ function Budgets() {
 
             </div>
 
-            <div className="budget-monthly-figures">
+            {totalBudget > 0 ? (
 
-              <div className="budget-monthly-figure">
+              <>
 
-                <span className="budget-monthly-figure-icon budget-monthly-figure-icon-spent" aria-hidden="true">
-                  <span className="material-symbols-outlined">payments</span>
-                </span>
+                <div className="budget-monthly-figures">
 
-                <div>
-                  <p className="budget-monthly-figure-amount">{formatCurrencyWhole(totalActual)}</p>
-                  <p className="budget-monthly-figure-label">Spent</p>
-                  <p className="budget-monthly-figure-sub">of {formatCurrencyWhole(totalBudget)} budgeted</p>
+                  <div className="budget-monthly-figure">
+
+                    <span className="budget-monthly-figure-icon budget-monthly-figure-icon-spent" aria-hidden="true">
+                      <span className="material-symbols-outlined">payments</span>
+                    </span>
+
+                    <div>
+                      <p className="budget-monthly-figure-amount">{formatCurrencyWhole(budgetedSpent)}</p>
+                      <p className="budget-monthly-figure-label">Spent</p>
+                      <p className="budget-monthly-figure-sub">of {formatCurrencyWhole(totalBudget)} budgeted</p>
+                    </div>
+
+                  </div>
+
+                  <div className="budget-monthly-figure-divider" />
+
+                  <div className="budget-monthly-figure">
+
+                    <span className="budget-monthly-figure-icon budget-monthly-figure-icon-remaining" aria-hidden="true">
+                      <span className="material-symbols-outlined">money_bag</span>
+                    </span>
+
+                    <div>
+                      <p className={`budget-monthly-figure-amount ${remaining < 0 ? "budget-monthly-figure-amount-negative" : ""}`}>
+                        {remaining < 0 ? `-${formatCurrencyWhole(Math.abs(remaining))}` : formatCurrencyWhole(remaining)}
+                      </p>
+                      <p className="budget-monthly-figure-label">Remaining</p>
+                      <p className="budget-monthly-figure-sub">Total Budget: {formatCurrencyWhole(totalBudget)}</p>
+                    </div>
+
+                  </div>
+
                 </div>
 
-              </div>
+                <div className="budget-monthly-progress-row">
 
-              <div className="budget-monthly-figure-divider" />
+                  <div className="budget-monthly-progress-track">
 
-              <div className="budget-monthly-figure">
+                    <div className="budget-monthly-progress-track-inner">
+                      <div
+                        className={`budget-monthly-progress-fill ${
+                          utilisation > 1 ? "badge-unhealthy" : utilisation >= 0.8 ? "badge-moderate" : "badge-healthy"
+                        }`}
+                        style={{ width: `${Math.min(utilisation * 100, 100)}%` }}
+                      />
+                    </div>
 
-                <span className="budget-monthly-figure-icon budget-monthly-figure-icon-remaining" aria-hidden="true">
-                  <span className="material-symbols-outlined">money_bag</span>
-                </span>
+                    <span
+                      className="budget-monthly-progress-badge"
+                      style={{ left: `clamp(18px, ${Math.min(Math.max(utilisation * 100, 0), 100)}%, calc(100% - 18px))` }}
+                    >
+                      {Math.round(utilisation * 100)}%
+                    </span>
 
-                <div>
-                  <p className={`budget-monthly-figure-amount ${remaining < 0 ? "budget-monthly-figure-amount-negative" : ""}`}>
-                    {remaining < 0 ? `-${formatCurrencyWhole(Math.abs(remaining))}` : formatCurrencyWhole(remaining)}
+                  </div>
+
+                  <span className="budget-summary-percent">{Math.round(utilisation * 100)}% used</span>
+
+                </div>
+
+                <p className="budget-summary-remaining">
+                  {remaining >= 0
+                    ? `${formatCurrencyWhole(remaining)} remaining for this month`
+                    : `${formatCurrencyWhole(Math.abs(remaining))} over budget`}
+                </p>
+
+                {unbudgetedSpent > 0 && (
+                  <p className="budget-unbudgeted-note">
+                    You also spent {formatCurrencyWhole(unbudgetedSpent)} in categories without a budget.
+                    It isn&apos;t counted above.
                   </p>
-                  <p className="budget-monthly-figure-label">Remaining</p>
-                  <p className="budget-monthly-figure-sub">Total Budget: {formatCurrencyWhole(totalBudget)}</p>
-                </div>
+                )}
 
-              </div>
+                <div className="budget-stat-cards-row">
 
-            </div>
-
-            <div className="budget-monthly-progress-row">
-
-              <div className="budget-monthly-progress-track">
-
-                <div className="budget-monthly-progress-track-inner">
-                  <div
-                    className={`budget-monthly-progress-fill ${
-                      utilisation > 1 ? "badge-unhealthy" : utilisation >= 0.8 ? "badge-moderate" : "badge-healthy"
-                    }`}
-                    style={{ width: `${Math.min(utilisation * 100, 100)}%` }}
-                  />
-                </div>
-
-                <span
-                  className="budget-monthly-progress-badge"
-                  style={{ left: `clamp(18px, ${Math.min(Math.max(utilisation * 100, 0), 100)}%, calc(100% - 18px))` }}
-                >
-                  {Math.round(utilisation * 100)}%
-                </span>
-
-              </div>
-
-              {totalBudget > 0 && (
-                <span className="budget-summary-percent">{Math.round(utilisation * 100)}% used</span>
-              )}
-
-            </div>
-
-            <p className="budget-summary-remaining">
-              {remaining >= 0
-                ? `${formatCurrencyWhole(remaining)} remaining for this month`
-                : `${formatCurrencyWhole(Math.abs(remaining))} over budget`}
-            </p>
-
-                        <div className="budget-stat-cards-row">
-
-              <div className="budget-stat-card budget-stat-card-healthy">
-                <button
-                  type="button"
-                  className="budget-stat-card-chevron"
-                  onClick={() => jumpToCategoryStatus("Within Budget")}
-                  disabled={withinCount === 0}
-                  aria-label="View within-budget categories"
-                >
-                  ›
-                </button>
-                <div className="budget-stat-card-top">
-                  <span className="budget-stat-card-icon" aria-hidden="true">
-                    <span className="material-symbols-outlined">check</span>
-                  </span>
-                  <div className="budget-stat-card-text">
-                    <p className="budget-stat-card-count">{withinCount}</p>
-                    <p className="budget-stat-card-label">Within Budget</p>
-                    <p className="budget-stat-card-sub">categories</p>
+                  <div className="budget-stat-card budget-stat-card-healthy">
+                    <button
+                      type="button"
+                      className="budget-stat-card-chevron"
+                      onClick={() => jumpToCategoryStatus("Within Budget")}
+                      disabled={withinCount === 0}
+                      aria-label="View within-budget categories"
+                    >
+                      ›
+                    </button>
+                    <div className="budget-stat-card-top">
+                      <span className="budget-stat-card-icon" aria-hidden="true">
+                        <span className="material-symbols-outlined">check</span>
+                      </span>
+                      <div className="budget-stat-card-text">
+                        <p className="budget-stat-card-count">{withinCount}</p>
+                        <p className="budget-stat-card-label">Within Budget</p>
+                        <p className="budget-stat-card-sub">categories</p>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="budget-stat-card budget-stat-card-moderate">
-                <button
-                  type="button"
-                  className="budget-stat-card-chevron"
-                  onClick={() => jumpToCategoryStatus("Approaching Limit")}
-                  disabled={approachingCount === 0}
-                  aria-label="View approaching-limit categories"
-                >
-                  ›
-                </button>
-                <div className="budget-stat-card-top">
-                  <span className="budget-stat-card-icon" aria-hidden="true">
-                    <span className="material-symbols-outlined">priority_high</span>
-                  </span>
-                  <div className="budget-stat-card-text">
-                    <p className="budget-stat-card-count">{approachingCount}</p>
-                    <p className="budget-stat-card-label">Approaching Limit</p>
-                    <p className="budget-stat-card-sub">categories</p>
+                  <div className="budget-stat-card budget-stat-card-moderate">
+                    <button
+                      type="button"
+                      className="budget-stat-card-chevron"
+                      onClick={() => jumpToCategoryStatus("Approaching Limit")}
+                      disabled={approachingCount === 0}
+                      aria-label="View approaching-limit categories"
+                    >
+                      ›
+                    </button>
+                    <div className="budget-stat-card-top">
+                      <span className="budget-stat-card-icon" aria-hidden="true">
+                        <span className="material-symbols-outlined">priority_high</span>
+                      </span>
+                      <div className="budget-stat-card-text">
+                        <p className="budget-stat-card-count">{approachingCount}</p>
+                        <p className="budget-stat-card-label">Approaching Limit</p>
+                        <p className="budget-stat-card-sub">categories</p>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="budget-stat-card budget-stat-card-unhealthy">
-                <button
-                  type="button"
-                  className="budget-stat-card-chevron"
-                  onClick={() => jumpToCategoryStatus("Over Budget")}
-                  disabled={overCount === 0}
-                  aria-label="View over-budget categories"
-                >
-                  ›
-                </button>
-                <div className="budget-stat-card-top">
-                  <span className="budget-stat-card-icon" aria-hidden="true">
-                    <span className="material-symbols-outlined">close</span>
-                  </span>
-                  <div className="budget-stat-card-text">
-                    <p className="budget-stat-card-count">{overCount}</p>
-                    <p className="budget-stat-card-label">Over Budget</p>
-                    <p className="budget-stat-card-sub">categories</p>
+                  <div className="budget-stat-card budget-stat-card-unhealthy">
+                    <button
+                      type="button"
+                      className="budget-stat-card-chevron"
+                      onClick={() => jumpToCategoryStatus("Over Budget")}
+                      disabled={overCount === 0}
+                      aria-label="View over-budget categories"
+                    >
+                      ›
+                    </button>
+                    <div className="budget-stat-card-top">
+                      <span className="budget-stat-card-icon" aria-hidden="true">
+                        <span className="material-symbols-outlined">close</span>
+                      </span>
+                      <div className="budget-stat-card-text">
+                        <p className="budget-stat-card-count">{overCount}</p>
+                        <p className="budget-stat-card-label">Over Budget</p>
+                        <p className="budget-stat-card-sub">categories</p>
+                      </div>
+                    </div>
                   </div>
+
                 </div>
+
+              </>
+
+            ) : (
+
+              <div className="budget-empty-summary">
+                <p className="budget-empty-summary-amount">{formatCurrencyWhole(totalActual)} spent in {monthLabel}</p>
+                <p>
+                  No category budgets are set for this month, so there&apos;s nothing to compare your
+                  spending against. Press <strong>Create Budget</strong> if you want to set limits.
+                </p>
               </div>
 
-            </div>
+            )}
 
           </>
 

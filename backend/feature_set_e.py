@@ -15,6 +15,7 @@
 # the user's history.
 
 import os
+import time
 
 import joblib
 import numpy as np
@@ -23,6 +24,7 @@ import torch
 
 from preprocessing import compute_financial_profile
 from shap_utils import ExactShapExplainer
+from model_report import load_model_performance, log_prediction
 from datetime import datetime
 
 from recommendation import (
@@ -40,6 +42,9 @@ from recommendation import (
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 MODEL_DIR = os.path.join(BASE_DIR, "models_copy")
+
+# Test scores of the Feature Set E deployed model (see model_report.py)
+MODEL_PERFORMANCE = load_model_performance(os.path.join(BASE_DIR, "results_copy"))
 
 DATASET_PATH = os.path.join(
     BASE_DIR,
@@ -301,6 +306,8 @@ def _commitment_recommendation(profile, references):
 
 def run_prediction_pipeline_e(data):
 
+    start_time = time.perf_counter()
+
     loaded = _load_feature_set_e()
 
     profile = compute_financial_profile_e(data)
@@ -382,7 +389,7 @@ def run_prediction_pipeline_e(data):
         "Essential_Spending_Ratio": _level(profile["Essential_Spending_Ratio_All"], references["Essential_Spending_Ratio_All"])
     }
 
-    return {
+    response = {
         "success": True,
         "feature_set": "E",
         "spending_behaviour": predicted_class,
@@ -404,5 +411,16 @@ def run_prediction_pipeline_e(data):
         "spending_plan": spending_plan,
         "recommendations": recommendations,
         "savings_goals": [],
-        "created_at": datetime.now().isoformat()
+        "created_at": datetime.now().isoformat(),
+        "model_performance": MODEL_PERFORMANCE
     }
+
+    log_prediction(
+        "E",
+        response,
+        dict(zip(loaded["feature_names"], model_input.reshape(-1).tolist())),
+        MODEL_PERFORMANCE,
+        time.perf_counter() - start_time
+    )
+
+    return response

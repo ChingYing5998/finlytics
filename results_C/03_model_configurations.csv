@@ -1,0 +1,12 @@
+Model,Configuration,Selection Basis,Selection Macro F1,Tuning Time (s),Accuracy,Macro Precision,Macro Recall,Macro F1,Weighted F1,Macro ROC-AUC,"Validation Inference Time, Default Settings (s)","One User Time, Same Settings (s)"
+Random Forest,Baseline,Mean 5-fold CV Macro F1,0.995126,0.0,0.99575,0.995432,0.994259,0.994841,0.995747,0.999978,,
+Random Forest,GridSearchCV,Mean 5-fold CV Macro F1,0.995628,505.714455,0.99575,0.995712,0.99398,0.994838,0.995745,0.999974,,
+Random Forest,Optuna,Mean 5-fold CV Macro F1,0.995835,103.013333,0.9965,0.996421,0.995032,0.995723,0.996497,0.999977,,
+XGBoost,Baseline,Mean 5-fold CV Macro F1,0.995296,0.0,0.997,0.996822,0.996134,0.996475,0.996999,0.999988,,
+XGBoost,GridSearchCV,Mean 5-fold CV Macro F1,0.996243,108.389992,0.99725,0.997165,0.995955,0.99655,0.997247,0.99999,,
+XGBoost,Optuna,Mean 5-fold CV Macro F1,0.995884,72.270753,0.997,0.996715,0.995125,0.995908,0.996995,0.99998,,
+CatBoost,Baseline,Mean 5-fold CV Macro F1,0.995985,0.0,0.99675,0.996098,0.995797,0.995945,0.996749,0.999982,,
+CatBoost,GridSearchCV,Mean 5-fold CV Macro F1,0.99606,393.659946,0.99725,0.996988,0.996234,0.996605,0.997248,0.999981,,
+CatBoost,Optuna,Mean 5-fold CV Macro F1,0.996179,512.019061,0.997,0.996541,0.995683,0.996107,0.996997,0.999982,,
+TabPFN v3,Pre-trained TabPFN,Validation Macro F1,1.0,0.0,0.9995,0.999564,0.999391,0.999477,0.9995,1.0,206.659849,23.484387
+TabPFN v3,Fine-Tuned TabPFN,Validation Macro F1,1.0,379.04823,0.999,0.998954,0.998676,0.998815,0.999,0.999999,25.848978,23.455052

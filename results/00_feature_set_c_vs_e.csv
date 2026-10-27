@@ -1,0 +1,8 @@
+,Feature Set C,Feature Set E
+Features,"Savings_Rate, Expense_Ratio, Essential_Spending_Ratio","Savings_Rate, Expense_Ratio_All, Essential_Spending_Ratio_All"
+Expense categories counted,6,10
+Silhouette (Train),0.4461,0.411
+Silhouette (Test),0.4482,0.4145
+Lowest Stability ARI,0.9998,0.9945
+Max Expense Ratio,0.695,1.045
+Healthy / Moderate / Unhealthy (%),20.1 / 50.2 / 29.7,19.8 / 42.8 / 37.4

@@ -16,7 +16,7 @@ from datetime import date, datetime
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from shap_utils import ExactShapExplainer
-from model_report import load_model_performance, log_prediction
+from model_report import load_model_performance, log_prediction, measure_test_performance
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -98,11 +98,6 @@ MODEL_DIR = os.path.join(
 )
 
 
-# Test scores of the deployed model, from the notebook's results
-# (printed after every prediction - see model_report.py)
-MODEL_PERFORMANCE = load_model_performance(
-    os.path.join(BASE_DIR, "results")
-)
 
 
 # ==========================================================
@@ -209,6 +204,52 @@ explainer = ExactShapExplainer(
     model.predict_proba,
     shap_background
 )
+
+
+# ==========================================================
+# Measure Test Accuracy (every time the backend starts)
+# ==========================================================
+# Runs the loaded model on the 4,000 labelled test users saved by the
+# notebook (results/01_clustered_dataset.csv) - about 3-5 s on a CPU.
+# Falls back to the notebook's saved figures if that file is missing.
+# Printed after every prediction - see model_report.py.
+
+MODEL_PERFORMANCE = measure_test_performance(
+    model,
+    feature_names,
+    os.path.join(BASE_DIR, "results", "01_clustered_dataset.csv")
+) or load_model_performance(
+    os.path.join(BASE_DIR, "results")
+)
+
+
+# ==========================================================
+# Model Performance Route
+# ==========================================================
+# GET /model-performance shows the test accuracy measured when the
+# backend started; ?refresh=1 measures it again right now on the
+# 4,000 test users (a few seconds).
+
+@app.route(
+    "/model-performance",
+    methods=["GET"]
+)
+def model_performance():
+
+    global MODEL_PERFORMANCE
+
+    if request.args.get("refresh") == "1":
+
+        MODEL_PERFORMANCE = measure_test_performance(
+            model,
+            feature_names,
+            os.path.join(BASE_DIR, "results", "01_clustered_dataset.csv")
+        ) or MODEL_PERFORMANCE
+
+    return jsonify({
+        "success": MODEL_PERFORMANCE is not None,
+        "model_performance": MODEL_PERFORMANCE
+    })
 
 
 # ==========================================================

@@ -1626,6 +1626,23 @@ select option {
   padding: 8px 10px;
 }
 
+.plan-preview-note-with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.plan-preview-note-with-icon .material-symbols-outlined {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.modal-title {
+  display: flex;
+  align-items: center;
+}
+
 .plan-apply-message {
   font-weight: 600;
   color: var(--success);

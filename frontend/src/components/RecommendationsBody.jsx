@@ -1212,8 +1212,8 @@ function RecommendationsBody({
                 >
 
                   {appliedThisSession
-                    ? "🔄 Try Next Suggested Plan"
-                    : "🔄 Try Suggested Plan"
+                    ? "Try Next Suggested Plan"
+                    : "Try Suggested Plan"
                   }
 
                 </button>
@@ -1283,7 +1283,12 @@ function RecommendationsBody({
 
               <>
 
-                <h3>💡 Suggested Plan Preview</h3>
+                <h3 className="modal-title">
+                  <span className="section-icon-badge section-icon-badge-accent">
+                    <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                  </span>
+                  Suggested Plan Preview
+                </h3>
 
                 <p className="section-description">
                   This is a planning scenario based on your{" "}
@@ -1319,11 +1324,12 @@ function RecommendationsBody({
 
                 </ul>
 
-                <p className="plan-preview-note">
-                  ⚠️ Choose Simulate Scenario to preview this with
+                <p className="plan-preview-note plan-preview-note-with-icon">
+                  <span className="material-symbols-outlined" aria-hidden="true">warning</span>
+                  <span>Choose Simulate Scenario to preview this with
                   nothing changed, or Apply to Budget to actually
                   update your budget. Your transactions are never
-                  changed either way.
+                  changed either way.</span>
                 </p>
 
                 <div className="modal-actions">
@@ -1363,7 +1369,12 @@ function RecommendationsBody({
 
               <>
 
-                <h3>🔍 What-if Simulation</h3>
+                <h3 className="modal-title">
+                  <span className="section-icon-badge section-icon-badge-accent">
+                    <span className="material-symbols-outlined" aria-hidden="true">search</span>
+                  </span>
+                  What-if Simulation
+                </h3>
 
                 <p className="section-description">
                   If you follow this suggested plan:
@@ -1414,9 +1425,10 @@ function RecommendationsBody({
 
                 </ul>
 
-                <p className="plan-preview-note">
-                  ℹ️ This is a simulation only. Your budget and
-                  transactions will not be changed.
+                <p className="plan-preview-note plan-preview-note-with-icon">
+                  <span className="material-symbols-outlined" aria-hidden="true">info</span>
+                  <span>This is a simulation only. Your budget and
+                  transactions will not be changed.</span>
                 </p>
 
                 <div className="modal-actions">
@@ -1439,7 +1451,12 @@ function RecommendationsBody({
 
               <>
 
-                <h3>⚠️ Confirm Budget Update</h3>
+                <h3 className="modal-title">
+                  <span className="section-icon-badge section-icon-badge-warning">
+                    <span className="material-symbols-outlined" aria-hidden="true">warning</span>
+                  </span>
+                  Confirm Budget Update
+                </h3>
 
                 <PlanMonthPicker value={applyMonth} onChange={setApplyMonth} disabled={applyingBudget} />
 

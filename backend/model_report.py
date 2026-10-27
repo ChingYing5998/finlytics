@@ -9,16 +9,41 @@ from datetime import datetime
 # Model Performance + Prediction Log
 # ==========================================================
 # Accuracy is a property of the model, not of one prediction (a single
-# user has no known "correct" answer), so it is measured on the 4,000
-# test users the model never saw. measure_test_performance() runs the
-# loaded model on them every time the backend starts, so the accuracy
-# printed is measured live, not copied from the notebook.
+# user has no known "correct" answer), so it is measured on users whose
+# label is known: the 16,000 training users and the 4,000 test users
+# the model never saw. measure_test_performance() runs the loaded model
+# on both every time the backend starts, so the accuracy printed is
+# measured live, not copied from the notebook.
 # load_model_performance() reads the notebook's saved figures and is
 # only used as a fallback if the labelled test set isn't available.
 #
 # The figures are printed after every prediction together with that
 # prediction's class, confidence, SHAP values and response time, and
 # returned to the frontend as "model_performance".
+
+
+# Train vs test accuracy shows whether the model predicts well on new
+# users: almost the same = good fit, train much higher = overfitting,
+# both low = underfitting.
+GOOD_ACCURACY = 0.90
+SMALL_GAP = 0.02
+OVERFIT_GAP = 0.05
+
+
+def fit_verdict(train_accuracy, test_accuracy):
+
+    gap = train_accuracy - test_accuracy
+
+    if test_accuracy < GOOD_ACCURACY and train_accuracy < GOOD_ACCURACY:
+        return "Underfitting - both train and test accuracy are low"
+
+    if gap >= OVERFIT_GAP:
+        return "Overfitting - train accuracy is much higher than test accuracy"
+
+    if abs(gap) < SMALL_GAP:
+        return "Good fit - train and test accuracy are high and almost the same"
+
+    return "Acceptable - small difference between train and test accuracy"
 
 
 def measure_test_performance(model, feature_names, labelled_dataset_path):
@@ -38,31 +63,51 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
         usecols=feature_names + ["Spending_Behaviour", "Split"]
     )
 
-    test_set = dataset[dataset["Split"] == "Test"]
-
     start = time.perf_counter()
 
-    with torch.no_grad():
-        predictions = model.predict(test_set[feature_names].to_numpy(np.float32))
+    scores = {}
+
+    # Train = the 16,000 users the model learned from,
+    # Test = the 4,000 users it never saw
+    for split in ("Train", "Test"):
+
+        rows = dataset[dataset["Split"] == split]
+
+        with torch.no_grad():
+            predictions = model.predict(rows[feature_names].to_numpy(np.float32))
+
+        scores[split] = {
+            "accuracy": float(accuracy_score(rows["Spending_Behaviour"], predictions)),
+            "macro_f1": float(f1_score(rows["Spending_Behaviour"], predictions, average="macro")),
+            "users": int(len(rows))
+        }
 
     seconds = time.perf_counter() - start
 
     performance = {
         "model": "TabPFN v3 (pre-trained)",
         "configuration": "Deployed model (loaded from models/)",
-        "test_accuracy": float(accuracy_score(test_set["Spending_Behaviour"], predictions)),
-        "test_macro_f1": float(f1_score(test_set["Spending_Behaviour"], predictions, average="macro")),
-        "test_users": int(len(test_set)),
+        "train_accuracy": scores["Train"]["accuracy"],
+        "train_macro_f1": scores["Train"]["macro_f1"],
+        "train_users": scores["Train"]["users"],
+        "test_accuracy": scores["Test"]["accuracy"],
+        "test_macro_f1": scores["Test"]["macro_f1"],
+        "test_users": scores["Test"]["users"],
+        "accuracy_gap": scores["Train"]["accuracy"] - scores["Test"]["accuracy"],
+        "verdict": fit_verdict(scores["Train"]["accuracy"], scores["Test"]["accuracy"]),
         "measured_live": True,
         "measured_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "measure_seconds": round(seconds, 2)
     }
 
     print(
-        f"\n Model check: test accuracy {performance['test_accuracy']:.2%}, "
-        f"Macro F1 {performance['test_macro_f1']:.4f} on "
-        f"{performance['test_users']:,} test users "
-        f"(measured now in {seconds:.1f} s)",
+        f"\n Model check (measured now in {seconds:.1f} s)\n"
+        f"  Train accuracy : {performance['train_accuracy']:.2%}"
+        f"  (Macro F1 {performance['train_macro_f1']:.4f}, {performance['train_users']:,} users)\n"
+        f"  Test accuracy  : {performance['test_accuracy']:.2%}"
+        f"  (Macro F1 {performance['test_macro_f1']:.4f}, {performance['test_users']:,} users)\n"
+        f"  Difference     : {performance['accuracy_gap'] * 100:+.2f} percentage points\n"
+        f"  Verdict        : {performance['verdict']}",
         flush=True
     )
 
@@ -126,11 +171,22 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     if performance:
         print(f" Model             : {performance['model']}")
         print(f" Configuration     : {performance['configuration']}")
+        if "train_accuracy" in performance:
+            print(
+                f" Train accuracy    : {performance['train_accuracy']:.2%}"
+                f"  (Macro F1 {performance['train_macro_f1']:.4f},"
+                f" {performance['train_users']:,} training users)"
+            )
         print(
             f" Test accuracy     : {performance['test_accuracy']:.2%}"
             f"  (Macro F1 {performance['test_macro_f1']:.4f},"
             f" {performance['test_users']:,} test users)"
         )
+        if "verdict" in performance:
+            print(
+                f" Train - test      : {performance['accuracy_gap'] * 100:+.2f} percentage points"
+                f" -> {performance['verdict']}"
+            )
         if performance.get("measured_live"):
             print(f" Measured          : live at {performance['measured_at']} (when the backend started)")
         else:

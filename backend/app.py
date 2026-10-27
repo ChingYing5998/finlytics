@@ -209,8 +209,9 @@ explainer = ExactShapExplainer(
 # ==========================================================
 # Measure Test Accuracy (every time the backend starts)
 # ==========================================================
-# Runs the loaded model on the 4,000 labelled test users saved by the
-# notebook (results/01_clustered_dataset.csv) - about 3-5 s on a CPU.
+# Runs the loaded model on the labelled training (16,000) and test
+# (4,000) users saved by the notebook (results/01_clustered_dataset.csv)
+# - about 20 s on a CPU, a few seconds on a GPU.
 # Falls back to the notebook's saved figures if that file is missing.
 # Printed after every prediction - see model_report.py.
 
@@ -228,7 +229,7 @@ MODEL_PERFORMANCE = measure_test_performance(
 # ==========================================================
 # GET /model-performance shows the test accuracy measured when the
 # backend started; ?refresh=1 measures it again right now on the
-# 4,000 test users (a few seconds).
+# training and test users (about 20 s on a CPU).
 
 @app.route(
     "/model-performance",

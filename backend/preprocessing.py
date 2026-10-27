@@ -10,7 +10,15 @@ import numpy as np
 # Compute Financial Profile
 # ==========================================================
 # Raw amounts plus every ratio needed either by the model
-# (Feature Set C) or by the recommendation engine.
+# (Feature Set E) or by the recommendation engine.
+#
+# Feature Set E counts every expense type the dataset has: needs are
+# Rent, Groceries, Transport, Utilities plus Healthcare, Education,
+# Insurance and Loan_Repayment. Expense_Ratio and
+# Essential_Spending_Ratio keep their short names across the app, but
+# hold the notebook's Expense_Ratio_All and
+# Essential_Spending_Ratio_All values. Older saved rows have no
+# Healthcare/Education/Insurance/Loan_Repayment, so they count as 0.
 
 def compute_financial_profile(data):
 
@@ -52,8 +60,16 @@ def compute_financial_profile(data):
     )
 
     miscellaneous = float(
-        data.get("Miscellaneous", 0)
+        data.get("Miscellaneous", 0) or 0
     )
+
+    healthcare = float(data.get("Healthcare", 0) or 0)
+
+    education = float(data.get("Education", 0) or 0)
+
+    insurance = float(data.get("Insurance", 0) or 0)
+
+    loan_repayment = float(data.get("Loan_Repayment", 0) or 0)
 
 
     # ------------------------------------------------------
@@ -72,33 +88,36 @@ def compute_financial_profile(data):
     # ------------------------------------------------------
     # Essential / Lifestyle / Total spending amounts
     # ------------------------------------------------------
-    # Model_Expenses uses the same six categories as the
-    # training data, so Expense_Ratio matches Feature Set C.
-    # Miscellaneous (Healthcare, Education, custom categories, ...)
-    # is only added to Total_Expenses for display - see
-    # database.get_expense_totals_for_ml().
+    # Model_Expenses uses the same ten categories as the training data
+    # (Feature Set E). Miscellaneous (custom categories, transfers,
+    # ...) is not part of the model - same as the notebook - and is
+    # only added to Total_Expenses for display.
+
+    commitments = (
+        healthcare +
+        education +
+        insurance +
+        loan_repayment
+    )
 
     essential_spending = (
         rent +
         groceries +
         transport +
-        utilities
+        utilities +
+        commitments
     )
 
-    # CHANGED: Miscellaneous removed
     lifestyle_spending = (
         entertainment +
         eating_out
     )
 
-    # NEW: six categories used in model training
     model_expenses = (
         essential_spending +
         lifestyle_spending
     )
 
-    # CHANGED: still includes Miscellaneous, so the displayed
-    # total spending stays the same as before
     total_expenses = (
         model_expenses +
         miscellaneous
@@ -122,6 +141,8 @@ def compute_financial_profile(data):
 
     lifestyle_ratio = lifestyle_spending / income
 
+    commitment_ratio = (insurance + loan_repayment) / income
+
 
     return {
 
@@ -134,10 +155,14 @@ def compute_financial_profile(data):
         "Entertainment": entertainment,
         "Eating_Out": eating_out,
         "Miscellaneous": miscellaneous,
+        "Healthcare": healthcare,
+        "Education": education,
+        "Insurance": insurance,
+        "Loan_Repayment": loan_repayment,
 
         "Essential_Spending": essential_spending,
         "Lifestyle_Spending": lifestyle_spending,
-        "Model_Expenses": model_expenses,       # NEW
+        "Model_Expenses": model_expenses,
         "Total_Expenses": total_expenses,
 
         "Savings_Rate": savings_rate,
@@ -145,7 +170,8 @@ def compute_financial_profile(data):
         "Essential_Spending_Ratio": essential_spending_ratio,
         "Entertainment_Ratio": entertainment_ratio,
         "EatingOut_Ratio": eating_out_ratio,
-        "Lifestyle_Ratio": lifestyle_ratio
+        "Lifestyle_Ratio": lifestyle_ratio,
+        "Commitment_Ratio": commitment_ratio
     }
 
 
@@ -154,11 +180,11 @@ def compute_financial_profile(data):
 # ==========================================================
 # IMPORTANT:
 # The order must be exactly the same
-# as Feature Set C used during model training.
+# as Feature Set E used during model training.
 #
-# 1. Savings_Rate
-# 2. Expense_Ratio
-# 3. Essential_Spending_Ratio
+# 1. Savings_Rate               (Savings_Rate)
+# 2. Expense_Ratio              (Expense_Ratio_All)
+# 3. Essential_Spending_Ratio   (Essential_Spending_Ratio_All)
 
 def build_model_input(profile):
 

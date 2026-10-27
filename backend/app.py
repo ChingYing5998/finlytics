@@ -162,6 +162,15 @@ feature_names = joblib.load(
     FEATURE_NAMES_PATH
 )
 
+# Short names used across the app, in the model's feature order
+APP_FEATURE_NAMES = [
+    "Savings_Rate",
+    "Expense_Ratio",
+    "Essential_Spending_Ratio"
+]
+
+FEATURE_SET = "E" if any(str(name).endswith("_All") for name in feature_names) else "C"
+
 
 # ==========================================================
 # Load Class Names
@@ -329,6 +338,9 @@ def run_prediction_pipeline(data):
             "Miscellaneous":
                 profile["Miscellaneous"],
 
+            "Commitment_Ratio":
+                profile["Commitment_Ratio"],
+
             "Total_Expenses":
                 profile["Total_Expenses"]
         }
@@ -383,8 +395,12 @@ def run_prediction_pipeline(data):
         shap_explanation = {}
 
 
+        # The saved model uses the notebook's names
+        # (Expense_Ratio_All, ...); the rest of the app - history,
+        # recommendations, frontend - uses the short names, in the
+        # same order (see build_model_input)
         for i, feature in enumerate(
-            feature_names
+            APP_FEATURE_NAMES
         ):
 
             if i < len(
@@ -392,7 +408,7 @@ def run_prediction_pipeline(data):
             ):
 
                 shap_explanation[
-                    str(feature)
+                    feature
                 ] = float(
                     user_shap_values[i]
                 )
@@ -522,7 +538,7 @@ def run_prediction_pipeline(data):
         }
 
         log_prediction(
-            "C",
+            FEATURE_SET,
             response,
             dict(zip(feature_names, np.asarray(processed_data).reshape(-1).tolist())),
             MODEL_PERFORMANCE,
@@ -638,6 +654,46 @@ def predict_e():
 
 
 # ==========================================================
+# Feature Set E Commitments From Transactions
+# ==========================================================
+# Transactions in the Healthcare, Education, Insurance and
+# Loan_Repayment categories are Feature Set E inputs. Everything else
+# in the Miscellaneous bucket (Transfer, Others, custom categories)
+# stays outside the model, as in the notebook.
+
+COMMITMENT_CATEGORY_NAMES = {
+    "healthcare": "Healthcare",
+    "education": "Education",
+    "insurance": "Insurance",
+    "loan_repayment": "Loan_Repayment",
+    "loan repayment": "Loan_Repayment"
+}
+
+
+def split_commitment_categories(miscellaneous_breakdown):
+
+    commitments = {
+        "Healthcare": 0,
+        "Education": 0,
+        "Insurance": 0,
+        "Loan_Repayment": 0
+    }
+
+    other_categories = []
+
+    for entry in miscellaneous_breakdown:
+
+        key = COMMITMENT_CATEGORY_NAMES.get(entry["category"].strip().lower())
+
+        if key:
+            commitments[key] += entry["amount"]
+        else:
+            other_categories.append(entry)
+
+    return commitments, other_categories
+
+
+# ==========================================================
 # Spending Behaviour Analysis From Real Transactions
 # ==========================================================
 # Aggregates the user's own Income/Expense transactions for a
@@ -687,17 +743,25 @@ def analyse():
         desired_savings = get_savings_goal(user_id)
         savings_goals = get_savings_goals(user_id)
 
+        # Feature Set E: Healthcare, Education, Insurance and
+        # Loan_Repayment are model inputs, so their categories are
+        # taken out of the Miscellaneous bucket
+        commitments, miscellaneous_breakdown = split_commitment_categories(
+            miscellaneous_breakdown
+        )
+
         data = {
             "user_id": user_id,
             "Income": income,
             "Desired_Savings": desired_savings,
+            **commitments,
             "Rent": expense_totals["Rent"],
             "Groceries": expense_totals["Groceries"],
             "Transport": expense_totals["Transport"],
             "Utilities": expense_totals["Utilities"],
             "Entertainment": expense_totals["Entertainment"],
             "Eating_Out": expense_totals["Eating_Out"],
-            "Miscellaneous": expense_totals["Miscellaneous"],
+            "Miscellaneous": max(expense_totals["Miscellaneous"] - sum(commitments.values()), 0),
             "miscellaneous_breakdown": miscellaneous_breakdown,
             "savings_goals": savings_goals,
             "month": month

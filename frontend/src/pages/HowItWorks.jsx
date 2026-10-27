@@ -2,7 +2,7 @@ import shapImportance from "../assets/shap_feature_importance.png";
 import "../App.css";
 
 
-// Values below come from the training notebook (Feature Set C,
+// Values below come from the training notebook (Feature Set E,
 // K-Means with 3 clusters, deployed pre-trained TabPFN v3).
 
 const FEATURES = [
@@ -13,27 +13,27 @@ const FEATURES = [
   },
   {
     name: "Expense Ratio",
-    formula: "(Rent + Groceries + Transport + Utilities + Entertainment + Eating Out) ÷ Income",
+    formula: "(Rent + Groceries + Transport + Utilities + Healthcare + Education + Insurance + Loan Repayment + Entertainment + Eating Out) ÷ Income",
     meaning: "How much of your income you spend in total."
   },
   {
     name: "Essential Spending Ratio",
-    formula: "(Rent + Groceries + Transport + Utilities) ÷ Income",
-    meaning: "How much of your income goes to basic needs."
+    formula: "(Rent + Groceries + Transport + Utilities + Healthcare + Education + Insurance + Loan Repayment) ÷ Income",
+    meaning: "How much of your income goes to needs and fixed commitments."
   }
 ];
 
 const CLUSTERS = [
-  { label: "Healthy", savings: 0.149, expense: 0.510, essential: 0.440, badge: "badge-healthy" },
-  { label: "Moderate", savings: 0.078, expense: 0.505, essential: 0.435, badge: "badge-moderate" },
-  { label: "Unhealthy", savings: 0.084, expense: 0.619, essential: 0.549, badge: "badge-unhealthy" }
+  { label: "Healthy", savings: 0.152, expense: 0.704, essential: 0.634, badge: "badge-healthy" },
+  { label: "Moderate", savings: 0.082, expense: 0.649, essential: 0.579, badge: "badge-moderate" },
+  { label: "Unhealthy", savings: 0.078, expense: 0.822, essential: 0.751, badge: "badge-unhealthy" }
 ];
 
 const MODELS = [
-  { name: "Random Forest", config: "Optuna", f1: 0.9957, time: "0.03 s" },
-  { name: "XGBoost", config: "GridSearchCV", f1: 0.9966, time: "< 0.01 s" },
-  { name: "CatBoost", config: "Optuna", f1: 0.9961, time: "< 0.01 s" },
-  { name: "TabPFN v3 (deployed)", config: "Pre-trained, 2,000 rows", f1: 0.9991, time: "≈ 1.3 s", selected: true }
+  { name: "Random Forest", config: "GridSearchCV", f1: 0.9932, time: "0.01 s" },
+  { name: "XGBoost", config: "Optuna", f1: 0.9960, time: "< 0.01 s" },
+  { name: "CatBoost", config: "GridSearchCV", f1: 0.9940, time: "< 0.01 s" },
+  { name: "TabPFN v3 (deployed)", config: "Pre-trained, 2,000 rows", f1: 0.9984, time: "≈ 1.6 s", selected: true }
 ];
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
@@ -74,7 +74,8 @@ function HowItWorks() {
         <SectionTitle icon="analytics">1. What the model looks at</SectionTitle>
 
         <p className="section-description">
-          Your spending is split into needs (rent, groceries, transport, utilities) and wants
+          Your spending is split into needs (rent, groceries, transport, utilities, healthcare,
+          education, insurance and loan repayments) and wants
           (entertainment, eating out). Every amount is divided by your income so that people with
           different incomes can be compared fairly. The model uses three features:
         </p>
@@ -114,8 +115,9 @@ function HowItWorks() {
 
         <p className="section-description">
           The dataset has no ready-made labels, so K-Means clustering grouped 16,000 training records
-          into three spending behaviour groups based on the three features above (silhouette score 0.4461,
-          the best of seven candidate feature sets). Average values for each group:
+          into three spending behaviour groups based on the three features above (silhouette score 0.4110).
+          Feature Set E was chosen from seven candidate feature sets because it counts every expense
+          type, including loan repayments and insurance. Average values for each group:
         </p>
 
         <div className="table-scroll-wrap">
@@ -219,7 +221,8 @@ function HowItWorks() {
             reduced to 75% of the current amount, and the money saved is added to your savings.
           </li>
           <li>
-            Needs (rent, groceries, transport, utilities) that are above the range are flagged for
+            Needs and commitments (rent, groceries, transport, utilities, healthcare, education,
+            insurance, loan repayments) that are above the range are flagged for
             review only - they are never automatically cut.
           </li>
           <li>

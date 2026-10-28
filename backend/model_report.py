@@ -361,12 +361,29 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
             f" User case accuracy: {user_case['user_case_accuracy']:.2%}"
             f" ({user_case['versions']} versions of this user, up to +/-{user_case['change']:.0%})"
         )
-        if original is not None:
-            gap = (user_case["user_case_accuracy"] - original) * 100
+        # Compared with the deployed model's train and test accuracy:
+        # within +/-5 points means this prediction is as accurate as the
+        # model was in training
+        all_within = True
+        for name, baseline in [
+            ("train", result.get("original_train_accuracy")),
+            ("test", original)
+        ]:
+            if baseline is None:
+                continue
+            gap = (user_case["user_case_accuracy"] - baseline) * 100
+            within = abs(gap) <= TOLERANCE_POINTS
+            all_within = all_within and within
             print(
-                f" vs original test  : {original:.2%} -> {gap:+.2f} points "
-                f"({'within' if abs(gap) <= TOLERANCE_POINTS else 'OUTSIDE'} +/-{TOLERANCE_POINTS})"
+                f" vs deployed {name:<6}: {baseline:.2%} -> {gap:+.2f} points "
+                f"({'within' if within else 'OUTSIDE'} +/-{TOLERANCE_POINTS})"
             )
+        print(
+            " Result            : "
+            + ("this prediction is as accurate as the deployed model's train and test accuracy"
+               if all_within else
+               "this prediction is NOT within +/-5 points of the deployed model's accuracy")
+        )
 
     if live:
 

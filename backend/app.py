@@ -626,6 +626,7 @@ def run_prediction_pipeline(data):
         user_case = user_case_check(model, processed_data, predicted_class)
 
         response["original_test_accuracy"] = ACCURACY_BASELINE["test_accuracy"]
+        response["original_train_accuracy"] = ACCURACY_BASELINE["train_accuracy"]
         response["user_prediction_correct"] = user_case["user_prediction_correct"] if user_case else None
         response["user_case_accuracy"] = user_case["user_case_accuracy"] if user_case else None
 

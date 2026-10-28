@@ -58,8 +58,9 @@ function AIAnalysis() {
 
           <>
 
-            <p className="section-description">
-              ✅ {formatMonthLabel(month)} has already been analysed.
+            <p className="section-description analysed-note">
+              <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+              {formatMonthLabel(month)} has already been analysed.
               <br />
               Analysed on: {formatFullDateTime(result.created_at)}
             </p>
@@ -74,7 +75,7 @@ function AIAnalysis() {
               onClick={handleAnalyse}
               disabled={loading}
             >
-              {loading ? "Analysing..." : "🔄 Re-analyse My Spending"}
+              {loading ? "Analysing..." : "Re-analyse My Spending"}
             </button>
 
           </>
@@ -93,7 +94,7 @@ function AIAnalysis() {
               onClick={handleAnalyse}
               disabled={loading}
             >
-              {loading ? "Analysing..." : "🔍 Analyse My Spending"}
+              {loading ? "Analysing..." : "Analyse My Spending"}
             </button>
 
           </>

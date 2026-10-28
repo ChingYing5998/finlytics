@@ -16,7 +16,7 @@ from datetime import date, datetime
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from shap_utils import ExactShapExplainer
-from model_report import load_model_performance, log_prediction, measure_test_performance
+from model_report import load_model_performance, log_prediction, measure_test_performance, live_check
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -209,10 +209,13 @@ explainer = ExactShapExplainer(
 # ==========================================================
 # Measure Test Accuracy (every time the backend starts)
 # ==========================================================
-# Runs the loaded model on the 4,000 labelled test users saved by the
-# notebook (results/01_clustered_dataset.csv) - about 3-5 s on a CPU.
+# Runs the loaded model on the labelled training (16,000) and test
+# (4,000) users saved by the notebook (results/01_clustered_dataset.csv)
+# - about 20 s on a CPU, a few seconds on a GPU.
 # Falls back to the notebook's saved figures if that file is missing.
 # Printed after every prediction - see model_report.py.
+
+LIVE_CHECK = os.environ.get("LIVE_CHECK") == "1"
 
 MODEL_PERFORMANCE = measure_test_performance(
     model,
@@ -228,7 +231,7 @@ MODEL_PERFORMANCE = measure_test_performance(
 # ==========================================================
 # GET /model-performance shows the test accuracy measured when the
 # backend started; ?refresh=1 measures it again right now on the
-# 4,000 test users (a few seconds).
+# training and test users (about 20 s on a CPU).
 
 @app.route(
     "/model-performance",
@@ -583,12 +586,21 @@ def run_prediction_pipeline(data):
                 MODEL_PERFORMANCE
         }
 
+        elapsed_seconds = time.perf_counter() - start_time
+
+        # Optional demo: re-check the model on a new random group of
+        # training + test users at every prediction (about 1-2 s extra
+        # on a CPU). Off by default - start the backend with
+        # LIVE_CHECK=1 to turn it on. See model_report.live_check
+        response["live_check"] = live_check(model) if LIVE_CHECK else None
+
         log_prediction(
             FEATURE_SET,
             response,
             dict(zip(feature_names, np.asarray(processed_data).reshape(-1).tolist())),
             MODEL_PERFORMANCE,
-            time.perf_counter() - start_time
+            elapsed_seconds,
+            response["live_check"]
         )
 
         return response

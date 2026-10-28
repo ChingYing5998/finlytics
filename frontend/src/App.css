@@ -1065,6 +1065,31 @@ select option {
   color: var(--text-h);
 }
 
+.data-availability-title,
+.data-availability-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.data-availability-title .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.data-availability-card-ready .data-availability-title .material-symbols-outlined {
+  color: var(--success);
+}
+
+.data-availability-card-empty .data-availability-title .material-symbols-outlined {
+  color: var(--warning);
+}
+
+.data-availability-list .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
 .data-availability-list {
   list-style: none;
   margin: 0;
@@ -6991,4 +7016,11 @@ select option {
   font-weight: 800;
   color: var(--text-h);
   margin-bottom: 4px !important;
+}
+
+.analysed-note .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--success);
+  vertical-align: -4px;
+  margin-right: 6px;
 }

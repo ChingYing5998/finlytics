@@ -52,16 +52,16 @@ function AnalysisPreviewPanel({ userId, month }) {
       <div className={`data-availability-card ${hasData ? "data-availability-card-ready" : "data-availability-card-empty"}`}>
 
         <p className="data-availability-title">
-          {hasData ? "✅" : "⚠️"}{" "}
+          <span className="material-symbols-outlined" aria-hidden="true">{hasData ? "check_circle" : "warning"}</span>
           {hasData ? `Data Available for ${formatMonthLabel(month)}` : `No Data for ${formatMonthLabel(month)}`}
         </p>
 
         <ul className="data-availability-list">
-          <li>🧾 {expenses.length} transaction{expenses.length === 1 ? "" : "s"}</li>
-          <li>💰 Total spending: {formatCurrency(totalSpending)}</li>
-          <li>📁 {categoryEntries.length} spending categor{categoryEntries.length === 1 ? "y" : "ies"}</li>
+          <li><span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>{expenses.length} transaction{expenses.length === 1 ? "" : "s"}</li>
+          <li><span className="material-symbols-outlined" aria-hidden="true">payments</span>Total spending: {formatCurrency(totalSpending)}</li>
+          <li><span className="material-symbols-outlined" aria-hidden="true">category</span>{categoryEntries.length} spending categor{categoryEntries.length === 1 ? "y" : "ies"}</li>
           <li>
-            📝{" "}
+            <span className="material-symbols-outlined" aria-hidden="true">edit_note</span>
             {hasData
               ? "Data from your logged expenses"
               : "Log some expenses for this month to get an accurate analysis"
@@ -75,7 +75,12 @@ function AnalysisPreviewPanel({ userId, month }) {
 
         <div className="card spending-preview-card">
 
-          <h3>📊 Monthly Spending Preview</h3>
+          <h3>
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+            </span>
+            Monthly Spending Preview
+          </h3>
 
           <div className="spending-preview-stats">
 

@@ -166,6 +166,7 @@ def live_check(model):
 
     import numpy as np
     import torch
+    from sklearn.metrics import f1_score
 
     rng = np.random.default_rng()
     result = {"sample_size": LIVE_CHECK_SIZE}
@@ -178,6 +179,7 @@ def live_check(model):
             predictions = model.predict(features[rows])
 
         result[f"{split.lower()}_accuracy"] = float((predictions == labels[rows]).mean())
+        result[f"{split.lower()}_macro_f1"] = float(f1_score(labels[rows], predictions, average="macro"))
 
     result["accuracy_gap"] = result["train_accuracy"] - result["test_accuracy"]
     result["verdict"] = fit_verdict(result["train_accuracy"], result["test_accuracy"])
@@ -241,15 +243,15 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
 
     if live:
         print(f" Live check        : new random {live['sample_size']} training + {live['sample_size']} test users (different every prediction)")
-        print(f" Train accuracy    : {live['train_accuracy']:.2%}")
-        print(f" Test accuracy     : {live['test_accuracy']:.2%}")
+        print(f" Train accuracy    : {live['train_accuracy']:.2%}  (Macro F1 {live['train_macro_f1']:.4f})")
+        print(f" Test accuracy     : {live['test_accuracy']:.2%}  (Macro F1 {live['test_macro_f1']:.4f})")
         print(f" Train - test      : {live['accuracy_gap'] * 100:+.2f} percentage points -> {live['verdict']}")
 
     if performance:
         print(f" Model             : {performance['model']}")
         if "train_accuracy" in performance:
             print(
-                f" Full-set accuracy : train {performance['train_accuracy']:.2%} | "
+                f" Full-set accuracy : train {performance['train_accuracy']:.2%} (Macro F1 {performance['train_macro_f1']:.4f}) | "
                 f"test {performance['test_accuracy']:.2%} (Macro F1 {performance['test_macro_f1']:.4f}) "
                 f"- all {performance['train_users'] + performance['test_users']:,} users, "
                 f"measured at {performance['measured_at']}"

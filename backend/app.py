@@ -622,8 +622,8 @@ def run_prediction_pipeline(data):
 
         # This user's own check: is the prediction the user's correct
         # K-Means group, and the accuracy on 100 slightly changed
-        # versions of this user - compared with the original test
-        # deployed train and test accuracy
+        # versions of this user - compared with the deployed train and
+        # test accuracy
         user_case = user_case_check(model, processed_data, predicted_class)
 
         response["original_test_accuracy"] = ACCURACY_BASELINE["test_accuracy"]

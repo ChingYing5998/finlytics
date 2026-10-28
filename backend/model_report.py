@@ -17,9 +17,9 @@ from datetime import datetime
 # load_model_performance() reads the notebook's saved figures and is
 # only used as a fallback if the labelled test set isn't available.
 #
-# live_check() can also run the model on a new random group of
-# training and test users at every prediction (optional demo, turned
-# on with LIVE_CHECK=1). The figures are printed after every prediction
+# live_check() also runs the model on a new random group of training
+# and test users at every prediction (on by default, turned off with
+# LIVE_CHECK=0). The figures are printed after every prediction
 # together with that prediction's class, confidence, SHAP values and
 # response time, and returned to the frontend.
 

@@ -112,14 +112,20 @@ function CreateEditBudgetModal({
 
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
 
-        <h3>📅 Create / Edit Budget</h3>
+        <h3 className="modal-title">
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+          </span>
+          Create / Edit Budget
+        </h3>
 
         <p className="section-description">
           Set how much you plan to spend in each category for {formatMonthLabel(month)}.
         </p>
 
         <div className="budget-modal-tip">
-          💡 Tips: Set realistic budgets based on your past spending. You can always edit them later.
+          <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+          <span>Tips: Set realistic budgets based on your past spending. You can always edit them later.</span>
         </div>
 
         {categories.length === 0 ? (
@@ -210,11 +216,11 @@ function CreateEditBudgetModal({
                     : "budget-modal-range-note-warn"
                 }`}>
                   {budgetRatio >= 0.8 && budgetRatio <= 1.2 ? (
-                    <>✅ Matches recommended range — Your total budget is within the suggested range.</>
+                    <><span className="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Matches recommended range — Your total budget is within the suggested range.</span></>
                   ) : budgetRatio > 1.2 ? (
-                    <>⚠️ Above recommended range — higher than your recent spending suggests.</>
+                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Above recommended range — higher than your recent spending suggests.</span></>
                   ) : (
-                    <>⚠️ Below recommended range — you may go over budget.</>
+                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Below recommended range — you may go over budget.</span></>
                   )}
                 </p>
 

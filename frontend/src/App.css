@@ -7024,3 +7024,21 @@ select option {
   vertical-align: -4px;
   margin-right: 6px;
 }
+
+.budget-modal-tip,
+.budget-modal-range-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.budget-modal-tip .material-symbols-outlined,
+.budget-modal-range-note .material-symbols-outlined {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.budget-modal-tip .material-symbols-outlined {
+  color: var(--accent);
+}

@@ -331,42 +331,41 @@ def run_prediction_pipeline(data):
 
 
         # ==================================================
-        # Predict Spending Behaviour
+        # Predict Spending Behaviour + SHAP Explanation
         # ==================================================
+        # One model call gives both the prediction and its explanation,
+        # as in the notebook's Final Deployment Check: exact SHAP values
+        # add up to the predicted probabilities (base value + sum of
+        # SHAP values = the model's probability for each class), so the
+        # probabilities and the class come from the same call instead of
+        # running the model three times (predict, predict_proba, SHAP).
 
-        prediction = model.predict(
+        shap_values = explainer(
             processed_data
         )
 
 
-        predicted_class = prediction[0]
+        shap_array = np.asarray(
+            shap_values.values
+        )
 
 
-        if isinstance(
-            predicted_class,
-            np.generic
-        ):
+        probabilities = np.clip(
+            np.asarray(shap_values.base_values, dtype=float)
+            + shap_array[0].sum(axis=0),
+            0.0,
+            1.0
+        )
 
-            predicted_class = (
-                predicted_class.item()
-            )
+
+        predicted_class_index = int(
+            np.argmax(probabilities)
+        )
 
 
         predicted_class = str(
-            predicted_class
+            class_names[predicted_class_index]
         )
-
-
-        # ==================================================
-        # Prediction Probabilities
-        # ==================================================
-
-        probabilities = model.predict_proba(
-            processed_data
-        )
-
-
-        probabilities = probabilities[0]
 
 
         probability_result = {}
@@ -416,49 +415,14 @@ def run_prediction_pipeline(data):
 
 
         # ==================================================
-        # SHAP Explanation
+        # SHAP Explanation (for the predicted class)
         # ==================================================
 
-        shap_values = explainer(
-            processed_data
-        )
-
-
-        shap_array = np.asarray(
-            shap_values.values
-        )
-
-
-        if shap_array.ndim == 3:
-
-            predicted_class_index = list(
-                class_names
-            ).index(
-                predicted_class
-            )
-
-
-            user_shap_values = (
-                shap_array[
-                    0,
-                    :,
-                    predicted_class_index
-                ]
-            )
-
-
-        elif shap_array.ndim == 2:
-
-            user_shap_values = (
-                shap_array[0]
-            )
-
-
-        else:
-
-            user_shap_values = (
-                shap_array.flatten()
-            )
+        user_shap_values = shap_array[
+            0,
+            :,
+            predicted_class_index
+        ]
 
 
         shap_explanation = {}
@@ -615,9 +579,11 @@ def run_prediction_pipeline(data):
         elapsed_seconds = time.perf_counter() - start_time
 
         # This prediction's own accuracy check: a new random group of
-        # training + test users (about 1-2 s extra on a CPU), compared
+        # training + test users (one extra model call), compared
         # with ACCURACY_BASELINE within +/-5 percentage points. See
         # model_report.live_check
+        check_start = time.perf_counter()
+
         response["live_check"] = live_check(model, ACCURACY_BASELINE) if LIVE_CHECK else None
 
         # This user's own check: is the prediction the user's correct
@@ -638,7 +604,8 @@ def run_prediction_pipeline(data):
             MODEL_PERFORMANCE,
             elapsed_seconds,
             response["live_check"],
-            user_case
+            user_case,
+            time.perf_counter() - check_start
         )
 
         return response

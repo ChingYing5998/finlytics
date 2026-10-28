@@ -1,5 +1,6 @@
 import csv
 import os
+import platform
 import re
 import time
 from datetime import datetime
@@ -22,6 +23,20 @@ from datetime import datetime
 # LIVE_CHECK=0). The figures are printed after every prediction
 # together with that prediction's class, confidence, SHAP values and
 # response time, and returned to the frontend.
+
+
+def running_device():
+    # Where the model runs: the backend uses the GPU only when PyTorch
+    # can see one, otherwise the CPU (the usual case, and the deployed one)
+    import torch
+
+    if torch.cuda.is_available():
+        return "GPU (" + torch.cuda.get_device_name(0) + ")"
+
+    return "CPU (" + (platform.processor() or platform.machine() or "unknown") + ")"
+
+
+DEVICE = running_device()
 
 
 # Train vs test accuracy shows whether the model predicts well on new
@@ -167,6 +182,7 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
 
     print(
         f"\n Model check (measured now in {seconds:.1f} s)\n"
+        f"  Running on     : {DEVICE}\n"
         f"  Train accuracy : {performance['train_accuracy']:.2%}"
         f"  (Macro F1 {performance['train_macro_f1']:.4f}, {performance['train_users']:,} users)\n"
         f"  Test accuracy  : {performance['test_accuracy']:.2%}"
@@ -409,5 +425,5 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     print(" SHAP values       :", {name: round(value, 4) for name, value in result["shap_explanation"].items()})
     print(f" Top SHAP feature  : {result['top_shap_feature']}")
     print(f" Recommendations   : {len(result['recommendations'])}")
-    print(f" Response time     : {elapsed_seconds:.2f} s (prediction + SHAP + recommendations)")
+    print(f" Response time     : {elapsed_seconds:.2f} s (prediction + SHAP + recommendations, {DEVICE})")
     print(line, flush=True)

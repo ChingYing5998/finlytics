@@ -47,6 +47,16 @@ TOLERANCE_POINTS = 5
 # Labelled users kept in memory for the live check (set at start-up)
 _labelled = {}
 
+# Per-user check: 100 slightly changed versions of the user (up to
+# +/-2%), each checked against its correct K-Means group
+USER_CASE_VERSIONS = 100
+USER_CASE_CHANGE = 0.02
+
+# K-Means rule for a user's correct group (set at start-up): the
+# clustering scaler (fitted on the training users) and the cluster
+# centres - K-Means puts every user in the group with the nearest centre
+_kmeans_rule = {}
+
 
 def fit_verdict(train_accuracy, test_accuracy):
 
@@ -104,6 +114,21 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
             "users": int(len(rows)),
             "correct": predictions == labels
         }
+
+    # K-Means rule for the per-user check: same scaler as the
+    # clustering step (fitted on the training users) and the centre of
+    # each labelled group
+    from sklearn.preprocessing import StandardScaler
+
+    train_features, train_labels = _labelled["Train"]
+    scaler = StandardScaler().fit(train_features)
+    train_scaled = scaler.transform(train_features)
+
+    _kmeans_rule["scaler"] = scaler
+    _kmeans_rule["centres"] = {
+        label: train_scaled[train_labels == label].mean(axis=0)
+        for label in np.unique(train_labels)
+    }
 
     # Stability test: accuracy on 100 different random groups of test
     # users (from the predictions above, so no extra model runs)
@@ -203,6 +228,60 @@ def live_check(model, baseline=None):
     return result
 
 
+def kmeans_label(rows):
+    """Correct group for each row by the K-Means rule (nearest cluster centre)."""
+
+    import numpy as np
+
+    scaled = _kmeans_rule["scaler"].transform(np.asarray(rows, dtype=float))
+    labels = list(_kmeans_rule["centres"])
+    distances = np.stack(
+        [np.linalg.norm(scaled - _kmeans_rule["centres"][label], axis=1) for label in labels],
+        axis=1
+    )
+
+    return np.array(labels)[distances.argmin(axis=1)]
+
+
+def user_case_check(model, user_features, predicted_class):
+    """
+    Checks THIS user's prediction:
+      - user_prediction_correct: the prediction matches the user's
+        correct group by the K-Means rule (the rule that labelled the
+        dataset)
+      - user_case_accuracy: accuracy on 100 slightly changed versions of
+        this user (up to +/-2%), each checked against its own K-Means
+        group
+    Returns None if the labelled users weren't loaded at start-up.
+    """
+
+    if not _kmeans_rule:
+        return None
+
+    import numpy as np
+    import torch
+
+    user_features = np.asarray(user_features, dtype=float).reshape(1, -1)
+
+    expected_class = str(kmeans_label(user_features)[0])
+
+    rng = np.random.default_rng()
+    versions = user_features * (
+        1 + rng.uniform(-USER_CASE_CHANGE, USER_CASE_CHANGE, size=(USER_CASE_VERSIONS, user_features.shape[1]))
+    )
+
+    with torch.no_grad():
+        version_predictions = model.predict(versions.astype(np.float32))
+
+    return {
+        "expected_class": expected_class,
+        "user_prediction_correct": str(predicted_class) == expected_class,
+        "user_case_accuracy": float((version_predictions == kmeans_label(versions)).mean()),
+        "versions": USER_CASE_VERSIONS,
+        "change": USER_CASE_CHANGE
+    }
+
+
 def load_model_performance(results_dir):
 
     inference_path = os.path.join(results_dir, "07_model_inference_time.csv")
@@ -249,13 +328,29 @@ def load_model_performance(results_dir):
     }
 
 
-def log_prediction(feature_set, result, model_features, performance, elapsed_seconds, live=None):
+def log_prediction(feature_set, result, model_features, performance, elapsed_seconds, live=None, user_case=None):
 
     line = "=" * 62
 
     print(f"\n{line}")
     print(f" PREDICTION (Feature Set {feature_set})")
     print(line)
+
+    if user_case:
+        original = result.get("original_test_accuracy")
+        print(" This user's check")
+        print(f" Prediction        : {result['spending_behaviour']}  |  correct group (K-Means): {user_case['expected_class']}")
+        print(f" Prediction correct: {'Yes' if user_case['user_prediction_correct'] else 'No'}")
+        print(
+            f" User case accuracy: {user_case['user_case_accuracy']:.2%}"
+            f" ({user_case['versions']} versions of this user, up to +/-{user_case['change']:.0%})"
+        )
+        if original is not None:
+            gap = (user_case["user_case_accuracy"] - original) * 100
+            print(
+                f" vs original test  : {original:.2%} -> {gap:+.2f} points "
+                f"({'within' if abs(gap) <= TOLERANCE_POINTS else 'OUTSIDE'} +/-{TOLERANCE_POINTS})"
+            )
 
     if live:
 

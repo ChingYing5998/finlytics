@@ -16,7 +16,7 @@ from datetime import date, datetime
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from shap_utils import ExactShapExplainer
-from model_report import load_model_performance, log_prediction, measure_test_performance, live_check
+from model_report import load_model_performance, log_prediction, measure_test_performance, live_check, user_case_check
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -619,13 +619,24 @@ def run_prediction_pipeline(data):
         # model_report.live_check
         response["live_check"] = live_check(model, ACCURACY_BASELINE) if LIVE_CHECK else None
 
+        # This user's own check: is the prediction the user's correct
+        # K-Means group, and the accuracy on 100 slightly changed
+        # versions of this user - compared with the original test
+        # accuracy from the notebook
+        user_case = user_case_check(model, processed_data, predicted_class)
+
+        response["original_test_accuracy"] = ACCURACY_BASELINE["test_accuracy"]
+        response["user_prediction_correct"] = user_case["user_prediction_correct"] if user_case else None
+        response["user_case_accuracy"] = user_case["user_case_accuracy"] if user_case else None
+
         log_prediction(
             FEATURE_SET,
             response,
             dict(zip(feature_names, np.asarray(processed_data).reshape(-1).tolist())),
             MODEL_PERFORMANCE,
             elapsed_seconds,
-            response["live_check"]
+            response["live_check"],
+            user_case
         )
 
         return response

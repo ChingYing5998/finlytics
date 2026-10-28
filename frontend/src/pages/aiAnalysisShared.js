@@ -4,7 +4,13 @@ export const CATEGORY_META = {
   Transport: { label: "Transport", icon: "🚗" },
   Utilities: { label: "Utilities", icon: "💡" },
   Eating_Out: { label: "Eating Out", icon: "🍜" },
-  Entertainment: { label: "Entertainment", icon: "🎮" }
+  Entertainment: { label: "Entertainment", icon: "🎮" },
+  // Same icons as the default expense categories (database.py)
+  Healthcare: { label: "Healthcare", icon: "🏥" },
+  Education: { label: "Education", icon: "🎓" },
+  Insurance: { label: "Insurance", icon: "🛡️" },
+  Loan_Repayment: { label: "Loan Repayment", icon: "🏦" },
+  Miscellaneous: { label: "Miscellaneous", icon: "🛍️" }
 };
 
 // Savings_Rate is Desired_Savings / Income - what the user planned to

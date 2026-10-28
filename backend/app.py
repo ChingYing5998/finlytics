@@ -228,22 +228,23 @@ MODEL_PERFORMANCE = measure_test_performance(
     os.path.join(BASE_DIR, "results")
 )
 
-# Baseline for each prediction's check: the notebook's saved test
-# accuracy (results/06_tabpfn_speed_tuning.csv) and the full training
-# accuracy measured above (the notebook does not save a TabPFN train
-# accuracy)
+# Baseline for each prediction's check: the deployed model's train and
+# test accuracy measured above on all 16,000 training and 4,000 test
+# users - the same CPU result as the notebook's "Deployed TabPFN - Train
+# vs Test" cell. The notebook's saved test accuracy
+# (results/06_tabpfn_speed_tuning.csv) is only a fallback.
 NOTEBOOK_PERFORMANCE = load_model_performance(os.path.join(BASE_DIR, "results"))
 
 ACCURACY_BASELINE = {
-    "test_accuracy": (NOTEBOOK_PERFORMANCE or MODEL_PERFORMANCE or {}).get("test_accuracy"),
+    "test_accuracy": (MODEL_PERFORMANCE or NOTEBOOK_PERFORMANCE or {}).get("test_accuracy"),
     "train_accuracy": (MODEL_PERFORMANCE or {}).get("train_accuracy")
 }
 
 if ACCURACY_BASELINE["test_accuracy"] is not None:
     print(
-        f"  Baseline       : test {ACCURACY_BASELINE['test_accuracy']:.2%} (notebook)"
+        f"  Baseline       : deployed model test {ACCURACY_BASELINE['test_accuracy']:.2%}"
         + (
-            f", train {ACCURACY_BASELINE['train_accuracy']:.2%} (full training set)"
+            f", train {ACCURACY_BASELINE['train_accuracy']:.2%}"
             if ACCURACY_BASELINE["train_accuracy"] is not None else ""
         )
         + " - each prediction's check must be within +/-5 percentage points",
@@ -622,7 +623,7 @@ def run_prediction_pipeline(data):
         # This user's own check: is the prediction the user's correct
         # K-Means group, and the accuracy on 100 slightly changed
         # versions of this user - compared with the original test
-        # accuracy from the notebook
+        # deployed train and test accuracy
         user_case = user_case_check(model, processed_data, predicted_class)
 
         response["original_test_accuracy"] = ACCURACY_BASELINE["test_accuracy"]

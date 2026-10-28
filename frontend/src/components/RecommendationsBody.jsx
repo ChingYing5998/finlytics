@@ -12,9 +12,8 @@ import PlanMonthPicker from "./PlanMonthPicker";
 import { planMonthOptions } from "../pages/aiAnalysisShared";
 
 /*
- * CATEGORY_META only covers the six categories the ML model maps
- * to directly. Everything else - Healthcare, Education, or a
- * custom category a user created (e.g. Travel) - still appears in
+ * CATEGORY_META covers the model's categories plus Miscellaneous.
+ * A custom category a user created (e.g. Travel) still appears in
  * result.spending_plan.categories, so fall back to the category's
  * own name for any category CATEGORY_META doesn't recognise.
  */
@@ -1192,7 +1191,7 @@ function RecommendationsBody({
                   onClick={onPredictPlan}
                   disabled={predictingPlan}
                 >
-                  {predictingPlan ? "Predicting..." : "🔮 Predict with Suggested Plan"}
+                  {predictingPlan ? "Predicting..." : "Predict with Suggested Plan"}
                 </button>
 
                 <p className="section-description">

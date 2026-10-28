@@ -39,6 +39,11 @@ STABILITY_GROUPS = 100
 STABILITY_GROUP_SIZE = 1000
 LIVE_CHECK_SIZE = 500
 
+# Each prediction's check must be within this many percentage points
+# of the baseline (the notebook's test accuracy and the full training
+# accuracy) to count as consistent
+TOLERANCE_POINTS = 5
+
 # Labelled users kept in memory for the live check (set at start-up)
 _labelled = {}
 
@@ -152,13 +157,14 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
     return performance
 
 
-def live_check(model):
+def live_check(model, baseline=None):
     """
     Runs the model on a NEW random group of training and test users at
-    every prediction, so each prediction shows its own accuracy check.
-    The numbers move slightly between predictions because the group is
-    different each time; staying high and close means the model is
-    reliable. Returns None if the labelled users weren't loaded.
+    every prediction, so each prediction has its own accuracy and Macro
+    F1. Each is compared with the baseline - the notebook's test
+    accuracy and the full training accuracy - and passes if it is
+    within TOLERANCE_POINTS percentage points. Returns None if the
+    labelled users weren't loaded.
     """
 
     if not _labelled:
@@ -166,9 +172,10 @@ def live_check(model):
 
     import numpy as np
     import torch
+    from sklearn.metrics import f1_score
 
     rng = np.random.default_rng()
-    result = {"sample_size": LIVE_CHECK_SIZE}
+    result = {"sample_size": LIVE_CHECK_SIZE, "tolerance_points": TOLERANCE_POINTS}
 
     for split, (features, labels) in _labelled.items():
 
@@ -177,7 +184,18 @@ def live_check(model):
         with torch.no_grad():
             predictions = model.predict(features[rows])
 
-        result[f"{split.lower()}_accuracy"] = float((predictions == labels[rows]).mean())
+        key = split.lower()
+
+        result[f"{key}_accuracy"] = float((predictions == labels[rows]).mean())
+        result[f"{key}_macro_f1"] = float(f1_score(labels[rows], predictions, average="macro"))
+
+        reference = (baseline or {}).get(f"{key}_accuracy")
+
+        if reference is not None:
+            difference = (result[f"{key}_accuracy"] - reference) * 100
+            result[f"{key}_baseline"] = reference
+            result[f"{key}_difference_points"] = difference
+            result[f"{key}_within_tolerance"] = abs(difference) <= TOLERANCE_POINTS
 
     result["accuracy_gap"] = result["train_accuracy"] - result["test_accuracy"]
     result["verdict"] = fit_verdict(result["train_accuracy"], result["test_accuracy"])
@@ -240,9 +258,28 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     print(line)
 
     if live:
-        print(f" Live check        : new random {live['sample_size']} training + {live['sample_size']} test users (different every prediction)")
-        print(f" Train accuracy    : {live['train_accuracy']:.2%}")
-        print(f" Test accuracy     : {live['test_accuracy']:.2%}")
+
+        def comparison(split):
+            key = split.lower()
+            if f"{key}_baseline" not in live:
+                return ""
+            mark = "within" if live[f"{key}_within_tolerance"] else "OUTSIDE"
+            symbol = "OK" if live[f"{key}_within_tolerance"] else "CHECK"
+            return (
+                f" | baseline {live[f'{key}_baseline']:.2%} -> "
+                f"{live[f'{key}_difference_points']:+.2f} points, "
+                f"{mark} +/-{live['tolerance_points']} [{symbol}]"
+            )
+
+        print(f" This prediction's check : new random {live['sample_size']} training + {live['sample_size']} test users")
+        print(
+            f" Train accuracy    : {live['train_accuracy']:.2%} (Macro F1 {live['train_macro_f1']:.4f})"
+            + comparison("Train")
+        )
+        print(
+            f" Test accuracy     : {live['test_accuracy']:.2%} (Macro F1 {live['test_macro_f1']:.4f})"
+            + comparison("Test")
+        )
         print(f" Train - test      : {live['accuracy_gap'] * 100:+.2f} percentage points -> {live['verdict']}")
 
     if performance:

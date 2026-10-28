@@ -215,7 +215,10 @@ explainer = ExactShapExplainer(
 # Falls back to the notebook's saved figures if that file is missing.
 # Printed after every prediction - see model_report.py.
 
-LIVE_CHECK = os.environ.get("LIVE_CHECK") == "1"
+# Each prediction re-checks the model on a new random group of users
+# and compares it with the baseline below. On by default; start the
+# backend with LIVE_CHECK=0 to turn it off.
+LIVE_CHECK = os.environ.get("LIVE_CHECK", "1") != "0"
 
 MODEL_PERFORMANCE = measure_test_performance(
     model,
@@ -224,6 +227,28 @@ MODEL_PERFORMANCE = measure_test_performance(
 ) or load_model_performance(
     os.path.join(BASE_DIR, "results")
 )
+
+# Baseline for each prediction's check: the notebook's saved test
+# accuracy (results/06_tabpfn_speed_tuning.csv) and the full training
+# accuracy measured above (the notebook does not save a TabPFN train
+# accuracy)
+NOTEBOOK_PERFORMANCE = load_model_performance(os.path.join(BASE_DIR, "results"))
+
+ACCURACY_BASELINE = {
+    "test_accuracy": (NOTEBOOK_PERFORMANCE or MODEL_PERFORMANCE or {}).get("test_accuracy"),
+    "train_accuracy": (MODEL_PERFORMANCE or {}).get("train_accuracy")
+}
+
+if ACCURACY_BASELINE["test_accuracy"] is not None:
+    print(
+        f"  Baseline       : test {ACCURACY_BASELINE['test_accuracy']:.2%} (notebook)"
+        + (
+            f", train {ACCURACY_BASELINE['train_accuracy']:.2%} (full training set)"
+            if ACCURACY_BASELINE["train_accuracy"] is not None else ""
+        )
+        + " - each prediction's check must be within +/-5 percentage points",
+        flush=True
+    )
 
 
 # ==========================================================
@@ -588,11 +613,11 @@ def run_prediction_pipeline(data):
 
         elapsed_seconds = time.perf_counter() - start_time
 
-        # Optional demo: re-check the model on a new random group of
-        # training + test users at every prediction (about 1-2 s extra
-        # on a CPU). Off by default - start the backend with
-        # LIVE_CHECK=1 to turn it on. See model_report.live_check
-        response["live_check"] = live_check(model) if LIVE_CHECK else None
+        # This prediction's own accuracy check: a new random group of
+        # training + test users (about 1-2 s extra on a CPU), compared
+        # with ACCURACY_BASELINE within +/-5 percentage points. See
+        # model_report.live_check
+        response["live_check"] = live_check(model, ACCURACY_BASELINE) if LIVE_CHECK else None
 
         log_prediction(
             FEATURE_SET,

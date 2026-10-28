@@ -534,7 +534,10 @@ function RecommendationsBody({
         <div className="result-section">
 
           <h3>
-            🛍️ Your Unnecessary Spending
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+            </span>
+            Your Unnecessary Spending
           </h3>
 
           <p className="section-description">
@@ -616,7 +619,10 @@ function RecommendationsBody({
           ) : (
 
             <div className="unnecessary-hero unnecessary-hero-ok">
-              <p className="unnecessary-hero-amount">👍 Your spending on wants is normal</p>
+              <p className="unnecessary-hero-title">
+                <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                Your spending on wants is normal
+              </p>
               <p>
                 You spend {formatCurrency(wantsTotal)} a month on eating out and entertainment, which is
                 normal for people with the same monthly money as you.

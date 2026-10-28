@@ -6509,6 +6509,7 @@ select option {
   border-radius: 14px;
   color: var(--text-h);
   line-height: 1.5;
+  font-size: 14.5px;
 
   & p {
     margin: 0;
@@ -6534,8 +6535,22 @@ select option {
 .unnecessary-hero-amount {
   margin: 2px 0 !important;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 800;
+}
+
+.unnecessary-hero-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px !important;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.unnecessary-hero-title .material-symbols-outlined {
+  font-size: 22px;
 }
 
 .unnecessary-card-grid {

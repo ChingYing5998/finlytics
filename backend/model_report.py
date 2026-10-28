@@ -218,17 +218,26 @@ def live_check(model, baseline=None):
     rng = np.random.default_rng()
     result = {"sample_size": LIVE_CHECK_SIZE, "tolerance_points": TOLERANCE_POINTS}
 
+    # One model call for the training and test groups together (each
+    # TabPFN call has a fixed cost, so this is faster than two calls)
+    groups = {}
     for split, (features, labels) in _labelled.items():
-
         rows = rng.choice(len(labels), min(LIVE_CHECK_SIZE, len(labels)), replace=False)
+        groups[split] = (features[rows], labels[rows])
 
-        with torch.no_grad():
-            predictions = model.predict(features[rows])
+    with torch.no_grad():
+        all_predictions = model.predict(np.concatenate([features for features, _ in groups.values()]))
+
+    start = 0
+    for split, (features, labels) in groups.items():
+
+        predictions = all_predictions[start:start + len(labels)]
+        start += len(labels)
 
         key = split.lower()
 
-        result[f"{key}_accuracy"] = float((predictions == labels[rows]).mean())
-        result[f"{key}_macro_f1"] = float(f1_score(labels[rows], predictions, average="macro"))
+        result[f"{key}_accuracy"] = float((predictions == labels).mean())
+        result[f"{key}_macro_f1"] = float(f1_score(labels, predictions, average="macro"))
 
         reference = (baseline or {}).get(f"{key}_accuracy")
 
@@ -344,7 +353,7 @@ def load_model_performance(results_dir):
     }
 
 
-def log_prediction(feature_set, result, model_features, performance, elapsed_seconds, live=None, user_case=None):
+def log_prediction(feature_set, result, model_features, performance, elapsed_seconds, live=None, user_case=None, check_seconds=None):
     """
     Prints one short block per prediction:
       1. the result (category, confidence, device)
@@ -408,4 +417,6 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     print()
     print(" SHAP        :", {name: round(value, 3) for name, value in result["shap_explanation"].items()})
     print(f" Time        : {elapsed_seconds:.2f} s (prediction + SHAP + recommendations)")
+    if check_seconds is not None:
+        print(f" Check time  : {check_seconds:.2f} s extra (accuracy checks above, not part of the prediction)")
     print(line, flush=True)

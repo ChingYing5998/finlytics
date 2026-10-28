@@ -345,102 +345,67 @@ def load_model_performance(results_dir):
 
 
 def log_prediction(feature_set, result, model_features, performance, elapsed_seconds, live=None, user_case=None):
+    """
+    Prints one short block per prediction:
+      1. the result (category, confidence, device)
+      2. ACCURACY CHECK - this prediction's train and test accuracy (a
+         new random group of training and test users) next to the
+         deployed model's train and test accuracy, within +/-5 points
+      3. this user's own check (correct K-Means group, 100 versions)
+      4. SHAP and response time
+    """
 
-    line = "=" * 62
+    line = "=" * 66
+    behaviour = result["spending_behaviour"]
+    confidence = result["probabilities"][behaviour]
 
     print(f"\n{line}")
     print(f" PREDICTION (Feature Set {feature_set})")
     print(line)
+    print(f" Result      : {behaviour}  (confidence {confidence:.1%})")
+    print(f" Running on  : {DEVICE}")
+    print(" Input       :", {name: round(value, 4) for name, value in model_features.items()})
 
-    if user_case:
-        original = result.get("original_test_accuracy")
-        print(" This user's check")
-        print(f" Prediction        : {result['spending_behaviour']}  |  correct group (K-Means): {user_case['expected_class']}")
-        print(f" Prediction correct: {'Yes' if user_case['user_prediction_correct'] else 'No'}")
-        print(
-            f" User case accuracy: {user_case['user_case_accuracy']:.2%}"
-            f" ({user_case['versions']} versions of this user, up to +/-{user_case['change']:.0%})"
-        )
-        # Compared with the deployed model's train and test accuracy:
-        # within +/-5 points means this prediction is as accurate as the
-        # model was in training
-        all_within = True
-        for name, baseline in [
-            ("train", result.get("original_train_accuracy")),
-            ("test", original)
-        ]:
-            if baseline is None:
-                continue
-            gap = (user_case["user_case_accuracy"] - baseline) * 100
-            within = abs(gap) <= TOLERANCE_POINTS
-            all_within = all_within and within
-            print(
-                f" vs deployed {name:<6}: {baseline:.2%} -> {gap:+.2f} points "
-                f"({'within' if within else 'OUTSIDE'} +/-{TOLERANCE_POINTS})"
-            )
-        print(
-            " Result            : "
-            + ("this prediction is as accurate as the deployed model's train and test accuracy"
-               if all_within else
-               "this prediction is NOT within +/-5 points of the deployed model's accuracy")
-        )
+    checks = []
 
     if live:
-
-        def comparison(split):
+        print()
+        print(f" ACCURACY CHECK (new random {live['sample_size']} training + {live['sample_size']} test users)")
+        print(f" {'':16}{'This prediction':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
+        for split in ["Train", "Test"]:
             key = split.lower()
             if f"{key}_baseline" not in live:
-                return ""
-            mark = "within" if live[f"{key}_within_tolerance"] else "OUTSIDE"
-            symbol = "OK" if live[f"{key}_within_tolerance"] else "CHECK"
-            return (
-                f" | baseline {live[f'{key}_baseline']:.2%} -> "
-                f"{live[f'{key}_difference_points']:+.2f} points, "
-                f"{mark} +/-{live['tolerance_points']} [{symbol}]"
+                print(f" {split + ' accuracy':16}{live[f'{key}_accuracy']:>17.2%}")
+                continue
+            within = live[f"{key}_within_tolerance"]
+            checks.append(within)
+            print(
+                f" {split + ' accuracy':16}{live[f'{key}_accuracy']:>17.2%}"
+                f"{live[f'{key}_baseline']:>17.2%}"
+                f"{live[f'{key}_difference_points']:>+10.2f} pts"
+                f"   {'Yes' if within else 'NO'}"
             )
 
-        print(f" This prediction's check : new random {live['sample_size']} training + {live['sample_size']} test users")
+    if user_case:
+        print()
         print(
-            f" Train accuracy    : {live['train_accuracy']:.2%} (Macro F1 {live['train_macro_f1']:.4f})"
-            + comparison("Train")
+            f" THIS USER   : correct group (K-Means) {user_case['expected_class']} -> "
+            f"prediction {'correct' if user_case['user_prediction_correct'] else 'WRONG'}, "
+            f"accuracy {user_case['user_case_accuracy']:.0%} on {user_case['versions']} "
+            f"versions (+/-{user_case['change']:.0%})"
         )
+
+    if checks:
         print(
-            f" Test accuracy     : {live['test_accuracy']:.2%} (Macro F1 {live['test_macro_f1']:.4f})"
-            + comparison("Test")
+            " Conclusion  : "
+            + ("within +/-5 points of the deployed model's train and test accuracy [OK]"
+               if all(checks) else
+               "NOT within +/-5 points of the deployed model's accuracy [CHECK]")
         )
-        print(f" Train - test      : {live['accuracy_gap'] * 100:+.2f} percentage points -> {live['verdict']}")
+    elif not performance:
+        print(" Accuracy    : not available (results CSV files not found)")
 
-    if performance:
-        print(f" Model             : {performance['model']}")
-        if "train_accuracy" in performance:
-            print(
-                f" Full-set accuracy : train {performance['train_accuracy']:.2%} | "
-                f"test {performance['test_accuracy']:.2%} (Macro F1 {performance['test_macro_f1']:.4f}) "
-                f"- all {performance['train_users'] + performance['test_users']:,} users, "
-                f"measured at {performance['measured_at']}"
-            )
-            stability = performance["test_stability"]
-            print(
-                f" Stability         : {stability['groups']} random test groups -> "
-                f"average {stability['mean']:.2%}, range {stability['min']:.2%} to {stability['max']:.2%}"
-            )
-        else:
-            print(
-                f" Test accuracy     : {performance['test_accuracy']:.2%}"
-                f"  (Macro F1 {performance['test_macro_f1']:.4f},"
-                f" {performance['test_users']:,} test users) - from the notebook's saved results"
-            )
-    else:
-        print(" Test accuracy     : not available (results CSV files not found)")
-
-    print(" Input features    :", {name: round(value, 4) for name, value in model_features.items()})
-    print(f" Prediction        : {result['spending_behaviour']}")
-
-    confidence = result["probabilities"][result["spending_behaviour"]]
-    print(f" Confidence        : {confidence:.1%}")
-    print(" Probabilities     :", {name: f"{value:.1%}" for name, value in result["probabilities"].items()})
-    print(" SHAP values       :", {name: round(value, 4) for name, value in result["shap_explanation"].items()})
-    print(f" Top SHAP feature  : {result['top_shap_feature']}")
-    print(f" Recommendations   : {len(result['recommendations'])}")
-    print(f" Response time     : {elapsed_seconds:.2f} s (prediction + SHAP + recommendations, {DEVICE})")
+    print()
+    print(" SHAP        :", {name: round(value, 3) for name, value in result["shap_explanation"].items()})
+    print(f" Time        : {elapsed_seconds:.2f} s (prediction + SHAP + recommendations)")
     print(line, flush=True)

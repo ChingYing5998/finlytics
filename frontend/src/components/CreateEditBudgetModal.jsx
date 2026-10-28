@@ -114,7 +114,7 @@ function CreateEditBudgetModal({
 
         <h3 className="modal-title">
           <span className="section-icon-badge section-icon-badge-accent">
-            <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            <span className="material-symbols-outlined" aria-hidden="true">edit_calendar</span>
           </span>
           Create / Edit Budget
         </h3>

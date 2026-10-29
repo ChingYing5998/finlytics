@@ -458,6 +458,16 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
         print(f" {'':16}{'This prediction':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
         comparison_rows(accuracy)
 
+        # Conclusion for this prediction's accuracy only (the random
+        # group check below is shown as extra information)
+        if checks:
+            print(
+                " Conclusion  : "
+                + ("within +/-5 points of the deployed model's train and test accuracy [OK]"
+                   if all(checks) else
+                   "NOT within +/-5 points of the deployed model's accuracy [CHECK]")
+            )
+
     if live:
         print()
         print(f" EXTRA: random group check (new random {live['sample_size']} training + {live['sample_size']} test users)")
@@ -468,7 +478,6 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
                 print(f" {split + ' accuracy':16}{live[f'{key}_accuracy']:>17.2%}")
                 continue
             within = live[f"{key}_within_tolerance"]
-            checks.append(within)
             print(
                 f" {split + ' accuracy':16}{live[f'{key}_accuracy']:>17.2%}"
                 f"{live[f'{key}_baseline']:>17.2%}"
@@ -476,14 +485,7 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
                 f"   {'Yes' if within else 'NO'}"
             )
 
-    if checks:
-        print(
-            " Conclusion  : "
-            + ("within +/-5 points of the deployed model's train and test accuracy [OK]"
-               if all(checks) else
-               "NOT within +/-5 points of the deployed model's accuracy [CHECK]")
-        )
-    elif not performance:
+    if not user_case and not performance:
         print(" Accuracy    : not available (results CSV files not found)")
 
     print()

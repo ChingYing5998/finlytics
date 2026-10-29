@@ -16,7 +16,7 @@ from datetime import date, datetime
 
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
-from shap_utils import ExactShapExplainer, shap_waterfall_png
+from shap_utils import ExactShapExplainer, WATERFALL_FEATURE_NAMES, shap_waterfall_png
 from model_report import load_model_performance, log_prediction, measure_test_performance, stability_check
 from recommendation import (
     generate_recommendations,
@@ -473,7 +473,7 @@ def run_prediction_pipeline(data):
                 user_shap_values,
                 np.asarray(shap_values.base_values, dtype=float)[predicted_class_index],
                 np.asarray(processed_data, dtype=float).reshape(-1) * 100,
-                ["Desired Savings Rate (%)", "Expense Ratio (%)", "Essential Spending Ratio (%)"]
+                WATERFALL_FEATURE_NAMES
             )
         except Exception as error:
             print(f"SHAP waterfall plot not drawn: {error}", flush=True)

@@ -112,106 +112,6 @@ function PredictionStabilityCard({ result }) {
 
 }
 
-// SHAP waterfall: starts from the base value (the model's average
-// probability for this category) and adds each ratio's SHAP value to
-// reach this prediction's probability. Exact SHAP values add up, so the
-// base value is the probability minus the sum of the SHAP values.
-// The running total can pass 100% (or 0%) part-way - each SHAP value is
-// a push, and only the final total is a probability - so the chart's
-// scale stretches to fit every step instead of cutting the bars off.
-function ShapWaterfall({ result, entries }) {
-
-  const behaviour = result.spending_behaviour;
-  const finalProbability = result.probabilities?.[behaviour];
-
-  if (finalProbability === undefined || entries.length === 0) return null;
-
-  const base = finalProbability - entries.reduce((total, [, value]) => total + value, 0);
-  let running = base;
-
-  const steps = [...entries]
-    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-    .map(([feature, value]) => {
-      const start = running;
-      running += value;
-      return { feature, value, start, end: running };
-    });
-
-  const points = [0, 1, base, ...steps.map((step) => step.end)];
-  const low = Math.min(...points);
-  const high = Math.max(...points);
-
-  // Position on the chart as a percentage of its width
-  const position = (value) => ((value - low) / (high - low)) * 100;
-
-  // Dashed guides at 0% and 100% when the scale goes beyond them
-  const guides = [
-    ...(low < 0 ? [0] : []),
-    ...(high > 1 ? [1] : [])
-  ].map((value) => (
-    <div key={value} className="shap-waterfall-guide" style={{ left: `${position(value)}%` }} />
-  ));
-
-  return (
-
-    <div className="shap-waterfall">
-
-      <p className="shap-waterfall-title">
-        How each ratio moved the probability of {behaviour}
-      </p>
-
-      <div className="shap-waterfall-row">
-        <span className="shap-waterfall-label">Average (base value)</span>
-        <div className="shap-waterfall-track">
-          {guides}
-          <div className="shap-waterfall-marker" style={{ left: `${position(base)}%` }} />
-        </div>
-        <span className="shap-waterfall-value">{formatPercent(base)}</span>
-      </div>
-
-      {steps.map(({ feature, value, start, end }) => (
-
-        <div className="shap-waterfall-row" key={feature}>
-          <span className="shap-waterfall-label">{featureDisplayName(feature)}</span>
-          <div className="shap-waterfall-track">
-            {guides}
-            <div
-              className={`shap-waterfall-bar ${value >= 0 ? "shap-bar-fill-positive" : "shap-bar-fill-negative"}`}
-              style={{
-                left: `${position(Math.min(start, end))}%`,
-                width: `${Math.max(position(Math.max(start, end)) - position(Math.min(start, end)), 0.4)}%`
-              }}
-            />
-          </div>
-          <span className={`shap-waterfall-value ${value >= 0 ? "value-positive" : "value-negative"}`}>
-            {value >= 0 ? "+" : "−"}{(Math.abs(value) * 100).toFixed(1)} pts
-          </span>
-        </div>
-
-      ))}
-
-      <div className="shap-waterfall-row shap-waterfall-total">
-        <span className="shap-waterfall-label">{behaviour} (this prediction)</span>
-        <div className="shap-waterfall-track">
-          {guides}
-          <div className="shap-waterfall-marker" style={{ left: `${position(finalProbability)}%` }} />
-        </div>
-        <span className="shap-waterfall-value">{formatPercent(finalProbability)}</span>
-      </div>
-
-      {(high > 1 || low < 0) && (
-        <p className="shap-waterfall-note">
-          The dashed line marks {high > 1 ? "100%" : "0%"}. Each ratio is a push on the probability, so the
-          running total can pass it part-way; the final result is always between 0% and 100%.
-        </p>
-      )}
-
-    </div>
-
-  );
-
-}
-
 function AnalysisSummary({ result, month }) {
 
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
@@ -346,12 +246,10 @@ function AnalysisSummary({ result, month }) {
           </h3>
 
           <p className="section-description">
-            The chart and table below show how your financial information
+            The table below shows how your financial information
             contributed to the spending behaviour classification
             using SHAP (Explainable AI).
           </p>
-
-          <ShapWaterfall result={result} entries={shapEntries} />
 
           <table className="data-table shap-table">
 

@@ -699,6 +699,39 @@ select option {
   color: var(--text);
 }
 
+.prediction-accuracy-card {
+  margin-top: 16px;
+}
+
+.prediction-accuracy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prediction-accuracy-value {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.prediction-accuracy-baseline {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.prediction-accuracy-status {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* ---- Metric rows (Key Financial Indicators / Financial Summary) ---- */
 
 .metric-row-list {

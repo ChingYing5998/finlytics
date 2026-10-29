@@ -284,17 +284,22 @@ def user_case_check(model, user_features, predicted_class, with_versions=True):
 
     import numpy as np
     import torch
+    from sklearn.metrics import accuracy_score
 
     user_features = np.asarray(user_features, dtype=float).reshape(1, -1)
 
     expected_class = str(kmeans_label(user_features)[0])
     prediction_correct = str(predicted_class) == expected_class
 
+    # accuracy = correct predictions / total predictions, calculated with
+    # scikit-learn's accuracy_score (the same function as the notebook)
+    prediction_accuracy = float(accuracy_score([expected_class], [str(predicted_class)]))
+
     if not with_versions:
         return {
             "expected_class": expected_class,
             "user_prediction_correct": prediction_correct,
-            "prediction_accuracy": 1.0 if prediction_correct else 0.0
+            "prediction_accuracy": prediction_accuracy
         }
 
     rng = np.random.default_rng()
@@ -308,6 +313,9 @@ def user_case_check(model, user_features, predicted_class, with_versions=True):
     version_labels = kmeans_label(versions)
     correct = version_predictions == version_labels
 
+    # Accuracy on the 100 versions = correct versions / 100
+    user_case_accuracy = float(accuracy_score(version_labels, version_predictions))
+
     def counts(values):
         names, totals = np.unique(np.asarray(values).astype(str), return_counts=True)
         return {str(name): int(total) for name, total in zip(names, totals)}
@@ -315,8 +323,8 @@ def user_case_check(model, user_features, predicted_class, with_versions=True):
     return {
         "expected_class": expected_class,
         "user_prediction_correct": prediction_correct,
-        "prediction_accuracy": 1.0 if prediction_correct else 0.0,
-        "user_case_accuracy": float(correct.mean()),
+        "prediction_accuracy": prediction_accuracy,
+        "user_case_accuracy": user_case_accuracy,
         "versions": USER_CASE_VERSIONS,
         "change": USER_CASE_CHANGE,
         "correct_versions": int(correct.sum()),

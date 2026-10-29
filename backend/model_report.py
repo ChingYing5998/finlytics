@@ -19,11 +19,11 @@ from datetime import datetime
 # only used as a fallback if the labelled test set isn't available.
 #
 # Every prediction is checked against the user's correct group from
-# the K-Means rule (100% if it matches, 0% if not) and compared with the
-# deployed model's train and test accuracy. Two optional extras can be
-# turned on when the backend starts: live_check() (LIVE_CHECK=1, a new
-# random group of training and test users) and the 100-version check
-# (USER_VERSIONS_CHECK=1). The figures are printed after every
+# the K-Means rule. Its accuracy (a percentage from 100 slightly changed
+# versions of the user's ratios; USER_VERSIONS_CHECK=0 turns them off)
+# is compared with the deployed model's train and test accuracy.
+# live_check() is an optional extra (LIVE_CHECK=1, a new random group of
+# training and test users). The figures are printed after every
 # prediction together with its class, confidence, SHAP values and
 # response time, and returned to the frontend.
 
@@ -377,11 +377,12 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     """
     Prints one short block per prediction:
       1. the result (category, confidence, device)
-      2. PREDICTION ACCURACY - this prediction checked against the
-         user's correct K-Means group (100% or 0%) next to the deployed
-         model's train and test accuracy, within +/-5 points
-      3. optional extras: 100 versions of this user, and a random
-         group of training and test users
+      2. PREDICTION ACCURACY - based on this user's amounts: the
+         prediction repeated on 100 slightly changed versions of the
+         user's ratios, each checked against its correct K-Means group,
+         next to the deployed model's train and test accuracy, within
+         +/-5 points
+      3. optional extra: a random group of training and test users
       4. SHAP and response time
     """
 
@@ -417,33 +418,37 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
 
     if user_case:
         print()
-        print(" PREDICTION ACCURACY (this prediction vs the user's correct group from K-Means)")
+        print(" PREDICTION ACCURACY (based on this user's amounts)")
         print(
-            f" Prediction  : {behaviour}  |  correct group: {user_case['expected_class']}"
-            f"  ->  {'correct (100%)' if user_case['user_prediction_correct'] else 'WRONG (0%)'}"
+            f" This user       : prediction {behaviour}, correct group (K-Means) "
+            f"{user_case['expected_class']} -> {'correct' if user_case['user_prediction_correct'] else 'WRONG'}"
         )
-        print(f" {'':16}{'This prediction':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
-        comparison_rows(user_case["prediction_accuracy"])
 
         if "user_case_accuracy" in user_case:
-            print()
-            print(
-                f" EXTRA: {user_case['versions']} versions of this user's ratios "
-                f"(each changed by up to +/-{user_case['change']:.0%})"
-            )
+            # Percentage from this user's own amounts: the prediction is
+            # repeated on 100 versions of the user's ratios (each changed
+            # by up to +/-2%) and each is checked against its correct group
             ranges = ", ".join(
                 f"{name} {low:.3f}-{high:.3f}"
                 for name, low, high in zip(model_features, user_case["lowest"], user_case["highest"])
             )
-            print(f"  Versions range  : {ranges}")
-            print(f"  Model predicted : {user_case['model_counts']}")
-            print(f"  Correct groups  : {user_case['kmeans_counts']}")
             print(
-                f"  Accuracy        : {user_case['correct_versions']}/{user_case['versions']} correct "
+                f" Versions        : {user_case['versions']} versions of this user's ratios "
+                f"(each changed by up to +/-{user_case['change']:.0%})"
+            )
+            print(f" Versions range  : {ranges}")
+            print(f" Model predicted : {user_case['model_counts']}")
+            print(f" Correct groups  : {user_case['kmeans_counts']}")
+            print(
+                f" Accuracy        : {user_case['correct_versions']}/{user_case['versions']} correct "
                 f"= {user_case['user_case_accuracy']:.0%}"
             )
-            print(f" {'':16}{'100 versions':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
-            comparison_rows(user_case["user_case_accuracy"])
+            accuracy = user_case["user_case_accuracy"]
+        else:
+            accuracy = user_case["prediction_accuracy"]
+
+        print(f" {'':16}{'This prediction':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
+        comparison_rows(accuracy)
 
     if live:
         print()

@@ -220,10 +220,10 @@ explainer = ExactShapExplainer(
 # the backend with LIVE_CHECK=1 to turn it on.
 LIVE_CHECK = os.environ.get("LIVE_CHECK", "0") == "1"
 
-# Extra check on 100 slightly changed versions of the user (one extra
-# model call). Off by default; start the backend with
-# USER_VERSIONS_CHECK=1 to turn it on.
-USER_VERSIONS_CHECK = os.environ.get("USER_VERSIONS_CHECK", "0") == "1"
+# This prediction's accuracy from the user's own amounts: 100 slightly
+# changed versions of the user (one extra model call). On by default;
+# start the backend with USER_VERSIONS_CHECK=0 to turn it off.
+USER_VERSIONS_CHECK = os.environ.get("USER_VERSIONS_CHECK", "1") != "0"
 
 MODEL_PERFORMANCE = measure_test_performance(
     model,

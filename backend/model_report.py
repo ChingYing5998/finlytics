@@ -18,10 +18,13 @@ from datetime import datetime
 # load_model_performance() reads the notebook's saved figures and is
 # only used as a fallback if the labelled test set isn't available.
 #
-# live_check() also runs the model on a new random group of training
-# and test users at every prediction (on by default, turned off with
-# LIVE_CHECK=0). The figures are printed after every prediction
-# together with that prediction's class, confidence, SHAP values and
+# Every prediction is checked against the user's correct group from
+# the K-Means rule (100% if it matches, 0% if not) and compared with the
+# deployed model's train and test accuracy. Two optional extras can be
+# turned on when the backend starts: live_check() (LIVE_CHECK=1, a new
+# random group of training and test users) and the 100-version check
+# (USER_VERSIONS_CHECK=1). The figures are printed after every
+# prediction together with its class, confidence, SHAP values and
 # response time, and returned to the frontend.
 
 
@@ -262,15 +265,17 @@ def kmeans_label(rows):
     return np.array(labels)[distances.argmin(axis=1)]
 
 
-def user_case_check(model, user_features, predicted_class):
+def user_case_check(model, user_features, predicted_class, with_versions=True):
     """
     Checks THIS user's prediction:
       - user_prediction_correct: the prediction matches the user's
         correct group by the K-Means rule (the rule that labelled the
         dataset)
-      - user_case_accuracy: accuracy on 100 slightly changed versions of
-        this user (up to +/-2%), each checked against its own K-Means
-        group
+      - prediction_accuracy: this prediction's accuracy - 100% if it
+        matches the user's correct group, 0% if not
+      - user_case_accuracy (only with with_versions): accuracy on 100
+        slightly changed versions of this user (up to +/-2%), each
+        checked against its own K-Means group
     Returns None if the labelled users weren't loaded at start-up.
     """
 
@@ -283,6 +288,14 @@ def user_case_check(model, user_features, predicted_class):
     user_features = np.asarray(user_features, dtype=float).reshape(1, -1)
 
     expected_class = str(kmeans_label(user_features)[0])
+    prediction_correct = str(predicted_class) == expected_class
+
+    if not with_versions:
+        return {
+            "expected_class": expected_class,
+            "user_prediction_correct": prediction_correct,
+            "prediction_accuracy": 1.0 if prediction_correct else 0.0
+        }
 
     rng = np.random.default_rng()
     versions = user_features * (
@@ -301,7 +314,8 @@ def user_case_check(model, user_features, predicted_class):
 
     return {
         "expected_class": expected_class,
-        "user_prediction_correct": str(predicted_class) == expected_class,
+        "user_prediction_correct": prediction_correct,
+        "prediction_accuracy": 1.0 if prediction_correct else 0.0,
         "user_case_accuracy": float(correct.mean()),
         "versions": USER_CASE_VERSIONS,
         "change": USER_CASE_CHANGE,
@@ -363,10 +377,11 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     """
     Prints one short block per prediction:
       1. the result (category, confidence, device)
-      2. ACCURACY CHECK - this prediction's train and test accuracy (a
-         new random group of training and test users) next to the
-         deployed model's train and test accuracy, within +/-5 points
-      3. this user's own check (correct K-Means group, 100 versions)
+      2. PREDICTION ACCURACY - this prediction checked against the
+         user's correct K-Means group (100% or 0%) next to the deployed
+         model's train and test accuracy, within +/-5 points
+      3. optional extras: 100 versions of this user, and a random
+         group of training and test users
       4. SHAP and response time
     """
 
@@ -383,10 +398,57 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
 
     checks = []
 
+    def comparison_rows(accuracy):
+        # This accuracy next to the deployed model's train and test
+        # accuracy, within +/-TOLERANCE_POINTS percentage points
+        for name, baseline in [
+            ("Train", result.get("original_train_accuracy")),
+            ("Test", result.get("original_test_accuracy"))
+        ]:
+            if baseline is None:
+                continue
+            gap = (accuracy - baseline) * 100
+            within = abs(gap) <= TOLERANCE_POINTS
+            checks.append(within)
+            print(
+                f" vs {name.lower() + ' accuracy':14}{accuracy:>16.2%}{baseline:>17.2%}"
+                f"{gap:>+10.2f} pts   {'Yes' if within else 'NO'}"
+            )
+
+    if user_case:
+        print()
+        print(" PREDICTION ACCURACY (this prediction vs the user's correct group from K-Means)")
+        print(
+            f" Prediction  : {behaviour}  |  correct group: {user_case['expected_class']}"
+            f"  ->  {'correct (100%)' if user_case['user_prediction_correct'] else 'WRONG (0%)'}"
+        )
+        print(f" {'':16}{'This prediction':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
+        comparison_rows(user_case["prediction_accuracy"])
+
+        if "user_case_accuracy" in user_case:
+            print()
+            print(
+                f" EXTRA: {user_case['versions']} versions of this user's ratios "
+                f"(each changed by up to +/-{user_case['change']:.0%})"
+            )
+            ranges = ", ".join(
+                f"{name} {low:.3f}-{high:.3f}"
+                for name, low, high in zip(model_features, user_case["lowest"], user_case["highest"])
+            )
+            print(f"  Versions range  : {ranges}")
+            print(f"  Model predicted : {user_case['model_counts']}")
+            print(f"  Correct groups  : {user_case['kmeans_counts']}")
+            print(
+                f"  Accuracy        : {user_case['correct_versions']}/{user_case['versions']} correct "
+                f"= {user_case['user_case_accuracy']:.0%}"
+            )
+            print(f" {'':16}{'100 versions':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
+            comparison_rows(user_case["user_case_accuracy"])
+
     if live:
         print()
-        print(f" ACCURACY CHECK (new random {live['sample_size']} training + {live['sample_size']} test users)")
-        print(f" {'':16}{'This prediction':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
+        print(f" EXTRA: random group check (new random {live['sample_size']} training + {live['sample_size']} test users)")
+        print(f" {'':16}{'Random group':>17}{'Deployed model':>17}{'Difference':>13}   Within +/-{TOLERANCE_POINTS}?")
         for split in ["Train", "Test"]:
             key = split.lower()
             if f"{key}_baseline" not in live:
@@ -400,45 +462,6 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
                 f"{live[f'{key}_difference_points']:>+10.2f} pts"
                 f"   {'Yes' if within else 'NO'}"
             )
-
-    if user_case:
-        print()
-        print(
-            f" THIS USER CHECK ({user_case['versions']} versions of this user's ratios, "
-            f"each changed by up to +/-{user_case['change']:.0%})"
-        )
-        print(
-            f"  This user       : prediction {behaviour}, correct group (K-Means) "
-            f"{user_case['expected_class']} -> {'correct' if user_case['user_prediction_correct'] else 'WRONG'}"
-        )
-        if "lowest" in user_case:
-            ranges = ", ".join(
-                f"{name} {low:.3f}-{high:.3f}"
-                for name, low, high in zip(model_features, user_case["lowest"], user_case["highest"])
-            )
-            print(f"  Versions range  : {ranges}")
-            print(f"  Model predicted : {user_case['model_counts']}")
-            print(f"  Correct groups  : {user_case['kmeans_counts']}")
-            print(
-                f"  Accuracy        : {user_case['correct_versions']}/{user_case['versions']} correct "
-                f"= {user_case['user_case_accuracy']:.0%}"
-            )
-        else:
-            print(f"  Accuracy        : {user_case['user_case_accuracy']:.0%}")
-
-        comparisons = []
-        for name, baseline in [
-            ("train", result.get("original_train_accuracy")),
-            ("test", result.get("original_test_accuracy"))
-        ]:
-            if baseline is None:
-                continue
-            gap = (user_case["user_case_accuracy"] - baseline) * 100
-            within = abs(gap) <= TOLERANCE_POINTS
-            checks.append(within)
-            comparisons.append(f"{name} {baseline:.2%} ({gap:+.2f} pts, {'Yes' if within else 'NO'})")
-        if comparisons:
-            print(f"  vs deployed     : {', '.join(comparisons)} - within +/-{TOLERANCE_POINTS}?")
 
     if checks:
         print(

@@ -42,6 +42,150 @@ const formatGeneratedAt = (isoString) => {
 
 };
 
+// Offline benchmark of the deployed model, shown once as a static
+// banner (accuracy needs a known label, so it describes the model, not
+// one live prediction). The backend sends the figures it measured at
+// start-up; a saved analysis reopened from History doesn't have them,
+// so the notebook's results are used there.
+const DEFAULT_BENCHMARK = {
+  reference_profiles: 2000,
+  test_macro_f1: 0.9981,
+  test_accuracy: 0.9982,
+  test_users: 4000
+};
+
+function ModelBenchmarkBanner({ benchmark }) {
+
+  const figures = { ...DEFAULT_BENCHMARK, ...(benchmark || {}) };
+
+  return (
+
+    <div className="model-benchmark-banner">
+      <span className="material-symbols-outlined model-benchmark-icon" aria-hidden="true">info</span>
+      <p>
+        <strong>About the model:</strong> TabPFN model using{" "}
+        {figures.reference_profiles.toLocaleString()} reference profiles; achieves{" "}
+        {(figures.test_macro_f1 * 100).toFixed(1)}% macro F1 ({formatPercent(figures.test_accuracy)}{" "}
+        accuracy) on {figures.test_users.toLocaleString()} independent test profiles.
+      </p>
+    </div>
+
+  );
+
+}
+
+// Prediction stability (sensitivity analysis): how many of 100 slightly
+// changed versions of the user's amounts (+/-2%) keep the same
+// category. Only a live prediction has it.
+function PredictionStabilityCard({ result }) {
+
+  const stability = result.stability;
+
+  if (!stability) return null;
+
+  const behaviour = result.spending_behaviour;
+  const changePercent = Math.round(stability.change * 100);
+  const others = Object.entries(stability.model_counts || {})
+    .filter(([category]) => category !== behaviour);
+
+  return (
+
+    <div className="analysis-period-card prediction-stability-card">
+
+      <p className="analysis-period-label">Prediction Stability</p>
+
+      <p className="prediction-stability-value">
+        {Math.round(stability.stability * 100)}% stable
+      </p>
+
+      <p className="analysis-period-generated">
+        {others.length === 0
+          ? `The category stayed ${behaviour} for all ${stability.versions} slightly changed versions of your amounts (±${changePercent}%).`
+          : `${stability.same_category} of ${stability.versions} slightly changed versions of your amounts (±${changePercent}%) stayed ${behaviour}; the others became `
+            + others.map(([category, total]) => `${category} (${total})`).join(", ")
+            + ". Your result is close to the border between categories, so a small change in your spending could change it."}
+      </p>
+
+    </div>
+
+  );
+
+}
+
+// SHAP waterfall: starts from the base value (the model's average
+// probability for this category) and adds each ratio's SHAP value to
+// reach this prediction's probability. Exact SHAP values add up, so the
+// base value is the probability minus the sum of the SHAP values.
+function ShapWaterfall({ result, entries }) {
+
+  const behaviour = result.spending_behaviour;
+  const finalProbability = result.probabilities?.[behaviour];
+
+  if (finalProbability === undefined || entries.length === 0) return null;
+
+  const base = finalProbability - entries.reduce((total, [, value]) => total + value, 0);
+  const clamp = (value) => Math.min(Math.max(value, 0), 1);
+
+  let running = base;
+
+  const steps = [...entries]
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .map(([feature, value]) => {
+      const start = running;
+      running += value;
+      return { feature, value, start, end: running };
+    });
+
+  return (
+
+    <div className="shap-waterfall">
+
+      <p className="shap-waterfall-title">
+        How each ratio moved the probability of {behaviour}
+      </p>
+
+      <div className="shap-waterfall-row">
+        <span className="shap-waterfall-label">Average (base value)</span>
+        <div className="shap-waterfall-track">
+          <div className="shap-waterfall-marker" style={{ left: `${clamp(base) * 100}%` }} />
+        </div>
+        <span className="shap-waterfall-value">{formatPercent(base)}</span>
+      </div>
+
+      {steps.map(({ feature, value, start, end }) => (
+
+        <div className="shap-waterfall-row" key={feature}>
+          <span className="shap-waterfall-label">{featureDisplayName(feature)}</span>
+          <div className="shap-waterfall-track">
+            <div
+              className={`shap-waterfall-bar ${value >= 0 ? "shap-bar-fill-positive" : "shap-bar-fill-negative"}`}
+              style={{
+                left: `${clamp(Math.min(start, end)) * 100}%`,
+                width: `${Math.max(clamp(Math.max(start, end)) - clamp(Math.min(start, end)), 0.004) * 100}%`
+              }}
+            />
+          </div>
+          <span className={`shap-waterfall-value ${value >= 0 ? "value-positive" : "value-negative"}`}>
+            {value >= 0 ? "+" : "−"}{(Math.abs(value) * 100).toFixed(1)} pts
+          </span>
+        </div>
+
+      ))}
+
+      <div className="shap-waterfall-row shap-waterfall-total">
+        <span className="shap-waterfall-label">{behaviour} (this prediction)</span>
+        <div className="shap-waterfall-track">
+          <div className="shap-waterfall-marker" style={{ left: `${clamp(finalProbability) * 100}%` }} />
+        </div>
+        <span className="shap-waterfall-value">{formatPercent(finalProbability)}</span>
+      </div>
+
+    </div>
+
+  );
+
+}
+
 function AnalysisSummary({ result, month }) {
 
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
@@ -125,6 +269,11 @@ function AnalysisSummary({ result, month }) {
       </div>
 
 
+      <ModelBenchmarkBanner benchmark={result.model_benchmark} />
+
+      <PredictionStabilityCard result={result} />
+
+
       {/* =================================================
           How Your Analysis Works
           ================================================= */}
@@ -171,10 +320,12 @@ function AnalysisSummary({ result, month }) {
           </h3>
 
           <p className="section-description">
-            The table below shows how your financial information
+            The chart and table below show how your financial information
             contributed to the spending behaviour classification
             using SHAP (Explainable AI).
           </p>
+
+          <ShapWaterfall result={result} entries={shapEntries} />
 
           <table className="data-table shap-table">
 

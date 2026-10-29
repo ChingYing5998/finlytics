@@ -118,10 +118,13 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
         features = rows[feature_names].to_numpy(np.float32)
         labels = rows["Spending_Behaviour"].to_numpy()
 
-        _labelled[split] = (features, labels)
-
         with torch.no_grad():
             predictions = model.predict(features)
+
+        # Kept for live_check: the deployed model always gives the same
+        # answer for the same user, so each prediction's check samples
+        # these instead of running the model on 1,000 users again
+        _labelled[split] = (features, labels, predictions)
 
         scores[split] = {
             "accuracy": float(accuracy_score(labels, predictions)),
@@ -135,7 +138,7 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
     # each labelled group
     from sklearn.preprocessing import StandardScaler
 
-    train_features, train_labels = _labelled["Train"]
+    train_features, train_labels, _ = _labelled["Train"]
     scaler = StandardScaler().fit(train_features)
     train_scaled = scaler.transform(train_features)
 
@@ -200,10 +203,14 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
 
 def live_check(model, baseline=None):
     """
-    Runs the model on a NEW random group of training and test users at
-    every prediction, so each prediction has its own accuracy and Macro
-    F1. Each is compared with the baseline - the notebook's test
-    accuracy and the full training accuracy - and passes if it is
+    Each prediction's own train and test accuracy: a NEW random group of
+    LIVE_CHECK_SIZE training and LIVE_CHECK_SIZE test users is drawn at
+    every prediction and the deployed model's answers for them are
+    checked against their K-Means labels. The answers come from the
+    start-up run of the same model on all users (the model is fixed, so
+    running it again on the same users gives the same answers), which
+    makes the check instant. Each accuracy is compared with the baseline
+    - the deployed model's train and test accuracy - and passes if it is
     within TOLERANCE_POINTS percentage points. Returns None if the
     labelled users weren't loaded.
     """
@@ -212,32 +219,19 @@ def live_check(model, baseline=None):
         return None
 
     import numpy as np
-    import torch
     from sklearn.metrics import f1_score
 
     rng = np.random.default_rng()
     result = {"sample_size": LIVE_CHECK_SIZE, "tolerance_points": TOLERANCE_POINTS}
 
-    # One model call for the training and test groups together (each
-    # TabPFN call has a fixed cost, so this is faster than two calls)
-    groups = {}
-    for split, (features, labels) in _labelled.items():
+    for split, (_, labels, predictions) in _labelled.items():
+
         rows = rng.choice(len(labels), min(LIVE_CHECK_SIZE, len(labels)), replace=False)
-        groups[split] = (features[rows], labels[rows])
-
-    with torch.no_grad():
-        all_predictions = model.predict(np.concatenate([features for features, _ in groups.values()]))
-
-    start = 0
-    for split, (features, labels) in groups.items():
-
-        predictions = all_predictions[start:start + len(labels)]
-        start += len(labels)
 
         key = split.lower()
 
-        result[f"{key}_accuracy"] = float((predictions == labels).mean())
-        result[f"{key}_macro_f1"] = float(f1_score(labels, predictions, average="macro"))
+        result[f"{key}_accuracy"] = float((predictions[rows] == labels[rows]).mean())
+        result[f"{key}_macro_f1"] = float(f1_score(labels[rows], predictions[rows], average="macro"))
 
         reference = (baseline or {}).get(f"{key}_accuracy")
 

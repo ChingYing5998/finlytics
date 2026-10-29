@@ -579,7 +579,7 @@ def run_prediction_pipeline(data):
         elapsed_seconds = time.perf_counter() - start_time
 
         # This prediction's own accuracy check: a new random group of
-        # training + test users (one extra model call), compared
+        # training + test users (from the start-up predictions), compared
         # with ACCURACY_BASELINE within +/-5 percentage points. See
         # model_report.live_check
         check_start = time.perf_counter()

@@ -14,6 +14,7 @@ from database import (
     get_monthly_trends
 )
 from preprocessing import compute_financial_profile
+from shap_utils import WATERFALL_FEATURE_NAMES, shap_waterfall_png
 from recommendation import (
     recommendation_reference,
     build_spending_plan,
@@ -127,6 +128,27 @@ def _build_assessment_payload(user_id, detail):
         if has_shap else ""
     )
 
+    # SHAP waterfall plot redrawn from the stored SHAP values (the
+    # model isn't re-run): exact SHAP values add up to the predicted
+    # probability, so the base value is that probability minus their sum
+    shap_waterfall = None
+
+    if has_shap:
+        try:
+            predicted_probability = detail[f"{detail['spending_behaviour']}_probability"]
+            shap_waterfall = shap_waterfall_png(
+                list(shap_explanation.values()),
+                predicted_probability - sum(shap_explanation.values()),
+                [
+                    profile["Savings_Rate"] * 100,
+                    profile["Expense_Ratio"] * 100,
+                    profile["Essential_Spending_Ratio"] * 100
+                ],
+                WATERFALL_FEATURE_NAMES
+            )
+        except Exception as error:
+            print(f"SHAP waterfall plot not drawn: {error}", flush=True)
+
     return {
         "success": True,
         "prediction_id": detail["prediction_id"],
@@ -149,6 +171,7 @@ def _build_assessment_payload(user_id, detail):
             "Total_Expenses": profile["Total_Expenses"]
         },
         "shap_explanation": shap_explanation if has_shap else None,
+        "shap_waterfall_png": shap_waterfall,
         "top_shap_feature": get_top_shap_feature(shap_explanation) if has_shap else None,
         "explanation_text": explanation_text,
         "spending_plan": spending_plan,

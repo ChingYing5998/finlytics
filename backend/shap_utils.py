@@ -118,6 +118,14 @@ import threading
 
 _plot_lock = threading.Lock()
 
+# Feature labels on the plot, in the model's feature order (Feature
+# Set E); the user's ratios are shown as percentages
+WATERFALL_FEATURE_NAMES = [
+    "Desired Savings Rate (%)",
+    "Expense Ratio (%)",
+    "Essential Spending Ratio (%)"
+]
+
 
 def shap_waterfall_png(values, base_value, data, feature_names):
 

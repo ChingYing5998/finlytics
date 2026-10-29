@@ -42,6 +42,69 @@ const formatGeneratedAt = (isoString) => {
 
 };
 
+// Accuracy of this prediction (from the backend's check on 100 slightly
+// changed versions of the user's amounts) next to the deployed model's
+// train and test accuracy. Only a live prediction has it - a saved
+// analysis reopened later doesn't, so the card is hidden then.
+const ACCURACY_TOLERANCE_POINTS = 5;
+
+function PredictionAccuracyCard({ result }) {
+
+  const accuracy = result.user_case_accuracy ?? result.prediction_accuracy;
+
+  if (accuracy === null || accuracy === undefined) return null;
+
+  const baselines = [
+    ["Train accuracy", result.original_train_accuracy],
+    ["Test accuracy", result.original_test_accuracy]
+  ].filter(([, value]) => value !== null && value !== undefined);
+
+  const withinTolerance = baselines.every(
+    ([, value]) => Math.abs(accuracy - value) * 100 <= ACCURACY_TOLERANCE_POINTS
+  );
+
+  return (
+
+    <div className="analysis-period-card prediction-accuracy-card">
+
+      <p className="analysis-period-label">Prediction Accuracy</p>
+
+      <div className="prediction-accuracy-grid">
+
+        <div>
+          <p className="prediction-accuracy-value">{formatPercent(accuracy)}</p>
+          <p className="analysis-period-generated">This prediction</p>
+        </div>
+
+        {baselines.map(([label, value]) => (
+          <div key={label}>
+            <p className="prediction-accuracy-value prediction-accuracy-baseline">{formatPercent(value)}</p>
+            <p className="analysis-period-generated">Model {label.toLowerCase()}</p>
+          </div>
+        ))}
+
+      </div>
+
+      {baselines.length > 0 && (
+        <p className={`prediction-accuracy-status ${withinTolerance ? "value-positive" : "value-negative"}`}>
+          {withinTolerance
+            ? `Within ±${ACCURACY_TOLERANCE_POINTS} percentage points of the model's train and test accuracy`
+            : `Not within ±${ACCURACY_TOLERANCE_POINTS} percentage points of the model's accuracy - please check your amounts`}
+        </p>
+      )}
+
+      <p className="analysis-period-generated">
+        {result.user_case_accuracy !== null && result.user_case_accuracy !== undefined
+          ? "Checked on 100 slightly changed versions of your amounts against their correct spending groups."
+          : "Checked against your correct spending group."}
+      </p>
+
+    </div>
+
+  );
+
+}
+
 function AnalysisSummary({ result, month }) {
 
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
@@ -123,6 +186,9 @@ function AnalysisSummary({ result, month }) {
         </div>
 
       </div>
+
+
+      <PredictionAccuracyCard result={result} />
 
 
       {/* =================================================

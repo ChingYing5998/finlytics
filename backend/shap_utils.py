@@ -102,3 +102,49 @@ class ExactShapExplainer:
             values=np.stack(values, axis=2),
             base_values=expected_value
         )
+
+
+# ==========================================================
+# SHAP waterfall plot (same plot as the training notebook)
+# ==========================================================
+# Drawn with shap.waterfall_plot, as in the notebook's "Local
+# explanation - waterfall plot" cell, and returned as a base64 PNG for
+# the web page. pyplot isn't thread-safe, so plots are drawn one at a
+# time (Flask can handle requests in parallel threads).
+
+import base64
+import io
+import threading
+
+_plot_lock = threading.Lock()
+
+
+def shap_waterfall_png(values, base_value, data, feature_names):
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+
+    import matplotlib.pyplot as plt
+    import shap
+
+    with _plot_lock:
+
+        shap.waterfall_plot(
+            shap.Explanation(
+                values=np.asarray(values, dtype=float),
+                base_values=float(base_value),
+                data=np.asarray(data, dtype=float),
+                feature_names=list(feature_names)
+            ),
+            show=False
+        )
+
+        figure = plt.gcf()
+        figure.set_size_inches(8, 3.6)
+
+        buffer = io.BytesIO()
+        figure.savefig(buffer, format="png", dpi=110, bbox_inches="tight")
+        plt.close(figure)
+
+    return base64.b64encode(buffer.getvalue()).decode("ascii")

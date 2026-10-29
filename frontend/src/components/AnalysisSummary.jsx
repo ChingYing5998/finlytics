@@ -246,10 +246,31 @@ function AnalysisSummary({ result, month }) {
           </h3>
 
           <p className="section-description">
-            The table below shows how your financial information
+            The SHAP plot and table below show how your financial information
             contributed to the spending behaviour classification
             using SHAP (Explainable AI).
           </p>
+
+          {result.shap_waterfall_png && (
+
+            <figure className="shap-waterfall-figure">
+
+              <img
+                src={`data:image/png;base64,${result.shap_waterfall_png}`}
+                alt={`SHAP waterfall plot showing how each ratio moved the probability of ${result.spending_behaviour}`}
+              />
+
+              <figcaption>
+                <strong>How to read this SHAP waterfall plot:</strong> it starts from E[f(X)], the
+                model's average probability of {result.spending_behaviour}, at the bottom. Each bar
+                shows how one of your ratios pushed that probability up (red, +) or down (blue, −),
+                ending at f(x), the probability for you at the top. The numbers on the left are your
+                ratios in %.
+              </figcaption>
+
+            </figure>
+
+          )}
 
           <table className="data-table shap-table">
 

@@ -215,10 +215,15 @@ explainer = ExactShapExplainer(
 # Falls back to the notebook's saved figures if that file is missing.
 # Printed after every prediction - see model_report.py.
 
-# Each prediction re-checks the model on a new random group of users
-# and compares it with the baseline below. On by default; start the
-# backend with LIVE_CHECK=0 to turn it off.
-LIVE_CHECK = os.environ.get("LIVE_CHECK", "1") != "0"
+# Extra check on a new random group of training and test users at each
+# prediction, compared with the baseline below. Off by default; start
+# the backend with LIVE_CHECK=1 to turn it on.
+LIVE_CHECK = os.environ.get("LIVE_CHECK", "0") == "1"
+
+# Extra check on 100 slightly changed versions of the user (one extra
+# model call). Off by default; start the backend with
+# USER_VERSIONS_CHECK=1 to turn it on.
+USER_VERSIONS_CHECK = os.environ.get("USER_VERSIONS_CHECK", "0") == "1"
 
 MODEL_PERFORMANCE = measure_test_performance(
     model,
@@ -590,12 +595,13 @@ def run_prediction_pipeline(data):
         # K-Means group, and the accuracy on 100 slightly changed
         # versions of this user - compared with the deployed train and
         # test accuracy
-        user_case = user_case_check(model, processed_data, predicted_class)
+        user_case = user_case_check(model, processed_data, predicted_class, USER_VERSIONS_CHECK)
 
         response["original_test_accuracy"] = ACCURACY_BASELINE["test_accuracy"]
         response["original_train_accuracy"] = ACCURACY_BASELINE["train_accuracy"]
         response["user_prediction_correct"] = user_case["user_prediction_correct"] if user_case else None
-        response["user_case_accuracy"] = user_case["user_case_accuracy"] if user_case else None
+        response["prediction_accuracy"] = user_case["prediction_accuracy"] if user_case else None
+        response["user_case_accuracy"] = user_case.get("user_case_accuracy") if user_case else None
 
         log_prediction(
             FEATURE_SET,

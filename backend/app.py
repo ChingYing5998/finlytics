@@ -16,7 +16,7 @@ from datetime import date, datetime
 
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
-from shap_utils import ExactShapExplainer
+from shap_utils import ExactShapExplainer, shap_waterfall_png
 from model_report import load_model_performance, log_prediction, measure_test_performance, stability_check
 from recommendation import (
     generate_recommendations,
@@ -205,6 +205,15 @@ explainer = ExactShapExplainer(
     model.predict_proba,
     shap_background
 )
+
+
+# Draw one throw-away waterfall plot now, so loading the plotting
+# libraries (a few seconds the first time) happens at start-up instead
+# of during the first user's prediction
+try:
+    shap_waterfall_png([0.1, -0.05, 0.02], 0.3, [10, 70, 60], ["a", "b", "c"])
+except Exception as error:
+    print(f"SHAP waterfall plot unavailable: {error}", flush=True)
 
 
 # ==========================================================
@@ -454,6 +463,23 @@ def run_prediction_pipeline(data):
                 )
 
 
+        # SHAP waterfall plot for the web page - the same
+        # shap.waterfall_plot as the notebook: from the base value (the
+        # model's average probability for this category) to this
+        # prediction's probability. Ratios are shown as percentages. If
+        # drawing fails, the page still shows the SHAP table.
+        try:
+            shap_waterfall = shap_waterfall_png(
+                user_shap_values,
+                np.asarray(shap_values.base_values, dtype=float)[predicted_class_index],
+                np.asarray(processed_data, dtype=float).reshape(-1) * 100,
+                ["Desired Savings Rate (%)", "Expense Ratio (%)", "Essential Spending Ratio (%)"]
+            )
+        except Exception as error:
+            print(f"SHAP waterfall plot not drawn: {error}", flush=True)
+            shap_waterfall = None
+
+
         # ==================================================
         # Generate Recommendations
         # ==================================================
@@ -554,6 +580,9 @@ def run_prediction_pipeline(data):
 
             "shap_explanation":
                 shap_explanation,
+
+            "shap_waterfall_png":
+                shap_waterfall,
 
             "top_shap_feature":
                 get_top_shap_feature(shap_explanation),

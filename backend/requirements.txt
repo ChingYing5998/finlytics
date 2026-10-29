@@ -9,6 +9,8 @@ google-auth==2.59.0
 joblib==1.6.0
 numpy==2.4.6
 shap==0.51.0
+# SHAP waterfall plot on the result page
+matplotlib>=3.8
 
 # CPU-only PyTorch build. tabpfn depends on torch, and installing it
 # without this line pulls the full CUDA build (2GB+ of NVIDIA

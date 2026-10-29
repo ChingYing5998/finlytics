@@ -246,7 +246,9 @@ function AnalysisSummary({ result, month }) {
           </h3>
 
           <p className="section-description">
-            The SHAP plot and table below show how your financial information
+            {result.shap_waterfall_png
+              ? "The SHAP plot and table below show"
+              : "The table below shows"} how your financial information
             contributed to the spending behaviour classification
             using SHAP (Explainable AI).
           </p>

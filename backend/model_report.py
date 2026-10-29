@@ -292,12 +292,24 @@ def user_case_check(model, user_features, predicted_class):
     with torch.no_grad():
         version_predictions = model.predict(versions.astype(np.float32))
 
+    version_labels = kmeans_label(versions)
+    correct = version_predictions == version_labels
+
+    def counts(values):
+        names, totals = np.unique(np.asarray(values).astype(str), return_counts=True)
+        return {str(name): int(total) for name, total in zip(names, totals)}
+
     return {
         "expected_class": expected_class,
         "user_prediction_correct": str(predicted_class) == expected_class,
-        "user_case_accuracy": float((version_predictions == kmeans_label(versions)).mean()),
+        "user_case_accuracy": float(correct.mean()),
         "versions": USER_CASE_VERSIONS,
-        "change": USER_CASE_CHANGE
+        "change": USER_CASE_CHANGE,
+        "correct_versions": int(correct.sum()),
+        "model_counts": counts(version_predictions),
+        "kmeans_counts": counts(version_labels),
+        "lowest": versions.min(axis=0).tolist(),
+        "highest": versions.max(axis=0).tolist()
     }
 
 
@@ -392,11 +404,41 @@ def log_prediction(feature_set, result, model_features, performance, elapsed_sec
     if user_case:
         print()
         print(
-            f" THIS USER   : correct group (K-Means) {user_case['expected_class']} -> "
-            f"prediction {'correct' if user_case['user_prediction_correct'] else 'WRONG'}, "
-            f"accuracy {user_case['user_case_accuracy']:.0%} on {user_case['versions']} "
-            f"versions (+/-{user_case['change']:.0%})"
+            f" THIS USER CHECK ({user_case['versions']} versions of this user's ratios, "
+            f"each changed by up to +/-{user_case['change']:.0%})"
         )
+        print(
+            f"  This user       : prediction {behaviour}, correct group (K-Means) "
+            f"{user_case['expected_class']} -> {'correct' if user_case['user_prediction_correct'] else 'WRONG'}"
+        )
+        if "lowest" in user_case:
+            ranges = ", ".join(
+                f"{name} {low:.3f}-{high:.3f}"
+                for name, low, high in zip(model_features, user_case["lowest"], user_case["highest"])
+            )
+            print(f"  Versions range  : {ranges}")
+            print(f"  Model predicted : {user_case['model_counts']}")
+            print(f"  Correct groups  : {user_case['kmeans_counts']}")
+            print(
+                f"  Accuracy        : {user_case['correct_versions']}/{user_case['versions']} correct "
+                f"= {user_case['user_case_accuracy']:.0%}"
+            )
+        else:
+            print(f"  Accuracy        : {user_case['user_case_accuracy']:.0%}")
+
+        comparisons = []
+        for name, baseline in [
+            ("train", result.get("original_train_accuracy")),
+            ("test", result.get("original_test_accuracy"))
+        ]:
+            if baseline is None:
+                continue
+            gap = (user_case["user_case_accuracy"] - baseline) * 100
+            within = abs(gap) <= TOLERANCE_POINTS
+            checks.append(within)
+            comparisons.append(f"{name} {baseline:.2%} ({gap:+.2f} pts, {'Yes' if within else 'NO'})")
+        if comparisons:
+            print(f"  vs deployed     : {', '.join(comparisons)} - within +/-{TOLERANCE_POINTS}?")
 
     if checks:
         print(

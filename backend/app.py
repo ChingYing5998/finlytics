@@ -7,6 +7,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 
 import os
+import re
 import joblib
 import numpy as np
 import time
@@ -16,7 +17,7 @@ from datetime import date, datetime
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from shap_utils import ExactShapExplainer
-from model_report import load_model_performance, log_prediction, measure_test_performance, live_check, user_case_check
+from model_report import load_model_performance, log_prediction, measure_test_performance, stability_check
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -207,23 +208,19 @@ explainer = ExactShapExplainer(
 
 
 # ==========================================================
-# Measure Test Accuracy (every time the backend starts)
+# Model Benchmark (measured every time the backend starts)
 # ==========================================================
 # Runs the loaded model on the labelled training (16,000) and test
 # (4,000) users saved by the notebook (results/01_clustered_dataset.csv)
 # - about 20 s on a CPU, a few seconds on a GPU.
 # Falls back to the notebook's saved figures if that file is missing.
-# Printed after every prediction - see model_report.py.
+# Printed once at start-up and shown to the user as a static benchmark
+# banner - see model_report.py.
 
-# Extra check on a new random group of training and test users at each
-# prediction, compared with the baseline below. Off by default; start
-# the backend with LIVE_CHECK=1 to turn it on.
-LIVE_CHECK = os.environ.get("LIVE_CHECK", "0") == "1"
-
-# This prediction's accuracy from the user's own amounts: 100 slightly
-# changed versions of the user (one extra model call). On by default;
-# start the backend with USER_VERSIONS_CHECK=0 to turn it off.
-USER_VERSIONS_CHECK = os.environ.get("USER_VERSIONS_CHECK", "1") != "0"
+# Prediction stability (sensitivity analysis) for each prediction: 100
+# slightly changed versions of the user (one extra model call). On by
+# default; start the backend with STABILITY_CHECK=0 to turn it off.
+STABILITY_CHECK = os.environ.get("STABILITY_CHECK", "1") != "0"
 
 MODEL_PERFORMANCE = measure_test_performance(
     model,
@@ -233,28 +230,33 @@ MODEL_PERFORMANCE = measure_test_performance(
     os.path.join(BASE_DIR, "results")
 )
 
-# Baseline for each prediction's check: the deployed model's train and
-# test accuracy measured above on all 16,000 training and 4,000 test
-# users - the same CPU result as the notebook's "Deployed TabPFN - Train
-# vs Test" cell. The notebook's saved test accuracy
-# (results/06_tabpfn_speed_tuning.csv) is only a fallback.
+# Model benchmark shown to the user as a static banner: the deployed
+# model's offline results on the labelled users (measured above - the
+# same CPU result as the notebook's "Deployed TabPFN - Train vs Test"
+# cell), with the notebook's saved figures as a fallback.
 NOTEBOOK_PERFORMANCE = load_model_performance(os.path.join(BASE_DIR, "results"))
 
-ACCURACY_BASELINE = {
-    "test_accuracy": (MODEL_PERFORMANCE or NOTEBOOK_PERFORMANCE or {}).get("test_accuracy"),
-    "train_accuracy": (MODEL_PERFORMANCE or {}).get("train_accuracy")
-}
+_benchmark_source = MODEL_PERFORMANCE or NOTEBOOK_PERFORMANCE or {}
 
-if ACCURACY_BASELINE["test_accuracy"] is not None:
-    print(
-        f"  Baseline       : deployed model test {ACCURACY_BASELINE['test_accuracy']:.2%}"
-        + (
-            f", train {ACCURACY_BASELINE['train_accuracy']:.2%}"
-            if ACCURACY_BASELINE["train_accuracy"] is not None else ""
-        )
-        + " - each prediction's check must be within +/-5 percentage points",
-        flush=True
-    )
+# Context size = the number of reference profiles the deployed TabPFN
+# compares each user with (e.g. "Pre-trained TabPFN, 2000 rows, ...")
+_context_match = re.search(
+    r"(\d[\d,]*) rows",
+    (NOTEBOOK_PERFORMANCE or {}).get("configuration", "")
+)
+
+_reference_profiles = getattr(model, "n_train_samples_", None) or (
+    _context_match.group(1).replace(",", "") if _context_match else None
+)
+
+MODEL_BENCHMARK = {
+    "model": "TabPFN v3 (pre-trained)",
+    "reference_profiles": int(_reference_profiles) if _reference_profiles else None,
+    "train_accuracy": _benchmark_source.get("train_accuracy"),
+    "test_accuracy": _benchmark_source.get("test_accuracy"),
+    "test_macro_f1": _benchmark_source.get("test_macro_f1"),
+    "test_users": _benchmark_source.get("test_users")
+}
 
 
 # ==========================================================
@@ -583,35 +585,27 @@ def run_prediction_pipeline(data):
 
         elapsed_seconds = time.perf_counter() - start_time
 
-        # This prediction's own accuracy check: a new random group of
-        # training + test users (from the start-up predictions), compared
-        # with ACCURACY_BASELINE within +/-5 percentage points. See
-        # model_report.live_check
-        check_start = time.perf_counter()
+        # Prediction stability: does the category stay the same when
+        # the user's ratios change slightly? (sensitivity analysis, not
+        # accuracy - a live user has no correct label). See
+        # model_report.stability_check
+        stability_start = time.perf_counter()
 
-        response["live_check"] = live_check(model, ACCURACY_BASELINE) if LIVE_CHECK else None
+        stability = (
+            stability_check(model, processed_data, predicted_class)
+            if STABILITY_CHECK else None
+        )
 
-        # This user's own check: is the prediction the user's correct
-        # K-Means group, and the accuracy on 100 slightly changed
-        # versions of this user - compared with the deployed train and
-        # test accuracy
-        user_case = user_case_check(model, processed_data, predicted_class, USER_VERSIONS_CHECK)
-
-        response["original_test_accuracy"] = ACCURACY_BASELINE["test_accuracy"]
-        response["original_train_accuracy"] = ACCURACY_BASELINE["train_accuracy"]
-        response["user_prediction_correct"] = user_case["user_prediction_correct"] if user_case else None
-        response["prediction_accuracy"] = user_case["prediction_accuracy"] if user_case else None
-        response["user_case_accuracy"] = user_case.get("user_case_accuracy") if user_case else None
+        response["stability"] = stability
+        response["model_benchmark"] = MODEL_BENCHMARK
 
         log_prediction(
             FEATURE_SET,
             response,
             dict(zip(feature_names, np.asarray(processed_data).reshape(-1).tolist())),
-            MODEL_PERFORMANCE,
             elapsed_seconds,
-            response["live_check"],
-            user_case,
-            time.perf_counter() - check_start
+            stability,
+            time.perf_counter() - stability_start if stability else None
         )
 
         return response

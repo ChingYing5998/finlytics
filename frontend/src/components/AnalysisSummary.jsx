@@ -116,6 +116,9 @@ function PredictionStabilityCard({ result }) {
 // probability for this category) and adds each ratio's SHAP value to
 // reach this prediction's probability. Exact SHAP values add up, so the
 // base value is the probability minus the sum of the SHAP values.
+// The running total can pass 100% (or 0%) part-way - each SHAP value is
+// a push, and only the final total is a probability - so the chart's
+// scale stretches to fit every step instead of cutting the bars off.
 function ShapWaterfall({ result, entries }) {
 
   const behaviour = result.spending_behaviour;
@@ -124,8 +127,6 @@ function ShapWaterfall({ result, entries }) {
   if (finalProbability === undefined || entries.length === 0) return null;
 
   const base = finalProbability - entries.reduce((total, [, value]) => total + value, 0);
-  const clamp = (value) => Math.min(Math.max(value, 0), 1);
-
   let running = base;
 
   const steps = [...entries]
@@ -135,6 +136,21 @@ function ShapWaterfall({ result, entries }) {
       running += value;
       return { feature, value, start, end: running };
     });
+
+  const points = [0, 1, base, ...steps.map((step) => step.end)];
+  const low = Math.min(...points);
+  const high = Math.max(...points);
+
+  // Position on the chart as a percentage of its width
+  const position = (value) => ((value - low) / (high - low)) * 100;
+
+  // Dashed guides at 0% and 100% when the scale goes beyond them
+  const guides = [
+    ...(low < 0 ? [0] : []),
+    ...(high > 1 ? [1] : [])
+  ].map((value) => (
+    <div key={value} className="shap-waterfall-guide" style={{ left: `${position(value)}%` }} />
+  ));
 
   return (
 
@@ -147,7 +163,8 @@ function ShapWaterfall({ result, entries }) {
       <div className="shap-waterfall-row">
         <span className="shap-waterfall-label">Average (base value)</span>
         <div className="shap-waterfall-track">
-          <div className="shap-waterfall-marker" style={{ left: `${clamp(base) * 100}%` }} />
+          {guides}
+          <div className="shap-waterfall-marker" style={{ left: `${position(base)}%` }} />
         </div>
         <span className="shap-waterfall-value">{formatPercent(base)}</span>
       </div>
@@ -157,11 +174,12 @@ function ShapWaterfall({ result, entries }) {
         <div className="shap-waterfall-row" key={feature}>
           <span className="shap-waterfall-label">{featureDisplayName(feature)}</span>
           <div className="shap-waterfall-track">
+            {guides}
             <div
               className={`shap-waterfall-bar ${value >= 0 ? "shap-bar-fill-positive" : "shap-bar-fill-negative"}`}
               style={{
-                left: `${clamp(Math.min(start, end)) * 100}%`,
-                width: `${Math.max(clamp(Math.max(start, end)) - clamp(Math.min(start, end)), 0.004) * 100}%`
+                left: `${position(Math.min(start, end))}%`,
+                width: `${Math.max(position(Math.max(start, end)) - position(Math.min(start, end)), 0.4)}%`
               }}
             />
           </div>
@@ -175,10 +193,18 @@ function ShapWaterfall({ result, entries }) {
       <div className="shap-waterfall-row shap-waterfall-total">
         <span className="shap-waterfall-label">{behaviour} (this prediction)</span>
         <div className="shap-waterfall-track">
-          <div className="shap-waterfall-marker" style={{ left: `${clamp(finalProbability) * 100}%` }} />
+          {guides}
+          <div className="shap-waterfall-marker" style={{ left: `${position(finalProbability)}%` }} />
         </div>
         <span className="shap-waterfall-value">{formatPercent(finalProbability)}</span>
       </div>
+
+      {(high > 1 || low < 0) && (
+        <p className="shap-waterfall-note">
+          The dashed line marks {high > 1 ? "100%" : "0%"}. Each ratio is a push on the probability, so the
+          running total can pass it part-way; the final result is always between 0% and 100%.
+        </p>
+      )}
 
     </div>
 

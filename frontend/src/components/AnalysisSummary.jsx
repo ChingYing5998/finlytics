@@ -122,6 +122,70 @@ function AnalysisSummary({ result, month }) {
     ? Math.max(...shapEntries.map(([, value]) => Math.abs(value)), 0.0001)
     : 1;
 
+  const shapTable = (
+
+    <table className="data-table shap-table">
+
+      <thead>
+
+        <tr>
+          <th>Feature</th>
+          <th>Value</th>
+          <th>SHAP Contribution</th>
+          <th>Impact</th>
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        {shapEntries.map(([feature, value]) => (
+
+          <tr key={feature}>
+
+            <td>
+              {featureDisplayName(feature)}
+            </td>
+
+            <td>
+              {formatPercent(result.features[feature] ?? 0)}
+            </td>
+
+            <td>
+
+              <div className="shap-bar-cell">
+
+                <span className={value >= 0 ? "value-positive" : "value-negative"}>
+                  {value >= 0 ? "+" : ""}{value.toFixed(4)}
+                </span>
+
+                <div className="shap-bar-track">
+                  <div
+                    className={`shap-bar-fill ${value >= 0 ? "shap-bar-fill-positive" : "shap-bar-fill-negative"}`}
+                    style={{ width: `${(Math.abs(value) / maxAbsShap) * 100}%` }}
+                  />
+                </div>
+
+              </div>
+
+            </td>
+
+            <td>
+              <span className={`shap-impact-pill ${value >= 0 ? "shap-impact-positive" : "shap-impact-negative"}`}>
+                {value >= 0 ? "↑ Increases chance" : "↓ Decreases chance"}
+              </span>
+            </td>
+
+          </tr>
+
+        ))}
+
+      </tbody>
+
+    </table>
+
+  );
+
   return (
 
     <>
@@ -247,7 +311,7 @@ function AnalysisSummary({ result, month }) {
 
           <p className="section-description">
             {result.shap_waterfall_png
-              ? "The SHAP plot and table below show"
+              ? "The SHAP plot below shows"
               : "The table below shows"} how your financial information
             contributed to the spending behaviour classification
             using SHAP (Explainable AI).
@@ -274,65 +338,16 @@ function AnalysisSummary({ result, month }) {
 
           )}
 
-          <table className="data-table shap-table">
+          {result.shap_waterfall_png ? (
 
-            <thead>
+            // The plot already shows these values, so the exact numbers
+            // are folded away instead of repeated
+            <details className="shap-values-details">
+              <summary>Show exact SHAP values</summary>
+              {shapTable}
+            </details>
 
-              <tr>
-                <th>Feature</th>
-                <th>Value</th>
-                <th>SHAP Contribution</th>
-                <th>Impact</th>
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              {shapEntries.map(([feature, value]) => (
-
-                <tr key={feature}>
-
-                  <td>
-                    {featureDisplayName(feature)}
-                  </td>
-
-                  <td>
-                    {formatPercent(result.features[feature] ?? 0)}
-                  </td>
-
-                  <td>
-
-                    <div className="shap-bar-cell">
-
-                      <span className={value >= 0 ? "value-positive" : "value-negative"}>
-                        {value >= 0 ? "+" : ""}{value.toFixed(4)}
-                      </span>
-
-                      <div className="shap-bar-track">
-                        <div
-                          className={`shap-bar-fill ${value >= 0 ? "shap-bar-fill-positive" : "shap-bar-fill-negative"}`}
-                          style={{ width: `${(Math.abs(value) / maxAbsShap) * 100}%` }}
-                        />
-                      </div>
-
-                    </div>
-
-                  </td>
-
-                  <td>
-                    <span className={`shap-impact-pill ${value >= 0 ? "shap-impact-positive" : "shap-impact-negative"}`}>
-                      {value >= 0 ? "↑ Increases chance" : "↓ Decreases chance"}
-                    </span>
-                  </td>
-
-                </tr>
-
-              ))}
-
-            </tbody>
-
-          </table>
+          ) : shapTable}
 
           {result.explanation_text && (
             <p className="explanation-text">

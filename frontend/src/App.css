@@ -1039,6 +1039,20 @@ select option {
   line-height: 155%;
 }
 
+/* ---- Exact SHAP values, folded under the plot ---- */
+
+.shap-values-details {
+  margin-bottom: 8px;
+
+  summary {
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+}
+
 /* ---- SHAP waterfall plot (image drawn by the backend) ---- */
 
 .shap-waterfall-figure {

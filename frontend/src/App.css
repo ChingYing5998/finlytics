@@ -7845,3 +7845,23 @@ button.card-header-link {
 .money-donut-hole {
   pointer-events: none;
 }
+
+/* Analysis history: Monthly vs Quick Analysis tag */
+.analysis-type-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.analysis-type-tag-monthly {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.analysis-type-tag-quick {
+  background: var(--purple-bg);
+  color: var(--purple);
+}

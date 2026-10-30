@@ -4,6 +4,7 @@ import { apiRequest } from "../api";
 import { BEHAVIOUR_META, formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
 import PlanMonthPicker from "./PlanMonthPicker";
 import { planMonthOptions } from "../pages/aiAnalysisShared";
+import BehaviourIcon from "./BehaviourIcon";
 
 
 // "If You Follow the Suggested Plan" on the Quick Analysis pages: the
@@ -78,7 +79,7 @@ function ChangeBox({ icon, label, before, after, betterWhenHigher, sameNote }) {
   return (
 
     <div className="plan-change-box">
-      <span className="plan-change-label">{icon} {label}</span>
+      <span className="plan-change-label"><span className="material-symbols-outlined inline-icon" aria-hidden="true">{icon}</span> {label}</span>
       <span className="plan-change-value">{percent(before)} ➜ {percent(after)}</span>
       <span className={`plan-change-note ${same ? "" : better ? "plan-change-note-good" : "plan-change-note-bad"}`}>
         {same ? sameNote : `${diff > 0 ? "▲" : "▼"} ${percent(Math.abs(diff))}`}
@@ -165,9 +166,9 @@ function PlanComparison({ before, after, featureSet = "C", userId = null }) {
       </h2>
 
       <div className={`plan-answer ${changed ? "plan-answer-changed" : ""}`}>
-        <span className={`status-badge ${BEHAVIOUR_META[before.spending_behaviour]?.className || ""}`}>{BEHAVIOUR_META[before.spending_behaviour]?.icon} {before.spending_behaviour}</span>
+        <span className={`status-badge ${BEHAVIOUR_META[before.spending_behaviour]?.className || ""}`}><BehaviourIcon behaviour={before.spending_behaviour} /> {before.spending_behaviour}</span>
         <span className="plan-answer-arrow">➜</span>
-        <span className={`status-badge ${BEHAVIOUR_META[after.spending_behaviour]?.className || ""}`}>{BEHAVIOUR_META[after.spending_behaviour]?.icon} {after.spending_behaviour}</span>
+        <span className={`status-badge ${BEHAVIOUR_META[after.spending_behaviour]?.className || ""}`}><BehaviourIcon behaviour={after.spending_behaviour} /> {after.spending_behaviour}</span>
         <span>
           {changed
             ? <>Your spending behaviour would become <strong>{after.spending_behaviour}</strong>.</>
@@ -192,17 +193,17 @@ function PlanComparison({ before, after, featureSet = "C", userId = null }) {
 
       <div className="plan-change-grid">
         <ChangeBox
-          icon="💰" label="You save"
+          icon="savings" label="You save"
           before={before.features.Savings_Rate} after={after.features.Savings_Rate}
           betterWhenHigher sameNote="no change"
         />
         <ChangeBox
-          icon="📉" label="You spend"
+          icon="receipt_long" label="You spend"
           before={before.features[keys.expense]} after={after.features[keys.expense]}
           betterWhenHigher={false} sameNote="no change"
         />
         <ChangeBox
-          icon="🏷️" label="On needs"
+          icon="home" label="On needs"
           before={before.features[keys.essential]} after={after.features[keys.essential]}
           betterWhenHigher={false} sameNote="no change - needs aren't cut"
         />
@@ -258,7 +259,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null }) {
               ))}
 
               <li className="plan-preview-row plan-preview-row-savings">
-                <span>💰 Monthly savings target</span>
+                <span><span className="material-symbols-outlined inline-icon" aria-hidden="true">savings</span> Monthly savings target</span>
                 <span>{formatCurrency(savings.current_amount)} → <strong>{formatCurrency(savings.suggested_amount)}</strong></span>
               </li>
 

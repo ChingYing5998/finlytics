@@ -7513,3 +7513,23 @@ select option {
   }
 
 }
+
+/* Behaviour face icons (Healthy / Moderate / Unhealthy) */
+.behaviour-icon {
+  font-size: 1.15em;
+  vertical-align: -0.2em;
+}
+
+.behaviour-icon-healthy { color: var(--success); }
+.behaviour-icon-moderate { color: var(--warning); }
+.behaviour-icon-unhealthy { color: var(--danger); }
+
+/* A line icon sitting inside a line of text */
+.inline-icon {
+  font-size: 1.15em;
+  vertical-align: -0.2em;
+  color: var(--accent);
+}
+
+.money-insight .inline-icon { color: var(--warning); }
+.savings-funded-mark { color: var(--purple); }

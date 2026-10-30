@@ -1268,33 +1268,38 @@ select option {
   color: var(--text-h);
 }
 
+/* Every track has the same fixed height, so the bars share one
+   baseline and their heights compare directly. Columns line up from
+   the top, so a two-word label (e.g. "Eating Out") can wrap onto a
+   second line underneath without pushing its bar out of line. */
 .spending-preview-chart {
   display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  height: 140px;
-  padding-top: 20px;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 8px;
 }
 
 .spending-preview-bar-col {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  height: 100%;
 }
 
 .spending-preview-bar-value {
   font-size: 11px;
   font-weight: 700;
   color: var(--text-h);
+  white-space: nowrap;
 }
 
 .spending-preview-bar-track {
-  flex: 1;
+  flex: none;
   width: 100%;
   max-width: 36px;
+  height: 120px;
   display: flex;
   align-items: flex-end;
   background: var(--bg);
@@ -1308,10 +1313,30 @@ select option {
   min-height: 4px;
 }
 
+/* Words are never split. A two-word label ("Eating Out") wraps onto
+   two lines; a single word too long for a very narrow column (e.g.
+   "Entertainment" on a phone) ends in "..." - the full name shows on
+   hover - rather than overlapping the next label. */
 .spending-preview-bar-label {
+  max-width: 100%;
   font-size: 10.5px;
+  line-height: 1.3;
   color: var(--text);
   text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+
+  .spending-preview-bar-value {
+    font-size: 10px;
+  }
+
+  .spending-preview-bar-label {
+    font-size: 9.5px;
+  }
+
 }
 
 

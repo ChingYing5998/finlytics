@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { apiRequest, API_BASE } from "../api";
 import { useAuth } from "../context/useAuth";
 import ChangePasswordModal from "../components/ChangePasswordModal";
+import CategoryIcon from "../components/CategoryIcon";
 import "../App.css";
 
 
@@ -335,7 +336,10 @@ function Settings() {
 
       <section className="card">
 
-        <h2>⚙️ Account</h2>
+        <h2>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">person</span></span>
+          Account
+        </h2>
 
         <table className="data-table">
 
@@ -354,7 +358,7 @@ function Settings() {
             <tr>
               <td>Sign-in method</td>
               <td>
-                {user.auth_provider === "google" ? "🔵 Google" : "🔑 Email & Password"}
+                {user.auth_provider === "google" ? "Google" : "Email & Password"}
               </td>
             </tr>
 
@@ -366,7 +370,7 @@ function Settings() {
 
           <div className="google-account-note">
 
-            <p className="google-account-note-title">🔵 Google Account</p>
+            <p className="google-account-note-title">Google Account</p>
 
             <p className="section-description">
               Your password is managed by Google, not Finlytics - there's
@@ -379,7 +383,7 @@ function Settings() {
               rel="noopener noreferrer"
               className="predict-button secondary-button dashboard-link-button"
             >
-              Manage Google Account →
+              Manage Google Account
             </a>
 
           </div>
@@ -407,7 +411,10 @@ function Settings() {
 
       <section className="card">
 
-        <h2>📂 Categories</h2>
+        <h2>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">category</span></span>
+          Categories
+        </h2>
 
         <p className="section-description">
           Every expense category has a Spending Type that's automatically
@@ -432,7 +439,7 @@ function Settings() {
 
               <li className="category-settings-row" key={category.category_id}>
 
-                <span className="category-settings-icon">{category.icon || "📦"}</span>
+                <CategoryIcon category={category.name} size={30} />
 
                 <span className="category-settings-name">{displayName(category.name)}</span>
 
@@ -468,7 +475,10 @@ function Settings() {
 
       <section className="card">
 
-        <h2>🔔 Preferences &amp; Reminders</h2>
+        <h2>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">notifications</span></span>
+          Preferences &amp; Reminders
+        </h2>
 
         <form onSubmit={handleSave}>
 
@@ -541,7 +551,10 @@ function Settings() {
 
       <section className="card">
 
-        <h2>💵 Financial Preferences</h2>
+        <h2>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">payments</span></span>
+          Financial Preferences
+        </h2>
 
         {recurringLoading ? (
 
@@ -637,7 +650,10 @@ function Settings() {
 
       <section className="card">
 
-        <h2>🔐 Data &amp; Privacy</h2>
+        <h2>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">lock</span></span>
+          Data &amp; Privacy
+        </h2>
 
         <p className="section-description">
           Export your data as CSV files you can keep, back up, or open in a
@@ -694,7 +710,7 @@ function Settings() {
           disabled={exporting || selectedExportGroups.length === 0}
           onClick={handleExport}
         >
-          {exporting ? "Preparing export..." : "⬇️ Export Selected Data"}
+          {exporting ? "Preparing export..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export Selected Data</>}
         </button>
 
       </section>

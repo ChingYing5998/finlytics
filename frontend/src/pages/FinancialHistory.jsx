@@ -671,7 +671,7 @@ function FinancialHistory() {
                           </span>
                         </td>
 
-                        <td>{formatPercent1(confidence)}</td>
+                        <td>{(confidence * 100).toFixed(2)}%</td>
 
                         <td>{formatCurrency(entry.Income)}</td>
 

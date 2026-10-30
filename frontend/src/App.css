@@ -7836,3 +7836,12 @@ button.card-header-link {
   font-family: inherit;
   cursor: pointer;
 }
+
+.money-donut-seg {
+  cursor: pointer;
+  transition: opacity 0.15s, stroke-width 0.15s;
+}
+
+.money-donut-hole {
+  pointer-events: none;
+}

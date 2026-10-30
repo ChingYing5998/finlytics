@@ -3030,8 +3030,8 @@ def add_goal_contribution(user_id, goal_id, amount, contribution_date, contribut
                 user_id,
                 "goal_completed",
                 "Savings Goal Reached!",
-                f"{goal['icon']} {goal['name']} goal reached - nice work!",
-                "🎉",
+                f"{goal['name']} goal reached - nice work!",
+                "celebration",
                 "success"
             )
 

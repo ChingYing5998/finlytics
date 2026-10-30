@@ -20,6 +20,13 @@ const BEHAVIOUR_META = {
   Unhealthy: { face: "sentiment_dissatisfied", className: "badge-unhealthy" }
 };
 
+// Period wording for the savings-goal reminder
+const GOAL_PERIOD_PHRASE = { Daily: "today", Weekly: "this week", Monthly: "this month" };
+
+// Live alerts already use line-icon names; notifications saved in the
+// database (e.g. "goal reached") still store an emoji, mapped here
+const NOTIFICATION_SYMBOLS = { "🎉": "celebration" };
+
 const BEHAVIOUR_SHORT_CAPTIONS = {
   Healthy: "Your spending pattern is currently classified as Healthy.",
   Moderate: "Your spending pattern is currently classified as Moderate.",
@@ -543,7 +550,7 @@ function Dashboard() {
     if (budgetUsedRatio > 1) {
       pushLiveNotification({
         id: "budget-over",
-        icon: "⚠️",
+        icon: "warning",
         tone: "danger",
         text: `You're over budget by ${formatCurrency(Math.abs(budgetRemaining))} this month.`,
         link: "/budgets"
@@ -553,7 +560,7 @@ function Dashboard() {
     else if (budgetUsedRatio >= 0.8) {
       pushLiveNotification({
         id: "budget-warn",
-        icon: "⚠️",
+        icon: "warning",
         tone: "warning",
         text: `You've used ${formatPercent1(budgetUsedRatio)} of your budget this month.`,
         link: "/budgets"
@@ -569,7 +576,7 @@ function Dashboard() {
   if (selectedMonth === getCurrentMonthStr() && budgetNudgeKind === "none") {
     pushLiveNotification({
       id: "budget-missing",
-      icon: "📊",
+      icon: "bar_chart",
       tone: "accent",
       text: `You haven't set up a budget for ${monthLabel} yet.`,
       link: "/budgets"
@@ -579,7 +586,7 @@ function Dashboard() {
   else if (selectedMonth === getCurrentMonthStr() && budgetNudgeKind === "partial") {
     pushLiveNotification({
       id: "budget-incomplete",
-      icon: "📊",
+      icon: "bar_chart",
       tone: "accent",
       text: `${unbudgetedCategoryCount} ${unbudgetedCategoryCount === 1 ? "category still needs" : "categories still need"} a budget for ${monthLabel}.`,
       link: "/budgets"
@@ -589,12 +596,33 @@ function Dashboard() {
   if (summary.closing_balance < 0) {
     pushLiveNotification({
       id: "balance-negative",
-      icon: "💸",
+      icon: "account_balance_wallet",
       tone: "danger",
       text: `Your available balance is negative by ${formatCurrency(Math.abs(summary.closing_balance))}.`,
       link: "/ai-analysis"
     });
   }
+
+  // Savings reminder: an active goal whose contribution for the current
+  // week / month / day isn't done yet. Worked out live from the goal's
+  // period_remaining (database.py), so it disappears by itself as soon
+  // as the user adds the rest of the amount.
+  savingsGoals
+    .filter((goal) =>
+      goal.status === "Active" &&
+      goal.contribution_amount > 0 &&
+      typeof goal.period_remaining === "number" &&
+      goal.period_remaining > 0
+    )
+    .forEach((goal) => {
+      pushLiveNotification({
+        id: `goal-reminder-${goal.goal_id}`,
+        icon: "savings",
+        tone: "accent",
+        text: `Savings reminder: ${formatCurrency(goal.period_remaining)} still to add to your ${goal.name} goal ${GOAL_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}.`,
+        link: "/savings-goals"
+      });
+    });
 
   // Goal-completion notifications are raised once, backend-side, at
   // the moment a contribution completes the goal (database.py's
@@ -671,7 +699,11 @@ function Dashboard() {
                             key={notification.id}
                             onClick={() => handleNotificationClick(notification)}
                           >
-                            <span className="notif-item-icon">{notification.icon}</span>
+                            <span className="notif-item-icon">
+                              <span className="material-symbols-outlined" aria-hidden="true">
+                                {NOTIFICATION_SYMBOLS[notification.icon] || notification.icon}
+                              </span>
+                            </span>
                             <span className="notif-item-body">
                               <span className="notif-item-text">{notification.text}</span>
                               {notification.timestamp && (

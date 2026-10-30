@@ -24,7 +24,6 @@ from reportlab.platypus import (
 
 from database import get_connection, get_user_by_id
 from preprocessing import compute_financial_profile
-from recommendation import describe_shap_explanation, get_top_shap_feature
 from history import _build_compare_period
 
 
@@ -35,8 +34,9 @@ VALID_GROUPS = (
     "shap_explanation", "recommendations", "transaction_details"
 )
 
-ACCENT = colors.HexColor("#4F46E5")
-TEXT_HEAD = colors.HexColor("#1F2937")
+# Same slate blue as the app
+ACCENT = colors.HexColor("#4A6580")
+TEXT_HEAD = colors.HexColor("#384959")
 TEXT_BODY = colors.HexColor("#374151")
 TEXT_MUTED = colors.HexColor("#6B7280")
 ROW_ALT = colors.HexColor("#F9FAFB")
@@ -138,7 +138,7 @@ def _custom_month_range(from_month, to_month):
     return result
 
 
-def _table(data, col_widths, header_bg=ACCENT, align_right_from=None):
+def _table(data, col_widths, header_bg=ACCENT, align_right_from=None, align_right_cols=None):
 
     table = Table(data, colWidths=col_widths, repeatRows=1)
 
@@ -161,6 +161,9 @@ def _table(data, col_widths, header_bg=ACCENT, align_right_from=None):
 
     if align_right_from is not None:
         style.append(("ALIGN", (align_right_from, 0), (-1, -1), "RIGHT"))
+
+    for column in align_right_cols or []:
+        style.append(("ALIGN", (column, 0), (column, -1), "RIGHT"))
 
     table.setStyle(TableStyle(style))
 
@@ -279,7 +282,7 @@ def _transaction_details_elements(user_id, month_list):
     elements.append(_table(
         table_data,
         [22 * mm, 18 * mm, 30 * mm, 25 * mm, 76 * mm],
-        align_right_from=3
+        align_right_cols=[3]
     ))
 
     return elements
@@ -318,163 +321,126 @@ def _analysis_rows(user_id, month_list):
     return rows
 
 
-def _ai_spending_analysis_elements(user_id, month_list):
+# ==========================================================
+# AI Spending Analysis (compact) - the latest analysis in the
+# period on one short block: the result and its confidence, why
+# (the SHAP values in plain words) and the top recommendations.
+# ==========================================================
+
+SHAP_LABELS = {
+    "Savings_Rate": "Desired Savings Rate",
+    "Expense_Ratio": "Expense Ratio",
+    "Essential_Spending_Ratio": "Essential Spending Ratio"
+}
+
+STYLE_RESULT = ParagraphStyle(
+    "Result", parent=styles["Normal"], fontName="Helvetica",
+    fontSize=10.5, leading=15, textColor=TEXT_HEAD
+)
+STYLE_SUBHEADING = ParagraphStyle(
+    "SubHeading", parent=styles["Normal"], fontName="Helvetica-Bold",
+    fontSize=10, leading=14, textColor=TEXT_HEAD, spaceBefore=10, spaceAfter=3
+)
+
+TOP_RECOMMENDATIONS = 3
+
+
+def _month_label(month):
+
+    try:
+        return date(int(month[:4]), int(month[5:7]), 1).strftime("%B %Y")
+    except (TypeError, ValueError):
+        return month or "-"
+
+
+def _shap_strength(value):
+
+    size = abs(value)
+
+    if size >= 0.3:
+        return "a lot"
+
+    if size >= 0.1:
+        return "somewhat"
+
+    return "slightly"
+
+
+def _ai_summary_elements(user_id, month_list):
 
     rows = _analysis_rows(user_id, month_list)
 
     elements = [Paragraph("AI Spending Analysis", STYLE_SECTION)]
 
-    if not rows:
+    latest = rows[-1] if rows else None
+
+    if not latest:
         elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
         return elements
 
-    table_data = [[
-        "Month", "Behaviour", "Savings\nRate", "Expense\nRatio",
-        "Essential\nRatio", "Healthy", "Moderate", "Unhealthy"
-    ]]
+    behaviour = latest["spending_behaviour"]
+    confidence = latest.get(f"{behaviour}_probability") or 0
+    month = latest["analysed_month"] or (latest["created_at"] or "")[:7]
 
-    for row in rows:
+    result_box = Table([[Paragraph(
+        f"Latest analysis ({_month_label(month)}): <b>{behaviour}</b> "
+        f"&nbsp;·&nbsp; Confidence <b>{confidence * 100:.2f}%</b>",
+        STYLE_RESULT
+    )]], colWidths=[174 * mm])
+    result_box.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#EEF3F8")),
+        ("BOX", (0, 0), (-1, -1), 0.75, BORDER),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
+    ]))
+    elements.append(result_box)
 
-        try:
-            profile = compute_financial_profile(row)
-        except (ValueError, KeyError, TypeError):
-            continue
-
-        table_data.append([
-            row["analysed_month"] or (row["created_at"] or "")[:7],
-            row["spending_behaviour"],
-            f"{profile['Savings_Rate'] * 100:.1f}%",
-            f"{profile['Expense_Ratio'] * 100:.1f}%",
-            f"{profile['Essential_Spending_Ratio'] * 100:.1f}%",
-            f"{(row['Healthy_probability'] or 0) * 100:.1f}%",
-            f"{(row['Moderate_probability'] or 0) * 100:.1f}%",
-            f"{(row['Unhealthy_probability'] or 0) * 100:.1f}%"
-        ])
-
-    if len(table_data) == 1:
-        elements.append(Paragraph("No spending analysis could be summarised for this period.", STYLE_BODY))
-        return elements
-
-    elements.append(_table(
-        table_data,
-        [20 * mm, 22 * mm, 18 * mm, 18 * mm, 18 * mm, 18 * mm, 18 * mm, 18 * mm],
-        align_right_from=2
-    ))
-
-    return elements
-
-
-def _shap_explanation_elements(user_id, month_list):
-
-    rows = _analysis_rows(user_id, month_list)
-
-    elements = [Paragraph("SHAP Explanation", STYLE_SECTION)]
-
-    latest_row = rows[-1] if rows else None
-
-    if not latest_row:
-        elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
-        return elements
-
+    # Why - SHAP values in plain words, biggest effect first
     connection = get_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
         SELECT Savings_Rate, Expense_Ratio, Essential_Spending_Ratio
         FROM shap_explanations WHERE prediction_id = ?
-    """, (latest_row["prediction_id"],))
-
+    """, (latest["prediction_id"],))
     shap_row = cursor.fetchone()
 
-    connection.close()
-
-    if not shap_row:
-        elements.append(Paragraph(
-            "No model explanation is available for the most recent analysis in this period.",
-            STYLE_BODY
-        ))
-        return elements
-
-    shap_explanation = dict(shap_row)
-
-    elements.append(Paragraph(
-        f"Most Recent Analysis: {latest_row['analysed_month'] or (latest_row['created_at'] or '')[:7]}",
-        STYLE_MONTH_HEADING
-    ))
-
-    explanation_text = describe_shap_explanation(
-        shap_explanation, latest_row["spending_behaviour"]
-    )
-
-    if explanation_text:
-        elements.append(Paragraph(explanation_text, STYLE_BODY))
-        elements.append(Spacer(1, 6))
-
-    top_feature = get_top_shap_feature(shap_explanation)
-
-    shap_table_data = [["Feature", "SHAP Contribution"]]
-
-    for feature, value in sorted(
-        shap_explanation.items(), key=lambda item: abs(item[1]), reverse=True
-    ):
-        label = feature.replace("_", " ")
-        if feature == top_feature:
-            label += " (strongest)"
-        shap_table_data.append([label, f"{value:+.4f}"])
-
-    elements.append(_table(
-        shap_table_data,
-        [90 * mm, 50 * mm],
-        header_bg=TEXT_HEAD,
-        align_right_from=1
-    ))
-
-    return elements
-
-
-def _recommendations_elements(user_id, month_list):
-
-    connection = get_connection()
-    cursor = connection.cursor()
-
-    placeholders = ",".join("?" for _ in month_list)
-
-    cursor.execute(f"""
-        SELECT f.month AS analysed_month, p.created_at, r.recommendation
-        FROM recommendations r
-        JOIN predictions p ON p.prediction_id = r.prediction_id
-        JOIN financial_data f ON f.financial_id = p.financial_id
-        WHERE p.user_id = ? AND f.month IN ({placeholders})
-            AND p.prediction_id = (
-                SELECT MAX(p2.prediction_id)
-                FROM predictions p2
-                JOIN financial_data f2 ON f2.financial_id = p2.financial_id
-                WHERE p2.user_id = p.user_id AND f2.month = f.month
-            )
-        ORDER BY p.prediction_id ASC, r.recommendation_id ASC
-    """, (user_id, *month_list))
-
-    rows = [dict(row) for row in cursor.fetchall()]
+    cursor.execute("""
+        SELECT recommendation FROM recommendations
+        WHERE prediction_id = ? ORDER BY recommendation_id ASC
+    """, (latest["prediction_id"],))
+    recommendations = [row["recommendation"] for row in cursor.fetchall()]
 
     connection.close()
 
-    elements = [Paragraph("Personalised Recommendations", STYLE_SECTION)]
+    if shap_row:
 
-    if not rows:
-        elements.append(Paragraph("No recommendations were generated in this period.", STYLE_BODY))
-        return elements
+        try:
+            profile = compute_financial_profile(latest)
+        except (ValueError, KeyError, TypeError):
+            profile = {}
 
-    current_month = None
+        elements.append(Paragraph("Why (SHAP explanation)", STYLE_SUBHEADING))
 
-    for row in rows:
+        for feature, value in sorted(dict(shap_row).items(), key=lambda item: abs(item[1]), reverse=True):
 
-        month = row["analysed_month"] or (row["created_at"] or "")[:7]
+            ratio = profile.get(feature)
+            ratio_text = f" ({round(ratio * 100, 2):.2f}%)" if ratio is not None else ""
+            direction = "raised" if value >= 0 else "lowered"
 
-        if month != current_month:
-            elements.append(Paragraph(month, STYLE_MONTH_HEADING))
-            current_month = month
+            elements.append(Paragraph(
+                f"&bull;&nbsp; {SHAP_LABELS.get(feature, feature)}{ratio_text} {direction} the chance of "
+                f"being {behaviour} {_shap_strength(value)} ({value:+.2f})",
+                STYLE_BODY
+            ))
 
-        elements.append(Paragraph(f"&bull;&nbsp; {row['recommendation']}", STYLE_BODY))
+    if recommendations:
+
+        elements.append(Paragraph("What to do (top recommendations)", STYLE_SUBHEADING))
+
+        for text in recommendations[:TOP_RECOMMENDATIONS]:
+            elements.append(Paragraph(f"&bull;&nbsp; {text}", STYLE_BODY))
 
     return elements
 
@@ -726,14 +692,11 @@ def _build_pdf(user, groups, month_list):
     if "spending_by_category" in groups:
         story.extend(_spending_by_category_elements(user["user_id"], month_list))
 
-    if "ai_spending_analysis" in groups:
-        story.extend(_ai_spending_analysis_elements(user["user_id"], month_list))
-
-    if "shap_explanation" in groups:
-        story.extend(_shap_explanation_elements(user["user_id"], month_list))
-
-    if "recommendations" in groups:
-        story.extend(_recommendations_elements(user["user_id"], month_list))
+    # One compact block: result, why (SHAP) and top recommendations.
+    # "shap_explanation" / "recommendations" are still accepted from
+    # older requests, but are part of this same block.
+    if any(group in groups for group in ("ai_spending_analysis", "shap_explanation", "recommendations")):
+        story.extend(_ai_summary_elements(user["user_id"], month_list))
 
     if "transaction_details" in groups:
         story.extend(_transaction_details_elements(user["user_id"], month_list))

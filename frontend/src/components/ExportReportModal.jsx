@@ -15,18 +15,15 @@ const REPORT_GROUPS = [
     description: "How your expenses break down by category, with each category's share of the total."
   },
   {
-    // One choice in the form, but the report keeps its three parts
-    // (analysis per month, SHAP explanation, recommendations) - the same
-    // way they appear together on the AI Analysis page
+    // One short block in the PDF: result, why (SHAP) and what to do
     key: "ai_spending_analysis",
     label: "AI Spending Analysis",
-    description: "Your spending behaviour and prediction probabilities per month, the SHAP explanation of your most recent analysis, and its personalised recommendations.",
-    includes: ["ai_spending_analysis", "shap_explanation", "recommendations"]
+    description: "Your latest result and its confidence, why (SHAP explanation in plain words), and the top recommendations."
   },
   {
     key: "transaction_details",
     label: "Transaction Details",
-    description: "The full list of individual income and expense transactions."
+    description: "Optional - the full list of individual income and expense transactions."
   }
 ];
 
@@ -56,7 +53,7 @@ function ExportReportModal({ userId, onClose }) {
     financial_summary: true,
     spending_by_category: true,
     ai_spending_analysis: true,
-    transaction_details: true
+    transaction_details: false
   });
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
@@ -65,11 +62,7 @@ function ExportReportModal({ userId, onClose }) {
     setGroups((current) => ({ ...current, [key]: !current[key] }));
   };
 
-  // The report sections each ticked choice stands for (the AI Spending
-  // Analysis choice covers three of them)
-  const selectedGroups = REPORT_GROUPS
-    .filter((group) => groups[group.key])
-    .flatMap((group) => group.includes || [group.key]);
+  const selectedGroups = Object.keys(groups).filter((key) => groups[key]);
 
   const customRangeInvalid = periodMode === "custom" &&
     (!customFrom || !customTo || customFrom > customTo);

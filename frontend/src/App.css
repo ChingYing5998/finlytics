@@ -1563,16 +1563,20 @@ select option {
   gap: 16px;
 }
 
+/* White cards with a coloured strip on the left - the same style as
+   the plan's priority cards. A card that needs attention gets the
+   orange strip; the others the theme's slate blue. */
 .rec-card {
   border-radius: 14px;
   padding: 18px 20px;
   border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .rec-card-flagged {
-  border-color: var(--warning);
-  background: var(--warning-bg);
+  border-left-color: var(--warning);
 }
 
 .rec-card-header {
@@ -1599,14 +1603,10 @@ select option {
   line-height: 1.5;
 }
 
+/* The Recommendation part uses the same label and paragraph styles as
+   "Why this recommendation?" above it, so the two read as a pair. */
 .rec-card-recommendation-box {
   margin-top: 12px;
-
-  p {
-    margin: 2px 0 0;
-    font-size: 13px;
-    color: var(--text-h);
-  }
 }
 
 .rec-card-footer {

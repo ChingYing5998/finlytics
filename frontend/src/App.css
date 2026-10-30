@@ -2478,6 +2478,37 @@ select option {
   justify-content: flex-end;
 }
 
+/* Narrow dashboard (phone): the month picker stretches beside the
+   bell on one row and Add Expense takes a full-width row below,
+   instead of the three wrapping unevenly to the right. */
+@container (max-width: 600px) {
+
+  .dashboard-header-controls {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .dashboard-header .month-nav {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dashboard-header .month-nav-pill {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .dashboard-header .month-nav-label {
+    min-width: 0;
+  }
+
+  .dashboard-header-action-button {
+    flex-basis: 100%;
+  }
+
+}
+
 .dashboard-header-top {
   display: flex;
   align-items: flex-start;

@@ -43,15 +43,17 @@
   --purple: #7c3aed;
   --purple-bg: rgba(124, 58, 237, 0.08);
 
-  --cat-1: #2a78d6;
-  --cat-2: #eb6834;
-  --cat-3: #1baf7a;
-  --cat-4: #eda100;
-  --cat-5: #e87ba4;
-  --cat-6: #008300;
-  --cat-7: #4a3aa7;
-  --cat-8: #e34948;
-  --cat-other: #898781;
+  /* Category colours: muted to sit with the app's slate-blue theme,
+     validated as a set for colour-blind separation (light + dark) */
+  --cat-1: #3b6ea8;
+  --cat-2: #d9824a;
+  --cat-3: #2f9e8f;
+  --cat-4: #c79a2e;
+  --cat-5: #b8567a;
+  --cat-6: #5f8a3a;
+  --cat-7: #7a5fb0;
+  --cat-8: #c0503f;
+  --cat-other: #9aa3ab;
 
   --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: 'Plus Jakarta Sans', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -109,15 +111,15 @@
     --purple: #a78bfa;
     --purple-bg: rgba(167, 139, 250, 0.14);
 
-    --cat-1: #3987e5;
-    --cat-2: #d95926;
-    --cat-3: #199e70;
-    --cat-4: #c98500;
-    --cat-5: #d55181;
-    --cat-6: #008300;
-    --cat-7: #9085e9;
-    --cat-8: #e66767;
-    --cat-other: #898781;
+    --cat-1: #5486c6;
+    --cat-2: #cc7640;
+    --cat-3: #1f9887;
+    --cat-4: #b08a2a;
+    --cat-5: #c35e88;
+    --cat-6: #5e8c3e;
+    --cat-7: #8e7acb;
+    --cat-8: #cf5f4f;
+    --cat-other: #7d8894;
   }
 }
 
@@ -151,15 +153,15 @@
   --purple: #a78bfa;
   --purple-bg: rgba(167, 139, 250, 0.14);
 
-  --cat-1: #3987e5;
-  --cat-2: #d95926;
-  --cat-3: #199e70;
-  --cat-4: #c98500;
-  --cat-5: #d55181;
-  --cat-6: #008300;
-  --cat-7: #9085e9;
-  --cat-8: #e66767;
-  --cat-other: #898781;
+  --cat-1: #5486c6;
+  --cat-2: #cc7640;
+  --cat-3: #1f9887;
+  --cat-4: #b08a2a;
+  --cat-5: #c35e88;
+  --cat-6: #5e8c3e;
+  --cat-7: #8e7acb;
+  --cat-8: #cf5f4f;
+  --cat-other: #7d8894;
 }
 
 * {

@@ -39,6 +39,8 @@ export const splitFundingSource = (expense) => {
 
 };
 
+const SEGMENT_GAP = 2;
+
 const formatPercent1 = (ratio) =>
   `${(ratio * 100).toFixed(1)}%`;
 
@@ -159,6 +161,11 @@ function CategoryDonutCard({
                     const share = total > 0 ? amount / total : 0;
                     const segmentLength = share * circumference;
                     const isActive = activeCategory === category;
+                    // 2px surface gap between slices so neighbouring
+                    // colours never touch (a tiny slice keeps at least 1px)
+                    const visibleLength = entries.length > 1
+                      ? Math.max(segmentLength - SEGMENT_GAP, Math.min(segmentLength, 1))
+                      : segmentLength;
 
                     acc.elements.push(
                       <circle
@@ -169,7 +176,7 @@ function CategoryDonutCard({
                         fill="none"
                         stroke={meta.color}
                         strokeWidth={isActive ? strokeWidth + 4 : strokeWidth}
-                        strokeDasharray={`${segmentLength} ${circumference - segmentLength}`}
+                        strokeDasharray={`${visibleLength} ${circumference - visibleLength}`}
                         strokeDashoffset={-acc.offset}
                         opacity={activeCategory && !isActive ? 0.45 : 1}
                         tabIndex={0}
@@ -238,9 +245,7 @@ function CategoryDonutCard({
                     setActiveCategory(category);
                   }}
                 >
-                  <span className="category-donut-legend-icon" style={{ background: meta.color }}>
-                    {meta.icon}
-                  </span>
+                  <span className="category-donut-legend-swatch" style={{ background: meta.color }} aria-hidden="true" />
                   <span className="category-donut-legend-label">{meta.label}</span>
                   <span className="category-donut-legend-percent">{formatPercent1(share)}</span>
                   <span className="category-donut-legend-amount">{formatCurrency(amount)}</span>

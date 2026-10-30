@@ -5227,9 +5227,19 @@ select option {
     display: none;
   }
 
+  /* "RM" sits on its own small line above the number - side by side
+     they don't fit a phone-width day cell */
   .calendar-day-amount-short {
-    display: inline;
-    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    font-size: 10.5px;
+    overflow: visible;
+  }
+
+  .calendar-day-amount-currency {
+    font-size: 8px;
+    opacity: 0.8;
   }
 
   .calendar-day-amount-green { color: var(--success); }

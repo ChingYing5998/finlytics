@@ -7887,3 +7887,11 @@ button.card-header-link {
     width: 100%;
   }
 }
+
+.export-format-tabs {
+  margin: 4px 0 18px;
+}
+
+.export-csv-hint {
+  margin: -4px 0 10px;
+}

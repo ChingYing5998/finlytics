@@ -13,11 +13,13 @@ from datetime import datetime
 # model measured offline on labelled users - the 16,000 training users
 # and the 4,000 test users the model never saw - not of one live
 # prediction (a new user has no known label).
-# measure_test_performance() runs the loaded model on both every time
-# the backend starts, so the benchmark printed (and shown to the user
-# as a static banner) is measured from the deployed model itself.
-# load_model_performance() reads the notebook's saved figures and is
-# only used as a fallback if the labelled users aren't available.
+# The notebook measures the deployed model's benchmark once and saves it
+# (results/11_deployed_model_benchmark.csv); load_deployed_benchmark()
+# reads it at start-up, so the live backend does no benchmark work.
+# measure_test_performance() re-measures it from the loaded model and is
+# only used if that file is missing (or on /model-performance?refresh=1);
+# load_model_performance() reads the older speed-tuning results as a
+# last fallback.
 #
 # For each live prediction, stability_check() runs a sensitivity
 # analysis instead: 100 versions of the user's ratios, each changed by
@@ -203,6 +205,56 @@ def stability_check(model, user_features, predicted_class):
         "lowest": versions.min(axis=0).tolist(),
         "highest": versions.max(axis=0).tolist()
     }
+
+
+def load_deployed_benchmark(results_dir):
+    """
+    The deployed model's offline benchmark, saved once by the notebook
+    (results/11_deployed_model_benchmark.csv), so the backend doesn't
+    re-run the model on all 20,000 labelled users at every start-up.
+    Returns None if the notebook hasn't saved it yet.
+    """
+
+    path = os.path.join(results_dir, "11_deployed_model_benchmark.csv")
+
+    if not os.path.exists(path):
+        return None
+
+    with open(path, newline="") as file:
+        row = next(csv.DictReader(file), None)
+
+    if row is None:
+        return None
+
+    performance = {
+        "model": row["Model"],
+        "configuration": row["Configuration"],
+        "reference_profiles": int(float(row["Reference Profiles"])) if row.get("Reference Profiles") else None,
+        "train_accuracy": float(row["Train Accuracy"]),
+        "train_macro_f1": float(row["Train Macro F1"]),
+        "train_users": int(float(row["Train Users"])),
+        "test_accuracy": float(row["Test Accuracy"]),
+        "test_macro_f1": float(row["Test Macro F1"]),
+        "test_users": int(float(row["Test Users"])),
+        "accuracy_gap": float(row["Train Accuracy"]) - float(row["Test Accuracy"]),
+        "verdict": fit_verdict(float(row["Train Accuracy"]), float(row["Test Accuracy"])),
+        "measured_live": False,
+        "measured_on": row.get("Measured On")
+    }
+
+    print(
+        f"\n Model benchmark (offline, from the notebook: {os.path.basename(path)})\n"
+        f"  Running on     : {DEVICE}\n"
+        f"  Configuration  : {performance['configuration']}\n"
+        f"  Train accuracy : {performance['train_accuracy']:.2%}"
+        f"  (Macro F1 {performance['train_macro_f1']:.4f}, {performance['train_users']:,} users)\n"
+        f"  Test accuracy  : {performance['test_accuracy']:.2%}"
+        f"  (Macro F1 {performance['test_macro_f1']:.4f}, {performance['test_users']:,} users)\n"
+        f"  Verdict        : {performance['verdict']}",
+        flush=True
+    )
+
+    return performance
 
 
 def load_model_performance(results_dir):

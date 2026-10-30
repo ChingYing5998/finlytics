@@ -2309,9 +2309,11 @@ select option {
    Dashboard Stat Cards
    ========================================================== */
 
+/* 4 cards in one row when there's room, otherwise 2 x 2, and one
+   column on a phone - never 3 + 1 */
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 8px;
 }
@@ -7574,4 +7576,20 @@ select option {
 .shap-rounding-note {
   margin: 0 0 8px;
   font-size: 12.5px;
+}
+
+@container (min-width: 1050px) {
+
+  .stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+}
+
+@container (max-width: 460px) {
+
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
 }

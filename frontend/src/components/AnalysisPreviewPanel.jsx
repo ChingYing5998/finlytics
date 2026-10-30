@@ -128,7 +128,7 @@ function AnalysisPreviewPanel({ userId, month }) {
                     />
                   </div>
 
-                  <span className="spending-preview-bar-label">{meta.icon} {meta.label}</span>
+                  <span className="spending-preview-bar-label" title={meta.label}>{meta.label}</span>
 
                 </div>
 

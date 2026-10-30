@@ -7392,3 +7392,21 @@ select option {
 .goal-details-add-money {
   margin-top: 16px;
 }
+
+/* Dropdown with the chosen option's icon inside the closed box */
+.select-with-icon {
+  position: relative;
+
+  .category-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  select {
+    width: 100%;
+    padding-left: 46px;
+  }
+}

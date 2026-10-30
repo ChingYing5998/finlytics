@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import CreateCategoryModal from "./CreateCategoryModal";
+import CategoryIcon from "./CategoryIcon";
 import { categoryLabel } from "./categorySymbols";
 
 // Date/toISOString converts to UTC, which silently shifts the
@@ -298,6 +299,12 @@ function AddExpenseModal({
 
             <label htmlFor="modal_category">Category</label>
 
+            {/* The browser's dropdown list itself can only show text, so
+                the chosen category's icon sits inside the closed box */}
+            <div className="select-with-icon">
+
+            {formData.category && <CategoryIcon category={formData.category} size={26} />}
+
             <select
               id="modal_category"
               name="category"
@@ -313,6 +320,8 @@ function AddExpenseModal({
               ))}
 
             </select>
+
+            </div>
 
           </div>
 

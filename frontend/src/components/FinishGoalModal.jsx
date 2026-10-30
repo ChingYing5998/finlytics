@@ -72,7 +72,7 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
 
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
 
-        <h3>Close {goal.name}?</h3>
+        <h3>Close the {goal.name} goal?</h3>
 
         <form onSubmit={handleSubmit}>
 
@@ -81,9 +81,9 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
             <>
 
               <p className="section-description">
-                You have <strong>{formatCurrency(goal.saved_amount)}</strong>{" "}
-                remaining in this goal. What would you like to do with
-                it when closing it?
+                This goal has a remaining balance of{" "}
+                <strong>{formatCurrency(goal.saved_amount)}</strong>. Please
+                choose how this balance should be handled:
               </p>
 
               <div className="goal-finish-options">
@@ -97,8 +97,8 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
                     onChange={() => setResolution("keep")}
                   />
                   <span>
-                    <strong>Keep as savings</strong> - stays associated
-                    with this goal's history.
+                    <strong>Keep as savings</strong> - the balance remains
+                    recorded under this goal.
                   </span>
                 </label>
 
@@ -113,7 +113,7 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
                   />
                   <span>
                     <strong>Transfer to another goal</strong>
-                    {otherGoals.length === 0 && " (no other goals to transfer to)"}
+                    {otherGoals.length === 0 && " (no other active goals are available)"}
                   </span>
                 </label>
 
@@ -143,9 +143,9 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
                     onChange={() => setResolution("return")}
                   />
                   <span>
-                    <strong>Return to available money</strong> - no
-                    longer reserved for a goal, becomes part of your
-                    available balance.
+                    <strong>Return to available balance</strong> - the
+                    balance is released and added back to your available
+                    balance.
                   </span>
                 </label>
 
@@ -156,8 +156,9 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
           ) : (
 
             <p className="section-description">
-              This goal has no money saved in it, so there's nothing
-              to settle - it'll just be marked Closed.
+              This goal has no saved balance. Once closed, it will no
+              longer accept contributions, and its history will remain
+              available for your reference.
             </p>
 
           )}

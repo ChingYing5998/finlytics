@@ -642,6 +642,12 @@ function RecommendationsBody({
           Your Top Recommendations
         </h3>
 
+        <p className="section-description">
+          Up to 3 suggestions, in order of importance: first the one tied to
+          the biggest factor in your {result.spending_behaviour} result, then
+          the categories furthest above their usual range.
+        </p>
+
         <div className="rec-card-grid">
 
           {recommendationCards.map((card) => (
@@ -679,7 +685,7 @@ function RecommendationsBody({
 
               <div className="rec-card-recommendation-box">
                 <p className="flag-card-label"><span className="material-symbols-outlined label-icon" aria-hidden="true">lightbulb</span>Recommendation</p>
-                <p>{card.recommendationText}</p>
+                <p className="rec-card-description">{card.recommendationText}</p>
               </div>
 
               {card.footer && (
@@ -753,7 +759,7 @@ function RecommendationsBody({
                         <p className="rec-card-description">{card.description}</p>
 
                         <p className="flag-card-label"><span className="material-symbols-outlined label-icon" aria-hidden="true">lightbulb</span>Recommendation</p>
-                        <p>{card.recommendationText}</p>
+                        <p className="rec-card-description">{card.recommendationText}</p>
 
                         {card.footer && (
                           <p className="section-description">
@@ -806,6 +812,11 @@ function RecommendationsBody({
             </button>
           )}
         </div>
+
+        <p className="section-description">
+          How much you spent in each category this month, compared with what
+          people with the same monthly money usually spend.
+        </p>
 
         <div className="category-tile-grid">
 

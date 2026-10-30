@@ -1161,6 +1161,21 @@ select option {
   }
 }
 
+.model-benchmark-banner .model-benchmark-flow {
+  margin-top: 4px;
+}
+
+.model-benchmark-banner a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .model-benchmark-icon {
   font-size: 18px;
   color: var(--accent);
@@ -1726,42 +1741,6 @@ select option {
 }
 
 /* ---- How Your Analysis Works (collapsible) ---- */
-
-.how-it-works {
-  margin-bottom: 20px;
-  padding: 14px 18px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-
-  summary {
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 14.5px;
-    color: var(--text-h);
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-  }
-
-  &[open] summary {
-    margin-bottom: 10px;
-  }
-
-  .section-description {
-    margin-bottom: 8px;
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
-}
-
-.how-it-works-flow {
-  line-height: 170%;
-}
 
 /* ---- Suggested Plan summary box + preview modal ---- */
 

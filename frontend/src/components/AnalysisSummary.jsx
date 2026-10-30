@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import MoneyBreakdown from "./MoneyBreakdown";
 import {
   BEHAVIOUR_META,
@@ -62,12 +64,19 @@ function ModelBenchmarkBanner({ benchmark }) {
 
     <div className="model-benchmark-banner">
       <span className="material-symbols-outlined model-benchmark-icon" aria-hidden="true">info</span>
-      <p>
-        <strong>About the model:</strong> TabPFN model using{" "}
-        {figures.reference_profiles.toLocaleString()} reference profiles; achieves{" "}
-        {(figures.test_macro_f1 * 100).toFixed(1)}% macro F1 ({formatPercent(figures.test_accuracy)}{" "}
-        accuracy) on {figures.test_users.toLocaleString()} independent test profiles.
-      </p>
+      <div>
+        <p>
+          <strong>About the model:</strong> TabPFN model using{" "}
+          {figures.reference_profiles.toLocaleString()} reference profiles; achieves{" "}
+          {(figures.test_macro_f1 * 100).toFixed(1)}% macro F1 ({formatPercent(figures.test_accuracy)}{" "}
+          accuracy) on {figures.test_users.toLocaleString()} independent test profiles.
+        </p>
+        <p className="model-benchmark-flow">
+          <strong>How it works:</strong> your spending → 3 ratios → TabPFN →
+          Healthy / Moderate / Unhealthy → SHAP explanation → recommendations.{" "}
+          <Link to="/how-it-works">Learn more →</Link>
+        </p>
+      </div>
     </div>
 
   );
@@ -270,31 +279,6 @@ function AnalysisSummary({ result, month }) {
       <ModelBenchmarkBanner benchmark={result.model_benchmark} />
 
       <PredictionStabilityCard result={result} />
-
-
-      {/* =================================================
-          How Your Analysis Works
-          ================================================= */}
-
-      <details className="how-it-works">
-
-        <summary>🔍 How Your Analysis Works</summary>
-
-        <p className="section-description how-it-works-flow">
-          Your financial data → feature calculation → spending
-          behaviour model → Healthy / Moderate / Unhealthy
-          classification → SHAP explanation → personalised
-          recommendations.
-        </p>
-
-        <p className="section-description">
-          <strong>Model:</strong> Supervised spending behaviour
-          classifier &nbsp;·&nbsp; <strong>Explainability:</strong>{" "}
-          SHAP &nbsp;·&nbsp; <strong>Analysis period:</strong>{" "}
-          {formatMonthLabel(month)}
-        </p>
-
-      </details>
 
 
       {/* =================================================

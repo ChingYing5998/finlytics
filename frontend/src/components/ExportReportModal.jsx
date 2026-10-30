@@ -19,7 +19,7 @@ const REPORT_GROUPS = [
     // One short block in the PDF: result, why (SHAP) and what to do
     key: "ai_spending_analysis",
     label: "AI Spending Analysis",
-    description: "Your latest result and its confidence, why (SHAP explanation in plain words), and the top recommendations."
+    description: "The analysis you choose below: its result and confidence, why (SHAP explanation in plain words), and its top recommendations."
   },
   {
     key: "transaction_details",
@@ -117,14 +117,9 @@ function ExportReportModal({ userId, onClose }) {
     periodMonths.includes(entry.analysed_month || (entry.created_at || "").slice(0, 7))
   );
 
-  const analysisLabel = (entry) => {
-    const runOn = new Date(entry.created_at).toLocaleString(undefined, {
-      day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
-    });
-    const type = entry.analysed_month ? `Monthly - ${formatMonthLabel(entry.analysed_month)}` : "Quick Analysis";
-    const confidence = entry[`${entry.spending_behaviour}_probability`];
-    return `${type} · ${entry.spending_behaviour}${typeof confidence === "number" ? ` ${(confidence * 100).toFixed(2)}%` : ""} · ${runOn}`;
-  };
+  const runTimeLabel = (entry) => new Date(entry.created_at).toLocaleString(undefined, {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+  });
 
   const periodQuery = () => (periodMode === "custom"
     ? `from_month=${customFrom}&to_month=${customTo}`
@@ -195,9 +190,10 @@ function ExportReportModal({ userId, onClose }) {
         : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`;
 
       // Only send the chosen analysis if it's still in the period
-      const analysisParam = groups.ai_spending_analysis &&
-        periodAnalyses.some((entry) => String(entry.prediction_id) === chosenAnalysisId)
-        ? `&prediction_id=${chosenAnalysisId}`
+      const chosenEntry = periodAnalyses.find((entry) => String(entry.prediction_id) === chosenAnalysisId)
+        || periodAnalyses[0];
+      const analysisParam = groups.ai_spending_analysis && chosenEntry
+        ? `&prediction_id=${chosenEntry.prediction_id}`
         : "";
 
       const response = await fetch(
@@ -364,25 +360,49 @@ function ExportReportModal({ userId, onClose }) {
 
         {groups.ai_spending_analysis && (
 
-          <div className="form-group export-analysis-picker">
+          <div className="export-analysis-picker">
 
-            <label htmlFor="export_report_analysis">Which AI analysis to include</label>
+            <p className="export-report-subheading">Which AI analysis to include</p>
 
-            <select
-              id="export_report_analysis"
-              value={chosenAnalysisId}
-              onChange={(event) => setChosenAnalysisId(event.target.value)}
-            >
-              <option value="">Latest monthly analysis in this period</option>
-              {periodAnalyses.map((entry) => (
-                <option key={entry.prediction_id} value={entry.prediction_id}>
-                  {analysisLabel(entry)}
-                </option>
-              ))}
-            </select>
+            {periodAnalyses.length === 0 ? (
 
-            {periodAnalyses.length === 0 && (
               <p className="form-hint">No analyses were run in this period.</p>
+
+            ) : (
+
+              <div className="export-analysis-list" role="radiogroup">
+
+                {periodAnalyses.map((entry, index) => {
+
+                  // The newest one is picked until the user chooses another
+                  const checked = chosenAnalysisId
+                    ? String(entry.prediction_id) === chosenAnalysisId
+                    : index === 0;
+                  const confidence = entry[`${entry.spending_behaviour}_probability`];
+
+                  return (
+                    <label className={`export-analysis-option ${checked ? "export-analysis-option-active" : ""}`} key={entry.prediction_id}>
+                      <input
+                        type="radio"
+                        name="export_analysis"
+                        checked={checked}
+                        onChange={() => setChosenAnalysisId(String(entry.prediction_id))}
+                      />
+                      <span className="export-analysis-option-main">
+                        <strong>{entry.spending_behaviour}</strong>
+                        {typeof confidence === "number" && <> · {(confidence * 100).toFixed(2)}%</>}
+                        <span className={`analysis-type-tag ${entry.analysed_month ? "analysis-type-tag-monthly" : "analysis-type-tag-quick"}`}>
+                          {entry.analysed_month ? `Monthly - ${formatMonthLabel(entry.analysed_month)}` : "Quick Analysis"}
+                        </span>
+                      </span>
+                      <span className="export-analysis-option-time">{runTimeLabel(entry)}</span>
+                    </label>
+                  );
+
+                })}
+
+              </div>
+
             )}
 
           </div>

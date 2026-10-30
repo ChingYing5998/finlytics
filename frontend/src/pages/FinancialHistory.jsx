@@ -203,6 +203,8 @@ function FinancialHistory() {
   const [error, setError] = useState("");
 
   const [monthFilter, setMonthFilter] = useState("");
+  // "" (all) | "monthly" | "quick" - Quick Analysis results have no month
+  const [typeFilter, setTypeFilter] = useState("");
   const [page, setPage] = useState(1);
 
   const [showExportReport, setShowExportReport] = useState(false);
@@ -347,16 +349,20 @@ function FinancialHistory() {
 
       if (monthFilter && entry.analysed_month !== monthFilter) return false;
 
+      if (typeFilter === "monthly" && !entry.analysed_month) return false;
+
+      if (typeFilter === "quick" && entry.analysed_month) return false;
+
       return true;
 
     });
 
-  }, [sortedHistory, monthFilter]);
+  }, [sortedHistory, monthFilter, typeFilter]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a changed filter invalidates whatever page was being viewed
     setPage(1);
-  }, [monthFilter]);
+  }, [monthFilter, typeFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredHistory.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -558,11 +564,29 @@ function FinancialHistory() {
               className="simple-select"
               value={monthFilter}
               onChange={(event) => setMonthFilter(event.target.value)}
+              disabled={typeFilter === "quick"}
+              aria-label="Month"
             >
               <option value="">All Months</option>
               {availableMonths.map((month) => (
                 <option key={month} value={month}>{formatMonthLabel(month)}</option>
               ))}
+            </select>
+
+            <select
+              className="simple-select"
+              value={typeFilter}
+              onChange={(event) => {
+                setTypeFilter(event.target.value);
+                // Quick Analysis results have no month, so a month filter
+                // would hide them all
+                if (event.target.value === "quick") setMonthFilter("");
+              }}
+              aria-label="Analysis type"
+            >
+              <option value="">All Types</option>
+              <option value="monthly">Monthly</option>
+              <option value="quick">Quick Analysis</option>
             </select>
 
           </div>

@@ -2472,7 +2472,8 @@ select option {
   display: flex;
   align-items: center;
   gap: 14px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
@@ -2897,8 +2898,8 @@ select option {
 }
 
 .category-bar-label {
-  width: 118px;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 70px;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-h);
@@ -2916,13 +2917,21 @@ select option {
 }
 
 .category-bar-track {
-  flex: 1;
+  flex: 1.4;
   min-width: 40px;
   height: 9px;
 }
 
+@container (max-width: 380px) {
+
+  .category-bar-track {
+    display: none;
+  }
+
+}
+
 .category-bar-amount {
-  width: 60px;
+  min-width: 64px;
   flex-shrink: 0;
   text-align: right;
   font-size: 13px;
@@ -3237,25 +3246,35 @@ select option {
   justify-content: center;
 }
 
+/* Columns follow the dashboard's own width (the sidebar takes part of
+   the screen, so the window size alone misjudges it): three cards side
+   by side only when each has room for the Top Spending rows, otherwise
+   stacked full width - never two squeezed columns. */
+.dashboard-page {
+  container-type: inline-size;
+}
+
 .dashboard-grid-row-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   gap: 20px;
   align-items: stretch;
   margin-bottom: 20px;
+}
 
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr 1fr;
+@container (min-width: 1100px) {
+
+  .dashboard-grid-row-3 {
+    grid-template-columns: repeat(3, 1fr);
   }
 
-  @media (max-width: 680px) {
-    grid-template-columns: 1fr;
-  }
 }
 
 .dashboard-grid-row-3 > .card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
 }
 
 /* ---- Budget progress + savings goals cards ---- */
@@ -5349,6 +5368,8 @@ select option {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 14px;
 }
 

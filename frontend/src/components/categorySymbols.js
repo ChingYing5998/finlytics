@@ -37,3 +37,28 @@ export const isIncomeCategory = (category) => category in INCOME_SYMBOLS;
 
 // "Loan_Repayment" -> "Loan Repayment"
 export const categoryLabel = (name) => name.replace(/_/g, " ");
+
+// Savings goals keep the emoji the user picked (stored with the goal);
+// these are the line icons shown for them on the dashboard.
+const GOAL_SYMBOLS = {
+  "🎯": "flag",
+  "✈": "flight",
+  "🏠": "home",
+  "🚗": "directions_car",
+  "🎓": "school",
+  "💍": "diamond",
+  "👶": "child_care",
+  "🏥": "medical_services",
+  "💻": "laptop",
+  "📱": "smartphone",
+  "🎉": "celebration",
+  "🛡": "shield",
+  "🐾": "pets",
+  "🏖": "beach_access",
+  "🎁": "redeem",
+  "📦": "inventory_2"
+};
+
+// The emoji variation selector (U+FE0F) is dropped so "✈️" and "✈" match
+export const goalSymbol = (emoji) =>
+  GOAL_SYMBOLS[(emoji || "").replace(/\uFE0F/g, "")] || "savings";

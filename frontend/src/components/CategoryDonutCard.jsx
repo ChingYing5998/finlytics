@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import CategoryIcon from "./CategoryIcon";
+
 export const CATEGORY_META = {
   Rent: { label: "Rent", icon: "🏠", color: "var(--cat-1)" },
   Groceries: { label: "Groceries", icon: "🛒", color: "var(--cat-2)" },
@@ -16,23 +18,6 @@ export const CATEGORY_META = {
 export const getCategoryMeta = (category) =>
   CATEGORY_META[category] || { label: category, icon: "📦", color: "var(--cat-other)" };
 
-// Material Symbols icon for each category in the donut legend (any
-// name used here must also be listed in index.html's icon_names).
-const CATEGORY_SYMBOLS = {
-  Rent: "home",
-  Groceries: "shopping_cart",
-  Transport: "directions_bus",
-  Utilities: "bolt",
-  Eating_Out: "restaurant",
-  Entertainment: "sports_esports",
-  Healthcare: "medical_services",
-  Education: "school",
-  Insurance: "shield",
-  Loan_Repayment: "account_balance",
-  Transfer: "swap_horiz"
-};
-
-const categorySymbol = (category) => CATEGORY_SYMBOLS[category] || "more_horiz";
 
 // Mirrors split_expense_by_funding_source in backend/database.py - how
 // much of one expense came out of this month's income vs money already
@@ -263,9 +248,7 @@ function CategoryDonutCard({
                     setActiveCategory(category);
                   }}
                 >
-                  <span className="category-donut-legend-icon" style={{ "--category-colour": meta.color }} aria-hidden="true">
-                    <span className="material-symbols-outlined">{categorySymbol(category)}</span>
-                  </span>
+                  <CategoryIcon category={category} />
                   <span className="category-donut-legend-label">{meta.label}</span>
                   <span className="category-donut-legend-percent">{formatPercent1(share)}</span>
                   <span className="category-donut-legend-amount">{formatCurrency(amount)}</span>

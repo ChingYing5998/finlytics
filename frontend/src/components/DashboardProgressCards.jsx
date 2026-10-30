@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import CategoryIcon from "./CategoryIcon";
 import { getCategoryMeta } from "./CategoryDonutCard";
 import { formatCurrency } from "../pages/aiAnalysisShared";
 
@@ -92,7 +93,10 @@ export function BudgetProgressCard({ budgetData }) {
                 <li className="dashboard-progress-row" key={category.category}>
 
                   <div className="dashboard-progress-top">
-                    <span className="dashboard-progress-label">{meta.icon} {meta.label}</span>
+                    <span className="dashboard-progress-label">
+                      <CategoryIcon category={category.category} size={26} />
+                      {meta.label}
+                    </span>
                     <span className="dashboard-progress-amount">
                       {formatCurrency(category.actual_amount)} / {formatCurrency(category.budget_amount)}
                     </span>

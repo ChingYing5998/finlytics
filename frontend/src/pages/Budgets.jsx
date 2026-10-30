@@ -15,10 +15,10 @@ import "../App.css";
 
 
 const STATUS_META = {
-  "Over Budget": { icon: "❌", badgeClass: "badge-unhealthy" },
-  "Approaching Limit": { icon: "⚠️", badgeClass: "badge-moderate" },
-  "Within Budget": { icon: "✅", badgeClass: "badge-healthy" },
-  "No Budget Set": { icon: "➖", badgeClass: "" }
+  "Over Budget": { icon: "cancel", badgeClass: "badge-unhealthy" },
+  "Approaching Limit": { icon: "warning", badgeClass: "badge-moderate" },
+  "Within Budget": { icon: "check_circle", badgeClass: "badge-healthy" },
+  "No Budget Set": { icon: "remove", badgeClass: "" }
 };
 
 const displayName = categoryLabel;
@@ -119,6 +119,7 @@ function Budgets() {
   const withinCount = sortedRows.filter((r) => r.status === "Within Budget").length;
   const approachingCount = sortedRows.filter((r) => r.status === "Approaching Limit").length;
   const overCount = sortedRows.filter((r) => r.status === "Over Budget").length;
+  const budgetedCount = withinCount + approachingCount + overCount;
 
   const tableRows = statusFilter ? sortedRows.filter((r) => r.status === statusFilter) : sortedRows;
 
@@ -388,13 +389,6 @@ function Budgets() {
 
           </div>
 
-          {!loading && summary && (
-            <span className="budget-monthly-month-pill">
-              <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
-              {monthLabel}
-            </span>
-          )}
-
         </div>
 
         {loading && !summary ? (
@@ -439,7 +433,8 @@ function Budgets() {
                   available, never subtracted from it */}
               {income <= 0 ? (
                 <p className="budget-plan-message budget-plan-message-info">
-                  ℹ️ No income logged for {monthLabel} yet, so your plan can&apos;t be checked.
+                  <span className="material-symbols-outlined" aria-hidden="true">info</span>
+                  No income logged for {monthLabel} yet, so your plan can&apos;t be checked.
                 </p>
               ) : totalBudget === 0 ? (
                 <p className="budget-plan-message budget-plan-message-neutral">
@@ -448,12 +443,14 @@ function Budgets() {
                 </p>
               ) : unbudgetedAmount >= 0 ? (
                 <p className="budget-plan-message budget-plan-message-ok">
-                  ✅ Your category limits ({formatCurrencyWhole(totalBudget)}) fit within the{" "}
+                  <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                  Your category limits ({formatCurrencyWhole(totalBudget)}) fit within the{" "}
                   {formatCurrencyWhole(availableToSpend)} you have to spend.
                 </p>
               ) : (
                 <p className="budget-plan-message budget-plan-message-warning">
-                  ⚠️ Your category limits ({formatCurrencyWhole(totalBudget)}) are{" "}
+                  <span className="material-symbols-outlined" aria-hidden="true">warning</span>
+                  Your category limits ({formatCurrencyWhole(totalBudget)}) are{" "}
                   {formatCurrencyWhole(Math.abs(unbudgetedAmount))} more than the{" "}
                   {formatCurrencyWhole(availableToSpend)} you have to spend after saving. Lower some
                   budgets or your savings target to keep your plan realistic.
@@ -541,6 +538,10 @@ function Budgets() {
                   </p>
                 )}
 
+                <p className="budget-stat-cards-caption">
+                  How your {budgetedCount} budgeted {budgetedCount === 1 ? "category is" : "categories are"} doing this month:
+                </p>
+
                 <div className="budget-stat-cards-row">
 
                   <div className="budget-stat-card budget-stat-card-healthy">
@@ -558,9 +559,9 @@ function Budgets() {
                         <span className="material-symbols-outlined">check</span>
                       </span>
                       <div className="budget-stat-card-text">
-                        <p className="budget-stat-card-count">{withinCount}</p>
+                        <p className="budget-stat-card-count">{withinCount}<span className="budget-stat-card-of"> of {budgetedCount}</span></p>
                         <p className="budget-stat-card-label">Within Budget</p>
-                        <p className="budget-stat-card-sub">categories</p>
+                        <p className="budget-stat-card-sub">Used less than 80% of the limit</p>
                       </div>
                     </div>
                   </div>
@@ -580,9 +581,9 @@ function Budgets() {
                         <span className="material-symbols-outlined">priority_high</span>
                       </span>
                       <div className="budget-stat-card-text">
-                        <p className="budget-stat-card-count">{approachingCount}</p>
+                        <p className="budget-stat-card-count">{approachingCount}<span className="budget-stat-card-of"> of {budgetedCount}</span></p>
                         <p className="budget-stat-card-label">Approaching Limit</p>
-                        <p className="budget-stat-card-sub">categories</p>
+                        <p className="budget-stat-card-sub">Used 80%-100% of the limit</p>
                       </div>
                     </div>
                   </div>
@@ -602,9 +603,9 @@ function Budgets() {
                         <span className="material-symbols-outlined">close</span>
                       </span>
                       <div className="budget-stat-card-text">
-                        <p className="budget-stat-card-count">{overCount}</p>
+                        <p className="budget-stat-card-count">{overCount}<span className="budget-stat-card-of"> of {budgetedCount}</span></p>
                         <p className="budget-stat-card-label">Over Budget</p>
-                        <p className="budget-stat-card-sub">categories</p>
+                        <p className="budget-stat-card-sub">Spent more than the limit</p>
                       </div>
                     </div>
                   </div>
@@ -682,7 +683,7 @@ function Budgets() {
 
         {statusFilter && (
           <div className="budget-status-filter-chip">
-            Showing: {STATUS_META[statusFilter].icon} {statusFilter}
+            Showing: <span className="material-symbols-outlined" aria-hidden="true">{STATUS_META[statusFilter].icon}</span> {statusFilter}
             <button type="button" onClick={() => setStatusFilter(null)} aria-label="Clear filter">✕</button>
           </div>
         )}
@@ -755,7 +756,8 @@ function Budgets() {
                     </td>
                     <td>
                       <span className={`status-badge ${statusMeta.badgeClass}`}>
-                        {statusMeta.icon} {row.status}
+                        <span className="material-symbols-outlined" aria-hidden="true">{statusMeta.icon}</span>
+                        {row.status}
                       </span>
                     </td>
                     <td>
@@ -943,7 +945,7 @@ function Budgets() {
       {clearingCategory && (
 
         <DeleteConfirmModal
-          title="🧹 Clear Budget?"
+          title="Clear Budget?"
           message="This removes the budget limit for this category this month. Your recorded expenses are not affected."
           details={
             <>

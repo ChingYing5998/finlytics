@@ -80,6 +80,11 @@ function MoneyBreakdown({ result }) {
 
   const income = result.features.Income;
   const categories = result.spending_plan?.categories || [];
+
+  // Spending paid from a savings goal isn't this month's income going
+  // out, so it's left out of the bar above (and the model's features)
+  // - listed here so the user can still see where that money went.
+  const savingsFunded = result.savings_funded_categories || [];
   const sumOf = (items) => items.reduce((total, item) => total + item.amount, 0);
 
   const amounts = {
@@ -112,6 +117,19 @@ function MoneyBreakdown({ result }) {
       <MoneyLegend amounts={amounts} />
 
       <p className="money-insight">🛍️ {insight}</p>
+
+      {savingsFunded.length > 0 && (
+        <p className="money-insight money-insight-savings">
+          🪙 Paid from your savings goals this month (not counted above):{" "}
+          {savingsFunded.map((item, index) => (
+            <span key={item.category}>
+              {index > 0 && ", "}
+              <strong>{formatCurrency(item.amount)}</strong> on {item.category.replace(/_/g, " ")}
+            </span>
+          ))}
+          . This was money you had already saved, not this month&apos;s income.
+        </p>
+      )}
 
     </div>
 

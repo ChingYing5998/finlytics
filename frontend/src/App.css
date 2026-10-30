@@ -784,6 +784,65 @@ select option {
   white-space: nowrap;
 }
 
+/* The SHAP table measures its own width (it sits in narrower cards on
+   History and in a collapsed <details>), so it goes compact whenever
+   the table itself is narrow, not only on small screens. */
+.shap-table-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+
+  .data-table.shap-table {
+    font-size: 13.5px;
+
+    th,
+    td {
+      padding: 10px 8px;
+    }
+  }
+
+  .shap-bar-cell {
+    min-width: 0;
+  }
+
+  .shap-bar-track {
+    display: none;
+  }
+
+  .shap-impact-pill-long {
+    display: none;
+  }
+
+}
+
+@container (max-width: 440px) {
+
+  .data-table.shap-table {
+    font-size: 13px;
+
+    th {
+      white-space: normal;
+      font-size: 11px;
+    }
+
+    th,
+    td {
+      padding: 9px 5px;
+    }
+  }
+
+  .shap-impact-pill {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+
+  .shap-table-header-long {
+    display: none;
+  }
+
+}
+
 .shap-impact-positive {
   background: var(--success-bg);
   color: var(--success);
@@ -6864,6 +6923,12 @@ select option {
   background: var(--bg);
   color: var(--text-h);
   font-size: 14px;
+}
+
+.money-insight-savings {
+  margin-top: 8px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
 }
 
 

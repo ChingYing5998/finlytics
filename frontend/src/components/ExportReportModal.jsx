@@ -15,19 +15,13 @@ const REPORT_GROUPS = [
     description: "How your expenses break down by category, with each category's share of the total."
   },
   {
+    // One choice in the form, but the report keeps its three parts
+    // (analysis per month, SHAP explanation, recommendations) - the same
+    // way they appear together on the AI Analysis page
     key: "ai_spending_analysis",
     label: "AI Spending Analysis",
-    description: "Spending behaviour, Savings Rate, Expense Ratio and prediction probabilities per month."
-  },
-  {
-    key: "shap_explanation",
-    label: "SHAP Explanation",
-    description: "The model's explanation for your most recent analysis in this period."
-  },
-  {
-    key: "recommendations",
-    label: "Personalised Recommendations",
-    description: "Recommendations generated from your spending behaviour."
+    description: "Your spending behaviour and prediction probabilities per month, the SHAP explanation of your most recent analysis, and its personalised recommendations.",
+    includes: ["ai_spending_analysis", "shap_explanation", "recommendations"]
   },
   {
     key: "transaction_details",
@@ -62,8 +56,6 @@ function ExportReportModal({ userId, onClose }) {
     financial_summary: true,
     spending_by_category: true,
     ai_spending_analysis: true,
-    shap_explanation: true,
-    recommendations: true,
     transaction_details: true
   });
   const [generating, setGenerating] = useState(false);
@@ -73,7 +65,11 @@ function ExportReportModal({ userId, onClose }) {
     setGroups((current) => ({ ...current, [key]: !current[key] }));
   };
 
-  const selectedGroups = Object.keys(groups).filter((key) => groups[key]);
+  // The report sections each ticked choice stands for (the AI Spending
+  // Analysis choice covers three of them)
+  const selectedGroups = REPORT_GROUPS
+    .filter((group) => groups[group.key])
+    .flatMap((group) => group.includes || [group.key]);
 
   const customRangeInvalid = periodMode === "custom" &&
     (!customFrom || !customTo || customFrom > customTo);
@@ -136,7 +132,12 @@ function ExportReportModal({ userId, onClose }) {
 
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
 
-        <h3>📄 Export Financial Report</h3>
+        <h3>
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">description</span>
+          </span>
+          Export Financial Report
+        </h3>
 
         <p className="section-description">
           Generate a PDF of your financial records to save or share. Select a
@@ -242,7 +243,7 @@ function ExportReportModal({ userId, onClose }) {
             onClick={handleGenerate}
             disabled={generating || selectedGroups.length === 0 || customRangeInvalid}
           >
-            {generating ? "Generating..." : "⬇️ Export PDF"}
+            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export PDF</>}
           </button>
 
         </div>

@@ -2,7 +2,6 @@ import { NavLink, Navigate, Outlet } from "react-router-dom";
 
 import { useAuth } from "../context/useAuth";
 import BrandMark from "./BrandMark";
-import AIChatButton from "./AIChatButton";
 import ThemeToggle from "./ThemeToggle";
 
 
@@ -98,8 +97,6 @@ function Layout() {
       <main className="app-main">
         <Outlet />
       </main>
-
-      <AIChatButton />
 
     </div>
 

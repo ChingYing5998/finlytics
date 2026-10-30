@@ -1237,32 +1237,102 @@ function RecommendationsBody({
 
         ) : (
 
-          <div className="financial-plan-priorities">
+          <>
 
-            <p className="financial-plan-priority">
-              <strong>Priority 1 — Spending:</strong>{" "}
-              {flaggedCategories.length > 0 ? (
-                <>
-                  Review {categoryDisplay(flaggedCategories[0].category).label}{" "}
-                  spending{flaggedCategories[0].is_essential ? " when practical" : ""}.
-                </>
-              ) : (
-                <>No spending categories currently require review.</>
-              )}
+            <p className="section-description">
+              None of your discretionary spending is above its usual
+              range, so there&apos;s nothing to cut back right now.
+              Here&apos;s what to focus on instead:
             </p>
 
-            <p className="financial-plan-priority">
-              <strong>Priority 2 — Savings:</strong>{" "}
-              Maintain your current savings target of{" "}
-              {formatCurrency(result.spending_plan.savings.current_amount)}/month.
-            </p>
+            <ol className="financial-plan-priorities">
 
-            <p className="financial-plan-priority">
-              <strong>Priority 3 — Monitoring:</strong>{" "}
-              Track your Expense Ratio and essential spending each month.
-            </p>
+              <li className={`financial-plan-priority ${flaggedCategories.length > 0 ? "financial-plan-priority-warning" : "financial-plan-priority-success"}`}>
 
-          </div>
+                <span className={`section-icon-badge ${flaggedCategories.length > 0 ? "section-icon-badge-warning" : "section-icon-badge-success"}`}>
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    {flaggedCategories.length > 0 ? "warning" : "check_circle"}
+                  </span>
+                </span>
+
+                <div className="financial-plan-priority-body">
+
+                  <span className="financial-plan-priority-label">Priority 1 · Spending</span>
+
+                  {flaggedCategories.length > 0 ? (
+
+                    <>
+                      <p className="financial-plan-priority-text">
+                        Review{" "}
+                        {flaggedCategories.map((item) => categoryDisplay(item.category).label).join(", ")}{" "}
+                        spending{flaggedCategories.every((item) => item.is_essential) ? " when practical" : ""}.
+                      </p>
+
+                      {flaggedCategories[0].has_reference_range && (
+                        <p className="financial-plan-priority-note">
+                          {categoryDisplay(flaggedCategories[0].category).label} is{" "}
+                          {formatCurrency(flaggedCategories[0].amount)}{" "}
+                          ({formatPercent1(flaggedCategories[0].percent_of_income)} of your income),
+                          above the usual{" "}
+                          {formatPercent1(flaggedCategories[0].reference_range.q25)}–{formatPercent1(flaggedCategories[0].reference_range.q75)}.
+                          {flaggedCategories[0].is_essential && " It's a need, so the plan doesn't cut it."}
+                        </p>
+                      )}
+                    </>
+
+                  ) : (
+
+                    <p className="financial-plan-priority-text">
+                      All your spending categories are within their usual range - keep it up.
+                    </p>
+
+                  )}
+
+                </div>
+
+              </li>
+
+              <li className="financial-plan-priority">
+
+                <span className="section-icon-badge section-icon-badge-accent">
+                  <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+                </span>
+
+                <div className="financial-plan-priority-body">
+                  <span className="financial-plan-priority-label">Priority 2 · Savings</span>
+                  <p className="financial-plan-priority-text">
+                    Maintain your current savings target of{" "}
+                    <strong>{formatCurrency(result.spending_plan.savings.current_amount)}/month</strong>.
+                  </p>
+                  <p className="financial-plan-priority-note">
+                    That&apos;s {formatPercent1(result.spending_plan.savings.current_rate)} of your income.
+                  </p>
+                </div>
+
+              </li>
+
+              <li className="financial-plan-priority">
+
+                <span className="section-icon-badge section-icon-badge-accent">
+                  <span className="material-symbols-outlined" aria-hidden="true">analytics</span>
+                </span>
+
+                <div className="financial-plan-priority-body">
+                  <span className="financial-plan-priority-label">Priority 3 · Monitoring</span>
+                  <p className="financial-plan-priority-text">
+                    Track your Expense Ratio and essential spending each month.
+                  </p>
+                  <p className="financial-plan-priority-note">
+                    Expense Ratio now: {formatPercent1(result.features.Expense_Ratio)} · Essential
+                    Spending Ratio now: {formatPercent1(result.features.Essential_Spending_Ratio)}
+                  </p>
+                </div>
+
+              </li>
+
+            </ol>
+
+          </>
 
         )}
 

@@ -7801,3 +7801,20 @@ select option {
   font-size: 12px;
   color: var(--text);
 }
+
+/* In plain words: SHAP value at the end of each line */
+.shap-plain-words li .shap-plain-text {
+  flex: 1;
+}
+
+.shap-plain-value {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shap-plain-words-hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text);
+}

@@ -7,6 +7,7 @@ import { BEHAVIOUR_META, formatCurrency, formatPercent1, formatMonthLabel } from
 import IncomeExpensesChart from "../components/IncomeExpensesChart";
 import ExportReportModal from "../components/ExportReportModal";
 import { MoneyBar, MoneyLegend } from "../components/MoneyBreakdown";
+import BehaviourIcon from "../components/BehaviourIcon";
 import "../App.css";
 
 
@@ -73,10 +74,10 @@ function CompareMonths({ period1, period2 }) {
   const wantsLess = period1.wants - period2.wants;
 
   const boxes = [
-    { icon: "💰", label: "Money in", key: "income", lowerIsBetter: false },
-    { icon: "🪙", label: "You saved", key: "saving", lowerIsBetter: false },
-    { icon: "🛍️", label: "Spent on wants", key: "wants", lowerIsBetter: true },
-    { icon: "🏷️", label: "Spent on needs", key: "needs", lowerIsBetter: true }
+    { icon: "payments", label: "Money in", key: "income", lowerIsBetter: false },
+    { icon: "savings", label: "You saved", key: "saving", lowerIsBetter: false },
+    { icon: "shopping_bag", label: "Spent on wants", key: "wants", lowerIsBetter: true },
+    { icon: "home", label: "Spent on needs", key: "needs", lowerIsBetter: true }
   ];
 
   return (
@@ -112,7 +113,7 @@ function CompareMonths({ period1, period2 }) {
           <span className="compare-months-row-label">
             {formatMonthLabel(period.month)}
             <span className={`status-badge ${BEHAVIOUR_META[period.spending_behaviour]?.className || ""}`}>
-              {BEHAVIOUR_META[period.spending_behaviour]?.icon} {period.spending_behaviour}
+              <BehaviourIcon behaviour={period.spending_behaviour} /> {period.spending_behaviour}
             </span>
           </span>
           <MoneyBar amounts={amounts(period)} />
@@ -138,7 +139,7 @@ function CompareMonths({ period1, period2 }) {
       <div className="compare-months-grid">
         {boxes.map((box) => (
           <div className="compare-month-box" key={box.key}>
-            <span className="compare-month-label">{box.icon} {box.label}</span>
+            <span className="compare-month-label"><span className="material-symbols-outlined inline-icon" aria-hidden="true">{box.icon}</span> {box.label}</span>
             <span className="compare-month-value">
               {formatCurrency(period1[box.key])} ➜ {formatCurrency(period2[box.key])}
             </span>
@@ -148,7 +149,7 @@ function CompareMonths({ period1, period2 }) {
       </div>
 
       <p className="compare-months-unnecessary">
-        🛍️ <strong>Unnecessary spending</strong> (wants above what&apos;s normal for your money):{" "}
+        <span className="material-symbols-outlined inline-icon" aria-hidden="true">shopping_bag</span> <strong>Unnecessary spending</strong> (wants above what&apos;s normal for your money):{" "}
         <strong>{formatCurrency(period1.unnecessary_spending)} ➜ {formatCurrency(period2.unnecessary_spending)}</strong>
         {period2.unnecessary_spending < period1.unnecessary_spending - 0.5 && <> - down {formatCurrency(period1.unnecessary_spending - period2.unnecessary_spending)}. Keep going! 👍</>}
         {period2.unnecessary_spending > period1.unnecessary_spending + 0.5 && <> - up {formatCurrency(period2.unnecessary_spending - period1.unnecessary_spending)}.</>}
@@ -640,7 +641,7 @@ function FinancialHistory() {
 
                         <td>
                           <span className={`status-badge ${meta?.className || ""}`}>
-                            {meta?.icon} {entry.spending_behaviour}
+                            <BehaviourIcon behaviour={entry.spending_behaviour} /> {entry.spending_behaviour}
                           </span>
                         </td>
 
@@ -731,7 +732,7 @@ function FinancialHistory() {
 
         <section className="card">
 
-          <h2><span className="section-icon-badge section-icon-badge-accent">📅</span> Selected Month Summary</h2>
+          <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">calendar_month</span></span> Selected Month Summary</h2>
 
           <p className="section-description">Click a row to view the detailed analysis.</p>
 
@@ -752,7 +753,7 @@ function FinancialHistory() {
                 </h3>
 
                 <span className={`status-badge ${BEHAVIOUR_META[selectedEntry.spending_behaviour]?.className || ""}`}>
-                  {BEHAVIOUR_META[selectedEntry.spending_behaviour]?.icon} {selectedEntry.spending_behaviour}
+                  <BehaviourIcon behaviour={selectedEntry.spending_behaviour} /> {selectedEntry.spending_behaviour}
                 </span>
 
               </div>
@@ -760,7 +761,7 @@ function FinancialHistory() {
               <ul className="metric-row-list financial-summary-columns">
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-success">💰</span>
+                  <span className="section-icon-badge section-icon-badge-success"><span className="material-symbols-outlined" aria-hidden="true">savings</span></span>
                   <span className="metric-row-label">Income</span>
                   <span className="metric-row-value">{formatCurrency(selectedEntry.Income)}</span>
                 </li>

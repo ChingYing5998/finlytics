@@ -110,17 +110,17 @@ function MoneyBreakdown({ result }) {
       <h3>Where Your Money Goes</h3>
 
       <p className="money-income">
-        💰 Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
+        <span className="material-symbols-outlined inline-icon" aria-hidden="true">payments</span> Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
       </p>
 
       <MoneyBar amounts={amounts} />
       <MoneyLegend amounts={amounts} />
 
-      <p className="money-insight">🛍️ {insight}</p>
+      <p className="money-insight"><span className="material-symbols-outlined inline-icon" aria-hidden="true">lightbulb</span> {insight}</p>
 
       {savingsFunded.length > 0 && (
         <p className="money-insight money-insight-savings">
-          🪙 Paid from your savings goals this month (not counted above):{" "}
+          <span className="material-symbols-outlined inline-icon" aria-hidden="true">savings</span> Paid from your savings goals this month (not counted above):{" "}
           {savingsFunded.map((item, index) => (
             <span key={item.category}>
               {index > 0 && ", "}

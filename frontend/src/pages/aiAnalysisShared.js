@@ -29,9 +29,9 @@ export const featureDisplayName = (feature) =>
   FEATURE_DISPLAY_NAMES[feature] || feature.replace(/_/g, " ");
 
 export const BEHAVIOUR_META = {
-  Healthy: { icon: "🟢", className: "badge-healthy" },
-  Moderate: { icon: "🟡", className: "badge-moderate" },
-  Unhealthy: { icon: "🔴", className: "badge-unhealthy" }
+  Healthy: { icon: "sentiment_satisfied", className: "badge-healthy" },
+  Moderate: { icon: "sentiment_neutral", className: "badge-moderate" },
+  Unhealthy: { icon: "sentiment_dissatisfied", className: "badge-unhealthy" }
 };
 
 export const formatCurrency = (amount) =>

@@ -9,6 +9,7 @@ import {
 } from "../pages/aiAnalysisShared";
 import AnalysisPeriodHeader from "./AnalysisPeriodHeader";
 import PlanMonthPicker from "./PlanMonthPicker";
+import CategoryIcon from "./CategoryIcon";
 import { planMonthOptions } from "../pages/aiAnalysisShared";
 
 /*
@@ -165,7 +166,7 @@ function RecommendationsBody({
     return {
       key: item.category,
       flagged: true,
-      icon: meta.icon,
+      icon: <CategoryIcon category={item.category} size={32} />,
       title: `Review ${meta.label} Spending`,
       badgeLabel: item.has_reference_range ? "Above Your Usual Range" : "Worth Reviewing",
       isTopShapDriver: shapDriver && shapDriver === result.top_shap_feature,
@@ -243,7 +244,7 @@ function RecommendationsBody({
 
   const FEATURE_CARD_META = {
     Savings_Rate: {
-      icon: "💰",
+      icon: "savings",
       title: "Maintain Your Savings Target",
       lowerLabel: "desired savings rate",
       recommendationText: "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent.",
@@ -253,7 +254,7 @@ function RecommendationsBody({
       }
     },
     Expense_Ratio: {
-      icon: "📉",
+      icon: "receipt_long",
       title: "Monitor Your Expense Ratio",
       lowerLabel: "expense ratio",
       recommendationText: "Continue monitoring your discretionary spending to stay within a healthy range.",
@@ -263,7 +264,7 @@ function RecommendationsBody({
       }
     },
     Essential_Spending_Ratio: {
-      icon: "📊",
+      icon: "home",
       title: "Keep Monitoring Essential Expenses",
       lowerLabel: "essential spending ratio",
       recommendationText: "Continue monitoring your essential expenses (e.g., rent, groceries, transport) and keep enough income available for your savings goals.",
@@ -561,7 +562,7 @@ function RecommendationsBody({
 
                     <div className="unnecessary-card" key={item.category}>
 
-                      <h4>{meta.icon} {meta.label}</h4>
+                      <h4 className="category-label-with-icon"><CategoryIcon category={item.category} size={28} />{meta.label}</h4>
 
                       <p>You spent <strong>{formatCurrency(item.amount)}</strong> this month.</p>
                       <p>
@@ -648,7 +649,13 @@ function RecommendationsBody({
             <div className={`rec-card ${card.flagged ? "rec-card-flagged" : ""}`} key={card.key}>
 
               <div className="rec-card-header">
-                <span className="rec-card-icon">{card.icon}</span>
+                <span className="rec-card-icon">
+                  {typeof card.icon === "string" ? (
+                    <span className="category-icon" style={{ "--category-colour": "var(--accent)", width: 32, height: 32 }} aria-hidden="true">
+                      <span className="material-symbols-outlined" style={{ fontSize: 19 }}>{card.icon}</span>
+                    </span>
+                  ) : card.icon}
+                </span>
                 <span className="rec-card-title">{card.title}</span>
               </div>
 
@@ -733,7 +740,7 @@ function RecommendationsBody({
                       aria-expanded={isOpen}
                     >
                       <span className="rec-overflow-label">
-                        {isOpen ? "▾" : "▸"} {meta.icon} {meta.label}
+                        {isOpen ? "▾" : "▸"} {meta.label}
                       </span>
                       <span className="status-badge status-badge-danger">{card.badgeLabel}</span>
                     </button>
@@ -813,9 +820,9 @@ function RecommendationsBody({
               <div className="category-tile" key={item.category}>
 
                 <div className="category-tile-head">
-                  <span className="category-tile-name">{meta.icon} {meta.label}</span>
+                  <span className="category-tile-name category-label-with-icon"><CategoryIcon category={item.category} size={26} />{meta.label}</span>
                   {savingsFunded && (
-                    <span title="Also has savings-funded spending this month">🪙</span>
+                    <span title="Also has savings-funded spending this month" className="material-symbols-outlined inline-icon savings-funded-mark">savings</span>
                   )}
                 </div>
 
@@ -913,7 +920,7 @@ function RecommendationsBody({
                 <tr>
 
                   <td>
-                    💰 Savings
+                    <span className="category-label-with-icon"><span className="category-icon" style={{ "--category-colour": "var(--purple)", width: 26, height: 26 }} aria-hidden="true"><span className="material-symbols-outlined" style={{ fontSize: 16 }}>savings</span></span>Savings</span>
                   </td>
 
                   <td>
@@ -939,7 +946,10 @@ function RecommendationsBody({
                     <tr key={item.category}>
 
                       <td>
-                        {meta.icon} {meta.label}
+                        <span className="category-label-with-icon">
+                          <CategoryIcon category={item.category} size={26} />
+                          {meta.label}
+                        </span>
                       </td>
 
                       <td>
@@ -1251,7 +1261,7 @@ function RecommendationsBody({
                     return (
 
                       <li className="plan-preview-row" key={item.category}>
-                        <span>{meta.icon} {meta.label}</span>
+                        <span className="category-label-with-icon"><CategoryIcon category={item.category} size={24} />{meta.label}</span>
                         <span>
                           {formatCurrency(item.amount)} → {formatCurrency(item.suggested_amount)}
                         </span>
@@ -1262,7 +1272,7 @@ function RecommendationsBody({
                   })}
 
                   <li className="plan-preview-row plan-preview-row-savings">
-                    <span>💰 Savings</span>
+                    <span><span className="material-symbols-outlined inline-icon" aria-hidden="true">savings</span> Savings</span>
                     <span>
                       {formatCurrency(result.spending_plan.savings.current_amount)} →{" "}
                       {formatCurrency(result.spending_plan.savings.suggested_amount)}
@@ -1336,7 +1346,7 @@ function RecommendationsBody({
                     return (
 
                       <li className="plan-preview-row" key={item.category}>
-                        <span>{meta.icon} {meta.label}</span>
+                        <span className="category-label-with-icon"><CategoryIcon category={item.category} size={24} />{meta.label}</span>
                         <span>
                           {formatCurrency(item.amount)} → {formatCurrency(item.suggested_amount)}
                         </span>
@@ -1347,7 +1357,7 @@ function RecommendationsBody({
                   })}
 
                   <li className="plan-preview-row plan-preview-row-savings">
-                    <span>💰 Monthly Savings</span>
+                    <span><span className="material-symbols-outlined inline-icon" aria-hidden="true">savings</span> Monthly Savings</span>
                     <span>
                       {formatCurrency(result.spending_plan.savings.current_amount)} →{" "}
                       {formatCurrency(result.spending_plan.savings.suggested_amount)}
@@ -1416,7 +1426,7 @@ function RecommendationsBody({
                     return (
 
                       <li className="plan-preview-row" key={item.category}>
-                        <span>{meta.icon} {meta.label}</span>
+                        <span className="category-label-with-icon"><CategoryIcon category={item.category} size={24} />{meta.label}</span>
                         <span>
                           {formatCurrency(item.amount)} → <strong>{formatCurrency(item.suggested_amount)}</strong>
                         </span>
@@ -1427,7 +1437,7 @@ function RecommendationsBody({
                   })}
 
                   <li className="plan-preview-row plan-preview-row-savings">
-                    <span>💰 Monthly Savings Target</span>
+                    <span><span className="material-symbols-outlined inline-icon" aria-hidden="true">savings</span> Monthly Savings Target</span>
                     <span>
                       {formatCurrency(result.spending_plan.savings.current_amount)} →{" "}
                       <strong>{formatCurrency(result.spending_plan.savings.suggested_amount)}</strong>

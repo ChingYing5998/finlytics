@@ -1,4 +1,5 @@
 import { BEHAVIOUR_META, formatMonthLabel } from "../pages/aiAnalysisShared";
+import BehaviourIcon from "./BehaviourIcon";
 
 const BEHAVIOUR_DESCRIPTIONS = {
   Healthy: "You are generally managing your spending well. Keep up your good financial habits!",
@@ -34,7 +35,7 @@ function AnalysisPeriodHeader({ result, month }) {
 
       <div className={`behaviour-banner analysis-behaviour-banner ${behaviourMeta.className}`}>
 
-        <p className="analysis-behaviour-label">{behaviourMeta.icon} Your Spending Behaviour</p>
+        <p className="analysis-behaviour-label"><BehaviourIcon behaviour={result.spending_behaviour} /> Your Spending Behaviour</p>
 
         <p className="analysis-behaviour-value">{result.spending_behaviour}</p>
 
@@ -47,7 +48,7 @@ function AnalysisPeriodHeader({ result, month }) {
       <div className="analysis-period-card">
 
         <p className="analysis-period-label">
-          <span className="section-icon-badge section-icon-badge-accent">📅</span>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">calendar_month</span></span>
           Analysis Period
         </p>
 

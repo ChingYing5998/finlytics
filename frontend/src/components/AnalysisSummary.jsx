@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import MoneyBreakdown from "./MoneyBreakdown";
+import BehaviourIcon from "./BehaviourIcon";
 import {
   BEHAVIOUR_META,
   featureDisplayName,
@@ -215,7 +216,7 @@ function AnalysisSummary({ result, month }) {
 
         <div className={`behaviour-banner analysis-behaviour-banner ${behaviourMeta.className}`}>
 
-          <p className="analysis-behaviour-label">{behaviourMeta.icon} Your Spending Behaviour</p>
+          <p className="analysis-behaviour-label"><BehaviourIcon behaviour={result.spending_behaviour} /> Your Spending Behaviour</p>
 
           <p className="analysis-behaviour-value">{result.spending_behaviour}</p>
 
@@ -236,7 +237,7 @@ function AnalysisSummary({ result, month }) {
               <div className="probability-mini-row" key={className}>
 
                 <span className="probability-mini-label">
-                  {BEHAVIOUR_META[className]?.icon} {className}
+                  <BehaviourIcon behaviour={className} /> {className}
                 </span>
 
                 <div className="probability-bar-track">
@@ -261,7 +262,7 @@ function AnalysisSummary({ result, month }) {
         <div className="analysis-period-card">
 
           <p className="analysis-period-label">
-            <span className="section-icon-badge section-icon-badge-accent">📅</span>
+            <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">calendar_month</span></span>
             Analysis Period
           </p>
 

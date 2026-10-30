@@ -362,6 +362,7 @@ function AnalysisSummary({ result, month }) {
           <div className="shap-plain-words">
 
             <p className="shap-plain-words-title">In plain words</p>
+            <p className="shap-plain-words-hint">The number on the right is each ratio&apos;s SHAP value, the same as its bar in the plot.</p>
 
             <ul>
               {shapInPlainWords.map((item) => (
@@ -369,7 +370,10 @@ function AnalysisSummary({ result, month }) {
                   <span className={`material-symbols-outlined ${item.raised ? "shap-plain-up" : "shap-plain-down"}`} aria-hidden="true">
                     {item.raised ? "arrow_upward" : "arrow_downward"}
                   </span>
-                  <span>{item.text}.</span>
+                  <span className="shap-plain-text">{item.text}.</span>
+                  <span className={`shap-plain-value ${item.raised ? "shap-plain-up" : "shap-plain-down"}`}>
+                    {item.raised ? "+" : "−"}{Math.abs(item.value).toFixed(2)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -384,20 +388,10 @@ function AnalysisSummary({ result, month }) {
 
           </div>
 
-          {result.shap_waterfall_png ? (
-
-            // The plot already shows these values, so the exact numbers
-            // are folded away instead of repeated
-            <details className="shap-values-details">
-              <summary>Show exact SHAP values</summary>
-              <p className="section-description shap-rounding-note">
-                These are the same values as the plot, to 4 decimal places - the plot rounds them
-                to 2 (e.g. +0.8793 shows as +0.88).
-              </p>
-              {shapTable}
-            </details>
-
-          ) : shapTable}
+          {/* The plain-words list already gives each ratio's SHAP value
+              (same 2 decimals as the plot), so the table is only needed
+              when there's no plot to show */}
+          {!result.shap_waterfall_png && shapTable}
 
         </div>
 

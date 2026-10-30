@@ -528,6 +528,48 @@ function Dashboard() {
   const topCategoryTotal = topCategoryEntries.reduce((sum, [, amount]) => sum + amount, 0);
   const topCategoryLoading = donutRange === "last" && prevMonthLoading;
 
+  // ---- This Month's Focus: one personalised line from data the page
+  // already has - the latest AI result, the month's biggest category,
+  // and the single most useful next step (an over-budget category
+  // first, then one close to its limit, then a pending savings goal).
+  const roundedRM = (amount) => `RM${Math.round(amount).toLocaleString()}`;
+
+  const focusTotals = {};
+  monthExpenses.forEach((expense) => {
+    const { incomeFunded } = splitFundingSource(expense);
+    if (incomeFunded > 0) {
+      focusTotals[expense.category] = (focusTotals[expense.category] || 0) + incomeFunded;
+    }
+  });
+  const focusEntries = Object.entries(focusTotals).sort((a, b) => b[1] - a[1]);
+  const focusTotal = focusEntries.reduce((sum, [, amount]) => sum + amount, 0);
+  const focusTop = focusEntries[0];
+
+  const focusBudgets = (budgetData?.categories || [])
+    .filter((row) => row.budget_amount > 0)
+    .map((row) => ({ ...row, used: row.actual_amount / row.budget_amount }));
+  const focusOver = focusBudgets
+    .filter((row) => row.used > 1)
+    .sort((a, b) => (b.actual_amount - b.budget_amount) - (a.actual_amount - a.budget_amount))[0];
+  const focusNear = focusBudgets
+    .filter((row) => row.used >= 0.8 && row.used <= 1)
+    .sort((a, b) => b.used - a.used)[0];
+  const focusGoal = savingsGoals.find((goal) =>
+    goal.status === "Active" && goal.contribution_amount > 0 && goal.period_remaining > 0
+  );
+
+  const focusAction = focusOver
+    ? <>{getCategoryMeta(focusOver.category).label} is <strong>{roundedRM(focusOver.actual_amount - focusOver.budget_amount)} over</strong> its budget, so try to hold back on it for the rest of the month.</>
+    : focusNear
+      ? <>{getCategoryMeta(focusNear.category).label} has used <strong>{Math.round(focusNear.used * 100)}%</strong> of its budget - keep an eye on it.</>
+      : focusGoal
+        ? <>Add <strong>{roundedRM(focusGoal.period_remaining)}</strong> to your {focusGoal.name} goal {GOAL_PERIOD_PHRASE[focusGoal.contribution_frequency] || "this month"}.</>
+        : focusBudgets.length > 0
+          ? <>You&apos;re within all your budgets - keep it up.</>
+          : <>Set a budget to get a spending target here.</>;
+
+  const showFocus = Boolean(behaviour) || focusTotal > 0;
+
   const notifications = [];
 
   // Live alerts carry no DB id - "read" is tracked locally by the
@@ -833,6 +875,30 @@ function Dashboard() {
             >
               Not Now
             </button>
+          </div>
+
+        </div>
+
+      )}
+
+      {showFocus && (
+
+        <div className="focus-banner">
+
+          <span className="focus-banner-icon" aria-hidden="true">
+            <span className="material-symbols-outlined">track_changes</span>
+          </span>
+
+          <div>
+            <p className="focus-banner-title">This Month&apos;s Focus</p>
+            <p className="focus-banner-text">
+              {behaviour && <>Your latest analysis says your spending is <strong>{behaviour}</strong>. </>}
+              {focusTop && (
+                <>Your biggest spending this month is <strong>{getCategoryMeta(focusTop[0]).label}</strong>{" "}
+                ({Math.round((focusTop[1] / focusTotal) * 100)}%). </>
+              )}
+              {focusAction}
+            </p>
           </div>
 
         </div>

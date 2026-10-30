@@ -1599,14 +1599,10 @@ select option {
   line-height: 1.5;
 }
 
+/* The Recommendation part uses the same label and paragraph styles as
+   "Why this recommendation?" above it, so the two read as a pair. */
 .rec-card-recommendation-box {
   margin-top: 12px;
-
-  p {
-    margin: 2px 0 0;
-    font-size: 13px;
-    color: var(--text-h);
-  }
 }
 
 .rec-card-footer {

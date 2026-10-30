@@ -7287,3 +7287,17 @@ select option {
 .budget-modal-tip .material-symbols-outlined {
   color: var(--accent);
 }
+
+
+/* Create Category tip: lightbulb icon beside the text */
+.category-modal-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--warning);
+    flex-shrink: 0;
+  }
+}

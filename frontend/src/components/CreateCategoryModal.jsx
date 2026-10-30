@@ -3,17 +3,15 @@ import { useState } from "react";
 import { apiRequest } from "../api";
 
 
-const ICON_CHOICES = [
-  "📦", "🏠", "🛒", "🚗", "💡", "🎮", "🍜", "🏥", "🎓",
-  "💼", "🏢", "🎁", "💵", "🏦", "👶", "🛡️", "✈️", "🐾",
-  "🏋️", "💅", "📚", "❤️", "🎉", "🛠️", "📱", "🎵"
-];
+// Every custom category is shown with the same line "tag" icon across
+// the app (see CategoryIcon), so there's no icon to pick - the stored
+// icon is just the generic default.
+const DEFAULT_ICON = "📦";
 
 
 function CreateCategoryModal({ userId, type, onClose, onCreated }) {
 
   const [name, setName] = useState("");
-  const [icon, setIcon] = useState(ICON_CHOICES[0]);
   const [spendingType, setSpendingType] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -45,7 +43,7 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
           user_id: userId,
           type,
           name: trimmedName,
-          icon,
+          icon: DEFAULT_ICON,
           spending_type: type === "Expense" ? spendingType : null
         })
       });
@@ -54,7 +52,7 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
         category_id: data.category_id,
         type,
         name: trimmedName,
-        icon,
+        icon: DEFAULT_ICON,
         ml_mapping: null,
         is_default: 0,
         spending_type: type === "Expense" ? spendingType : null
@@ -82,7 +80,12 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
 
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
 
-        <h3>Create {type} Category</h3>
+        <h3>
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">category</span>
+          </span>
+          Create {type} Category
+        </h3>
 
         <form onSubmit={handleCreate}>
 
@@ -98,30 +101,6 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
               placeholder="e.g. Pet Food"
               autoFocus
             />
-
-          </div>
-
-          <div className="form-group">
-
-            <label>Icon</label>
-
-            <div className="icon-picker-grid">
-
-              {ICON_CHOICES.map((choice) => (
-
-                <button
-                  key={choice}
-                  type="button"
-                  className={`icon-picker-option ${icon === choice ? "icon-picker-option-selected" : ""}`}
-                  onClick={() => setIcon(choice)}
-                  aria-label={`Choose icon ${choice}`}
-                >
-                  {choice}
-                </button>
-
-              ))}
-
-            </div>
 
           </div>
 
@@ -166,10 +145,13 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
                 you can change it later in Settings.
               </p>
 
-              <div className="budget-modal-tip">
-                💡 Not sure? Choose Essential if the expense is generally
-                necessary for your regular needs. Choose Discretionary if
-                it's optional or lifestyle-related.
+              <div className="budget-modal-tip category-modal-tip">
+                <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                <span>
+                  Not sure? Choose Essential if the expense is generally
+                  necessary for your regular needs. Choose Discretionary if
+                  it&apos;s optional or lifestyle-related.
+                </span>
               </div>
 
             </div>

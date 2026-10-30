@@ -121,6 +121,17 @@ function AnalysisSummary({ result, month }) {
 
   const shapEntries = Object.entries(result.shap_explanation || {});
 
+  // Each ratio exactly as the SHAP plot shows it (the backend sends the
+  // plot's own rounded numbers), so the table and plain-words text never
+  // differ from the plot. Older results without them fall back to the
+  // ratio itself.
+  const shapRatioText = (feature) => {
+    const plotted = result.shap_feature_values?.[feature];
+    return typeof plotted === "number"
+      ? `${plotted.toFixed(2)}%`
+      : formatPercent(result.features[feature] ?? 0);
+  };
+
   // Plain-language reading of the SHAP values: the model's starting
   // point (average probability), where this user ended up, and each
   // ratio's push in everyday words, biggest effect first.
@@ -141,7 +152,7 @@ function AnalysisSummary({ result, month }) {
       feature,
       value,
       raised: value >= 0,
-      text: `${featureDisplayName(feature)} (${formatPercent(result.features[feature] ?? 0)}) ${value >= 0 ? "raised" : "lowered"} your chance of being ${result.spending_behaviour} ${shapStrength(value)}`
+      text: `${featureDisplayName(feature)} (${shapRatioText(feature)}) ${value >= 0 ? "raised" : "lowered"} your chance of being ${result.spending_behaviour} ${shapStrength(value)}`
     }));
 
   const maxAbsShap = shapEntries.length > 0
@@ -180,7 +191,7 @@ function AnalysisSummary({ result, month }) {
             </td>
 
             <td>
-              {formatPercent(result.features[feature] ?? 0)}
+              {shapRatioText(feature)}
             </td>
 
             <td>

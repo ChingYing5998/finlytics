@@ -14,7 +14,7 @@ from database import (
     get_monthly_trends
 )
 from preprocessing import compute_financial_profile
-from shap_utils import WATERFALL_FEATURE_NAMES, shap_waterfall_png
+from shap_utils import WATERFALL_FEATURE_NAMES, shap_waterfall_png, waterfall_display_values
 from recommendation import (
     recommendation_reference,
     build_spending_plan,
@@ -135,17 +135,25 @@ def _build_assessment_payload(user_id, detail):
     # probability, so the base value is that probability minus their sum
     shap_waterfall = None
 
+    # The ratios exactly as the plot shows them (see shap_utils.py)
+    plotted_ratios = waterfall_display_values([
+        profile["Savings_Rate"] * 100,
+        profile["Expense_Ratio"] * 100,
+        profile["Essential_Spending_Ratio"] * 100
+    ])
+
+    shap_feature_values = dict(zip(
+        ["Savings_Rate", "Expense_Ratio", "Essential_Spending_Ratio"],
+        plotted_ratios.tolist()
+    ))
+
     if has_shap:
         try:
             predicted_probability = detail[f"{detail['spending_behaviour']}_probability"]
             shap_waterfall = shap_waterfall_png(
                 list(shap_explanation.values()),
                 predicted_probability - sum(shap_explanation.values()),
-                [
-                    profile["Savings_Rate"] * 100,
-                    profile["Expense_Ratio"] * 100,
-                    profile["Essential_Spending_Ratio"] * 100
-                ],
+                plotted_ratios,
                 WATERFALL_FEATURE_NAMES
             )
         except Exception as error:
@@ -174,6 +182,7 @@ def _build_assessment_payload(user_id, detail):
         },
         "shap_explanation": shap_explanation if has_shap else None,
         "shap_waterfall_png": shap_waterfall,
+        "shap_feature_values": shap_feature_values,
         "top_shap_feature": get_top_shap_feature(shap_explanation) if has_shap else None,
         "feature_levels": feature_levels(profile),
         "feature_ranges": feature_ranges(),

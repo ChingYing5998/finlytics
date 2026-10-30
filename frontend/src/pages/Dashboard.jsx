@@ -7,6 +7,7 @@ import MonthNav, { getCurrentMonthStr, shiftMonthStr } from "../components/Month
 import IncomeExpensesChart from "../components/IncomeExpensesChart";
 import ExpenseCalendar from "../components/ExpenseCalendar";
 import AddExpenseModal from "../components/AddExpenseModal";
+import { BudgetProgressCard, SavingsGoalsCard } from "../components/DashboardProgressCards";
 import { getCategoryMeta, splitFundingSource } from "../components/CategoryDonutCard";
 import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
 import "../App.css";
@@ -1144,6 +1145,17 @@ function Dashboard() {
                 </div>
               )}
 
+              <p className="ai-card-meta">
+                {typeof summary.ai_insight[`${behaviour}_probability`] === "number" && (
+                  <>Confidence {formatPercent1(summary.ai_insight[`${behaviour}_probability`])} · </>
+                )}
+                Analysed for {monthLabel}
+              </p>
+
+              <Link to="/quick-analysis" className="card-header-link ai-card-quick-link">
+                Try different amounts in Quick Analysis →
+              </Link>
+
             </>
 
           ) : (
@@ -1154,12 +1166,21 @@ function Dashboard() {
               <Link to="/ai-analysis" className="predict-button dashboard-link-button">
                 Analyse My Spending →
               </Link>
+              <Link to="/quick-analysis" className="card-header-link">
+                Or try Quick Analysis with your own amounts →
+              </Link>
             </div>
 
           )}
 
         </div>
 
+      </div>
+
+
+      <div className="dashboard-grid-row">
+        <BudgetProgressCard budgetData={budgetData} />
+        <SavingsGoalsCard goals={savingsGoals} />
       </div>
 
 

@@ -3,6 +3,7 @@ import { NavLink, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import BrandMark from "./BrandMark";
 import ThemeToggle from "./ThemeToggle";
+import Toast from "./Toast";
 
 
 const NAV_ITEMS = [
@@ -97,6 +98,8 @@ function Layout() {
       <main className="app-main">
         <Outlet />
       </main>
+
+      <Toast />
 
     </div>
 

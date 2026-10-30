@@ -4,6 +4,7 @@ import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import CreateCategoryModal from "./CreateCategoryModal";
 import CategoryIcon from "./CategoryIcon";
+import { showToast } from "./toastEvents";
 import { categoryLabel } from "./categorySymbols";
 
 // Date/toISOString converts to UTC, which silently shifts the
@@ -188,6 +189,10 @@ function AddExpenseModal({
         isEditing
       });
 
+      if (activeType === "Expense") {
+        warnIfOverBudget(formData.category, formData.expense_date.slice(0, 7));
+      }
+
     }
 
     catch (err) {
@@ -204,6 +209,41 @@ function AddExpenseModal({
 
   };
 
+
+  // Overspending alert: after an expense is saved, check that
+  // category's budget for the month and pop up a warning at 80% used
+  // or over the limit. Runs after the modal has closed and never
+  // blocks saving - if the check fails, nothing is shown.
+  const warnIfOverBudget = (category, month) => {
+
+    apiRequest(`/budgets?user_id=${userId}&month=${month}`)
+      .then((data) => {
+
+        const row = (data.categories || []).find((item) => item.category === category);
+
+        if (!row || !(row.budget_amount > 0)) return;
+
+        const used = row.actual_amount / row.budget_amount;
+        const label = displayName(category);
+
+        if (used > 1) {
+          showToast({
+            tone: "danger",
+            text: `Heads up! You're RM${Math.round(row.actual_amount - row.budget_amount).toLocaleString()} over your ${label} budget this month.`
+          });
+        }
+
+        else if (used >= 0.8) {
+          showToast({
+            tone: "warning",
+            text: `Heads up! You've used ${Math.round(used * 100)}% of your ${label} budget this month.`
+          });
+        }
+
+      })
+      .catch(() => {});
+
+  };
 
   const handleSubmit = (event) => {
 

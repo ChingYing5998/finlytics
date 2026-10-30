@@ -7638,3 +7638,99 @@ select option {
   font-size: 12.5px;
   color: var(--text);
 }
+
+/* App-wide pop-up message (e.g. the overspending alert) */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px 12px 16px;
+  border-radius: 14px;
+  background: var(--text-h);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  animation: app-toast-in 0.2s ease-out;
+
+  .material-symbols-outlined {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+}
+
+.app-toast-danger > .material-symbols-outlined { color: #f87171; }
+.app-toast-warning > .material-symbols-outlined { color: #fbbf24; }
+.app-toast-success > .material-symbols-outlined { color: #34d399; }
+
+.app-toast-close {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+@keyframes app-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Dashboard: This Month's Focus banner */
+.focus-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--gradient);
+  color: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+.focus-banner-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+
+  .material-symbols-outlined {
+    font-size: 22px;
+  }
+}
+
+.focus-banner-title {
+  margin: 0 0 4px;
+  font-family: var(--heading);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.focus-banner-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.95;
+
+  strong {
+    font-weight: 700;
+  }
+}

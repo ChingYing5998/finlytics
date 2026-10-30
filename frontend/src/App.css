@@ -1563,16 +1563,20 @@ select option {
   gap: 16px;
 }
 
+/* White cards with a coloured strip on the left - the same style as
+   the plan's priority cards. A card that needs attention gets the
+   orange strip; the others the theme's slate blue. */
 .rec-card {
   border-radius: 14px;
   padding: 18px 20px;
   border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .rec-card-flagged {
-  border-color: var(--warning);
-  background: var(--warning-bg);
+  border-left-color: var(--warning);
 }
 
 .rec-card-header {

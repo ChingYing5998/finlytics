@@ -382,6 +382,17 @@ function RecommendationsBody({
   const withinRangeCount = result.spending_plan.categories.filter((item) => item.status === "Maintain").length;
   const specialNoteCount = result.spending_plan.categories.filter((item) => !item.has_reference_range).length;
 
+  // ---- Plain-language figures for the priority cards ----
+  // feature_ranges is the dataset Q25-Q75 behind each Low / Typical /
+  // High level, so the cards can say what "usual" means. Results saved
+  // before it existed simply leave the "most people" part out.
+  const featureRanges = result.feature_ranges || {};
+  const usualRange = (feature) => featureRanges[feature]
+    ? `${formatPercent1(featureRanges[feature].q25)}–${formatPercent1(featureRanges[feature].q75)}`
+    : null;
+  const savingsLevel = result.feature_levels?.Savings_Rate;
+  const firstFlagged = flaggedCategories[0];
+
   const visibleCategories = showAllCategories
     ? result.spending_plan.categories
     : result.spending_plan.categories.slice(0, 6);
@@ -1098,14 +1109,18 @@ function RecommendationsBody({
                         spending{flaggedCategories.every((item) => item.is_essential) ? " when practical" : ""}.
                       </p>
 
-                      {flaggedCategories[0].has_reference_range && (
+                      {firstFlagged.has_reference_range && (
                         <p className="financial-plan-priority-note">
-                          {categoryDisplay(flaggedCategories[0].category).label} is{" "}
-                          {formatCurrency(flaggedCategories[0].amount)}{" "}
-                          ({formatPercent1(flaggedCategories[0].percent_of_income)} of your income),
-                          above the usual{" "}
-                          {formatPercent1(flaggedCategories[0].reference_range.q25)}–{formatPercent1(flaggedCategories[0].reference_range.q75)}.
-                          {flaggedCategories[0].is_essential && " It's a need, so the plan doesn't cut it."}
+                          {categoryDisplay(firstFlagged.category).label} is{" "}
+                          {formatCurrency(firstFlagged.amount)} a month
+                          ({formatPercent1(firstFlagged.percent_of_income)} of your income). People with
+                          the same monthly money usually spend{" "}
+                          {formatCurrency(firstFlagged.reference_range.q25 * income)}–{formatCurrency(firstFlagged.reference_range.q75 * income)}{" "}
+                          ({formatPercent1(firstFlagged.reference_range.q25)}–{formatPercent1(firstFlagged.reference_range.q75)}),
+                          so you spend about{" "}
+                          <strong>{formatCurrency(Math.max(firstFlagged.amount - firstFlagged.reference_range.q75 * income, 0))} more</strong>.
+                          {firstFlagged.is_essential && " It's a need, so the plan doesn't cut it."}
+                          {CATEGORY_TIPS[firstFlagged.category] && <> Tip: {CATEGORY_TIPS[firstFlagged.category]}</>}
                         </p>
                       )}
                     </>
@@ -1122,21 +1137,37 @@ function RecommendationsBody({
 
               </li>
 
-              <li className="financial-plan-priority">
+              <li className={`financial-plan-priority ${savingsLevel === "Low" ? "financial-plan-priority-warning" : ""}`}>
 
-                <span className="section-icon-badge section-icon-badge-accent">
+                <span className={`section-icon-badge ${savingsLevel === "Low" ? "section-icon-badge-warning" : "section-icon-badge-accent"}`}>
                   <span className="material-symbols-outlined" aria-hidden="true">savings</span>
                 </span>
 
                 <div className="financial-plan-priority-body">
+
                   <span className="financial-plan-priority-label">Priority 2 · Savings</span>
+
                   <p className="financial-plan-priority-text">
-                    Maintain your current savings target of{" "}
-                    <strong>{formatCurrency(result.spending_plan.savings.current_amount)}/month</strong>.
+                    {savingsLevel === "Low" && featureRanges.Savings_Rate ? (
+                      <>Try to save at least <strong>{formatCurrency(featureRanges.Savings_Rate.q25 * income)} a month</strong>.</>
+                    ) : (
+                      <>Keep saving <strong>{formatCurrency(result.spending_plan.savings.current_amount)} a month</strong>.</>
+                    )}
                   </p>
+
                   <p className="financial-plan-priority-note">
-                    That&apos;s {formatPercent1(result.spending_plan.savings.current_rate)} of your income.
+                    {savingsLevel === "Low"
+                      ? `You plan to save ${formatCurrency(result.spending_plan.savings.current_amount)} (${formatPercent1(result.spending_plan.savings.current_rate)} of your income)`
+                      : `That's ${formatPercent1(result.spending_plan.savings.current_rate)} of your income`}
+                    {usualRange("Savings_Rate") ? (
+                      savingsLevel === "High"
+                        ? ` - more than most people, who save ${usualRange("Savings_Rate")}. Great job, keep it going.`
+                        : savingsLevel === "Low"
+                          ? `, while most people save ${usualRange("Savings_Rate")}. Even a small increase builds a safety buffer.`
+                          : `, in line with most people (${usualRange("Savings_Rate")}).`
+                    ) : "."}
                   </p>
+
                 </div>
 
               </li>
@@ -1148,14 +1179,25 @@ function RecommendationsBody({
                 </span>
 
                 <div className="financial-plan-priority-body">
+
                   <span className="financial-plan-priority-label">Priority 3 · Monitoring</span>
+
                   <p className="financial-plan-priority-text">
-                    Track your Expense Ratio and essential spending each month.
+                    Keep an eye on your total spending and your spending on needs each month.
                   </p>
+
                   <p className="financial-plan-priority-note">
-                    Expense Ratio now: {formatPercent1(result.features.Expense_Ratio)} · Essential
-                    Spending Ratio now: {formatPercent1(result.features.Essential_Spending_Ratio)}
+                    Right now you spend{" "}
+                    <strong>{formatCurrency(result.features.Expense_Ratio * income)}</strong>{" "}
+                    ({formatPercent1(result.features.Expense_Ratio)} of your income) in total
+                    {usualRange("Expense_Ratio") && ` - most people spend ${usualRange("Expense_Ratio")}`}, and{" "}
+                    <strong>{formatCurrency(result.features.Essential_Spending_Ratio * income)}</strong>{" "}
+                    ({formatPercent1(result.features.Essential_Spending_Ratio)}) on needs
+                    such as rent, groceries, bills and healthcare
+                    {usualRange("Essential_Spending_Ratio") && ` - most people spend ${usualRange("Essential_Spending_Ratio")}`}.
+                    Run this analysis again next month to see how it changes.
                   </p>
+
                 </div>
 
               </li>

@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { formatCurrency } from "../pages/aiAnalysisShared";
 import { MONEY_PARTS as PARTS, share } from "./moneyParts";
 
@@ -85,7 +87,7 @@ const PART_COLOURS = {
 
 // Donut version of the bar for the AI Analysis page: each part's share
 // of the month's money, with the money in shown in the middle.
-function MoneyDonut({ amounts }) {
+function MoneyDonut({ amounts, activeKey = null, onSelect = () => {} }) {
 
   const { income, needs, wants, other = 0, saving } = amounts;
   const values = { needs, wants, other, saving, left: Math.max(income - needs - wants - other - saving, 0) };
@@ -112,12 +114,15 @@ function MoneyDonut({ amounts }) {
             return (
               <circle
                 key={part.key}
+                className="money-donut-seg"
+                opacity={activeKey && activeKey !== part.key ? 0.3 : 1}
+                onClick={() => onSelect(activeKey === part.key ? null : part.key)}
                 cx={size / 2}
                 cy={size / 2}
                 r={radius}
                 fill="none"
                 stroke={PART_COLOURS[part.key]}
-                strokeWidth={stroke}
+                strokeWidth={activeKey === part.key ? stroke + 4 : stroke}
                 strokeDasharray={`${visible} ${circumference - visible}`}
                 strokeDashoffset={-start}
               >
@@ -128,8 +133,19 @@ function MoneyDonut({ amounts }) {
         </g>
       </svg>
       <div className="money-donut-hole">
-        <span className="money-donut-value">{formatCurrency(income)}</span>
-        <span className="money-donut-label">Money in</span>
+        {activeKey ? (
+          <>
+            <span className="money-donut-value">{formatCurrency(values[activeKey])}</span>
+            <span className="money-donut-label">
+              {PARTS.find((part) => part.key === activeKey)?.label} · {share(values[activeKey], income)}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="money-donut-value">{formatCurrency(income)}</span>
+            <span className="money-donut-label">Money in</span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -141,6 +157,10 @@ const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
 
 
 function MoneyBreakdown({ result }) {
+
+  // The part (Needs, Wants…) tapped on the donut or legend - its amount
+  // and share replace "Money in" in the middle of the donut
+  const [activePart, setActivePart] = useState(null);
 
   const income = result.features.Income;
   const categories = result.spending_plan?.categories || [];
@@ -178,8 +198,8 @@ function MoneyBreakdown({ result }) {
       </p>
 
       <div className="money-donut-layout">
-        <MoneyDonut amounts={amounts} />
-        <MoneyLegend amounts={amounts} />
+        <MoneyDonut amounts={amounts} activeKey={activePart} onSelect={setActivePart} />
+        <MoneyLegend amounts={amounts} activeKey={activePart} onSelect={setActivePart} />
       </div>
 
       <p className="money-insight"><span className="material-symbols-outlined inline-icon" aria-hidden="true">lightbulb</span> {insight}</p>

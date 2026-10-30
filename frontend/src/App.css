@@ -7883,3 +7883,12 @@ button.card-header-link {
     font-size: 18px;
   }
 }
+
+/* Export report: choose which AI analysis goes in the PDF */
+.export-analysis-picker {
+  margin-top: 12px;
+
+  select {
+    width: 100%;
+  }
+}

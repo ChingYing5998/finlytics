@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { API_BASE } from "../api";
+import { API_BASE, apiRequest } from "../api";
+import { formatMonthLabel } from "../pages/aiAnalysisShared";
 
 
 const REPORT_GROUPS = [
@@ -58,6 +59,17 @@ function ExportReportModal({ userId, onClose }) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
 
+  // Every saved analysis (monthly and Quick Analysis), so the user can
+  // choose which one goes into the AI Spending Analysis section
+  const [analyses, setAnalyses] = useState([]);
+  const [chosenAnalysisId, setChosenAnalysisId] = useState("");
+
+  useEffect(() => {
+    apiRequest(`/financial-history?user_id=${userId}`)
+      .then((data) => setAnalyses([...(data.history || [])].reverse()))
+      .catch(() => setAnalyses([]));
+  }, [userId]);
+
   const toggleGroup = (key) => {
     setGroups((current) => ({ ...current, [key]: !current[key] }));
   };
@@ -66,6 +78,33 @@ function ExportReportModal({ userId, onClose }) {
 
   const customRangeInvalid = periodMode === "custom" &&
     (!customFrom || !customTo || customFrom > customTo);
+
+  // Months in the chosen period, oldest first (same rule as the backend)
+  const periodMonths = (() => {
+    if (periodMode === "custom") {
+      if (customRangeInvalid) return [];
+      const list = [];
+      for (let month = customFrom; month <= customTo; month = shiftMonthStr(month, 1)) list.push(month);
+      return list;
+    }
+    const count = { this_month: 1, last_3: 3, last_6: 6 }[periodMode];
+    return Array.from({ length: count }, (_, i) => shiftMonthStr(todayMonthStr(), i - count + 1));
+  })();
+
+  // Analyses in the period: monthly ones for a month in it, Quick
+  // Analysis ones run during it (newest first)
+  const periodAnalyses = analyses.filter((entry) =>
+    periodMonths.includes(entry.analysed_month || (entry.created_at || "").slice(0, 7))
+  );
+
+  const analysisLabel = (entry) => {
+    const runOn = new Date(entry.created_at).toLocaleString(undefined, {
+      day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+    const type = entry.analysed_month ? `Monthly - ${formatMonthLabel(entry.analysed_month)}` : "Quick Analysis";
+    const confidence = entry[`${entry.spending_behaviour}_probability`];
+    return `${type} · ${entry.spending_behaviour}${typeof confidence === "number" ? ` ${(confidence * 100).toFixed(2)}%` : ""} · ${runOn}`;
+  };
 
   const handleGenerate = async () => {
 
@@ -80,8 +119,14 @@ function ExportReportModal({ userId, onClose }) {
         ? `from_month=${customFrom}&to_month=${customTo}`
         : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`;
 
+      // Only send the chosen analysis if it's still in the period
+      const analysisParam = groups.ai_spending_analysis &&
+        periodAnalyses.some((entry) => String(entry.prediction_id) === chosenAnalysisId)
+        ? `&prediction_id=${chosenAnalysisId}`
+        : "";
+
       const response = await fetch(
-        `${API_BASE}/export/report?user_id=${userId}&groups=${selectedGroups.join(",")}&${periodParams}`
+        `${API_BASE}/export/report?user_id=${userId}&groups=${selectedGroups.join(",")}&${periodParams}${analysisParam}`
       );
 
       if (!response.ok) {
@@ -216,6 +261,33 @@ function ExportReportModal({ userId, onClose }) {
           </label>
 
         ))}
+
+        {groups.ai_spending_analysis && (
+
+          <div className="form-group export-analysis-picker">
+
+            <label htmlFor="export_report_analysis">Which AI analysis to include</label>
+
+            <select
+              id="export_report_analysis"
+              value={chosenAnalysisId}
+              onChange={(event) => setChosenAnalysisId(event.target.value)}
+            >
+              <option value="">Latest monthly analysis in this period</option>
+              {periodAnalyses.map((entry) => (
+                <option key={entry.prediction_id} value={entry.prediction_id}>
+                  {analysisLabel(entry)}
+                </option>
+              ))}
+            </select>
+
+            {periodAnalyses.length === 0 && (
+              <p className="form-hint">No analyses were run in this period.</p>
+            )}
+
+          </div>
+
+        )}
 
         {error && <p className="form-error">{error}</p>}
 

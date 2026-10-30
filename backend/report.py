@@ -367,13 +367,41 @@ def _shap_strength(value):
     return "slightly"
 
 
-def _ai_summary_elements(user_id, month_list):
+def _analysis_row_by_id(user_id, prediction_id):
 
-    rows = _analysis_rows(user_id, month_list)
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT
+            p.prediction_id, p.created_at, p.spending_behaviour,
+            p.Healthy_probability, p.Moderate_probability, p.Unhealthy_probability,
+            f.month AS analysed_month, f.Income, f.Desired_Savings, f.Rent,
+            f.Groceries, f.Transport, f.Utilities, f.Entertainment, f.Eating_Out,
+            f.Miscellaneous, f.Healthcare, f.Education, f.Insurance, f.Loan_Repayment
+        FROM predictions p
+        JOIN financial_data f ON f.financial_id = p.financial_id
+        WHERE p.prediction_id = ? AND p.user_id = ?
+    """, (prediction_id, user_id))
+
+    row = cursor.fetchone()
+
+    connection.close()
+
+    return dict(row) if row else None
+
+
+def _ai_summary_elements(user_id, month_list, prediction_id=None):
+
+    # The analysis the user picked in the export form; otherwise the
+    # latest monthly analysis in the period
+    if prediction_id:
+        latest = _analysis_row_by_id(user_id, prediction_id)
+    else:
+        rows = _analysis_rows(user_id, month_list)
+        latest = rows[-1] if rows else None
 
     elements = [Paragraph("AI Spending Analysis", STYLE_SECTION)]
-
-    latest = rows[-1] if rows else None
 
     if not latest:
         elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
@@ -381,10 +409,12 @@ def _ai_summary_elements(user_id, month_list):
 
     behaviour = latest["spending_behaviour"]
     confidence = latest.get(f"{behaviour}_probability") or 0
-    month = latest["analysed_month"] or (latest["created_at"] or "")[:7]
+    month = latest["analysed_month"]
+    run_on = (latest["created_at"] or "")[:16].replace("T", " ")
+    which = f"Monthly - {_month_label(month)}" if month else "Quick Analysis"
 
     result_box = Table([[Paragraph(
-        f"Latest analysis ({_month_label(month)}): <b>{behaviour}</b> "
+        f"{which} (run on {run_on}): <b>{behaviour}</b> "
         f"&nbsp;·&nbsp; Confidence <b>{confidence * 100:.2f}%</b>",
         STYLE_RESULT
     )]], colWidths=[174 * mm])
@@ -654,7 +684,7 @@ def export_comparison():
         return jsonify({"error": f"Comparison report generation failed: {error}"}), 500
 
 
-def _build_pdf(user, groups, month_list):
+def _build_pdf(user, groups, month_list, prediction_id=None):
 
     buffer = io.BytesIO()
 
@@ -697,7 +727,7 @@ def _build_pdf(user, groups, month_list):
     # "shap_explanation" / "recommendations" are still accepted from
     # older requests, but are part of this same block.
     if any(group in groups for group in ("ai_spending_analysis", "shap_explanation", "recommendations")):
-        story.extend(_ai_summary_elements(user["user_id"], month_list))
+        story.extend(_ai_summary_elements(user["user_id"], month_list, prediction_id))
 
     if "transaction_details" in groups:
         story.extend(_transaction_details_elements(user["user_id"], month_list))
@@ -775,9 +805,11 @@ def export_report():
 
         month_list = _month_range(months)
 
+    prediction_id = request.args.get("prediction_id", type=int)
+
     try:
 
-        buffer = _build_pdf(user, groups, month_list)
+        buffer = _build_pdf(user, groups, month_list, prediction_id)
 
         return send_file(
             buffer,

@@ -583,6 +583,11 @@ select option {
   align-items: center;
   justify-content: center;
   font-size: 22px;
+  color: currentColor;
+
+  .material-symbols-outlined {
+    font-size: 26px;
+  }
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.55);
 }
@@ -600,6 +605,11 @@ select option {
 .ai-main-factor-icon {
   font-size: 16px;
   flex-shrink: 0;
+  color: var(--warning);
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
 }
 
 .ai-main-factor-title {
@@ -2834,16 +2844,49 @@ select option {
   }
 }
 
+/* Header links ("View Budgets →") look like small buttons, so it's
+   clear they can be tapped */
 .card-header-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-bg);
   font-size: 13px;
   font-weight: 700;
   color: var(--accent);
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
 
   &:hover {
-    text-decoration: underline;
+    background: var(--accent);
+    color: #fff;
+  }
+}
+
+/* Full-width light button at the bottom of a card ("View All
+   Transactions →") instead of an underlined link */
+.card-wide-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    background: var(--accent);
+    color: #fff;
   }
 }
 
@@ -3011,6 +3054,11 @@ select option {
 .budget-nudge-icon {
   font-size: 28px;
   flex-shrink: 0;
+  color: var(--warning);
+
+  .material-symbols-outlined {
+    font-size: 28px;
+  }
 }
 
 .budget-nudge-body {
@@ -3098,12 +3146,6 @@ select option {
   margin: 10px 0 18px;
 }
 
-.category-bar-view-all-link {
-  display: block;
-  text-align: center;
-  margin-top: 14px;
-}
-
 .dashboard-empty-state {
   display: flex;
   flex-direction: column;
@@ -3116,6 +3158,10 @@ select option {
 .dashboard-empty-icon {
   font-size: 34px;
   opacity: 0.55;
+
+  .material-symbols-outlined {
+    font-size: 36px;
+  }
 }
 
 .dashboard-empty-state p {
@@ -3380,11 +3426,6 @@ select option {
   margin: 12px 0 0;
   font-size: 12.5px;
   color: var(--text);
-}
-
-.ai-card-quick-link {
-  display: inline-block;
-  margin-top: 10px;
 }
 
 .dashboard-header-action-button {
@@ -3659,6 +3700,9 @@ select option {
 }
 
 .trend-bar-tooltip-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--surface);
@@ -5415,12 +5459,6 @@ select option {
 .day-panel-category-label {
   font-size: 10.5px;
   color: var(--text);
-  text-align: center;
-}
-
-.day-panel-view-all-link {
-  display: block;
-  margin-top: 12px;
   text-align: center;
 }
 

@@ -1008,7 +1008,7 @@ function Dashboard() {
           </button>
 
           <Link to={`/expenses?month=${selectedMonth}`} className="card-wide-button">
-            View All Transactions →
+            View All Transactions
           </Link>
 
         </div>
@@ -1105,7 +1105,7 @@ function Dashboard() {
               </ul>
 
               <Link to="/expenses" className="card-wide-button">
-                View All Categories →
+                View All Categories
               </Link>
 
             </>
@@ -1119,7 +1119,7 @@ function Dashboard() {
           <div className="card-header-row">
             <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>AI Spending Behaviour</h3>
             {summary.ai_insight && (
-              <Link to="/ai-analysis" className="card-header-link">View Analysis →</Link>
+              <Link to="/ai-analysis" className="card-header-link">View Analysis</Link>
             )}
           </div>
 
@@ -1162,7 +1162,7 @@ function Dashboard() {
               </p>
 
               <Link to="/quick-analysis" className="card-wide-button">
-                Try different amounts in Quick Analysis →
+                Try different amounts in Quick Analysis
               </Link>
 
             </>
@@ -1173,10 +1173,10 @@ function Dashboard() {
               <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>
               <p>No analysis yet. Add enough data to see your spending behaviour.</p>
               <Link to="/ai-analysis" className="predict-button dashboard-link-button">
-                Analyse My Spending →
+                Analyse My Spending
               </Link>
               <Link to="/quick-analysis" className="card-wide-button">
-                Or try Quick Analysis with your own amounts →
+                Or try Quick Analysis with your own amounts
               </Link>
             </div>
 

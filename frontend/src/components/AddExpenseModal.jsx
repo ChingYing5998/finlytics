@@ -244,7 +244,14 @@ function AddExpenseModal({
 
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
 
-        <h3>💳 {isEditing ? `Edit ${activeType}` : `Add ${activeType}`}</h3>
+        <h3>
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">
+              {activeType === "Income" ? "payments" : "receipt_long"}
+            </span>
+          </span>
+          {isEditing ? `Edit ${activeType}` : `Add ${activeType}`}
+        </h3>
 
         {!isEditing && (
 

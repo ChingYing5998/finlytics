@@ -2860,9 +2860,10 @@ select option {
   flex-shrink: 0;
   transition: background 0.15s, color 0.15s;
 
-  &:hover {
-    background: var(--accent);
-    color: #fff;
+  /* a slightly deeper tint on hover/tap - not the full dark fill */
+  &:hover,
+  &:active {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
 }
 
@@ -2884,9 +2885,10 @@ select option {
   text-decoration: none;
   transition: background 0.15s, color 0.15s;
 
-  &:hover {
-    background: var(--accent);
-    color: #fff;
+  /* a slightly deeper tint on hover/tap - not the full dark fill */
+  &:hover,
+  &:active {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
 }
 

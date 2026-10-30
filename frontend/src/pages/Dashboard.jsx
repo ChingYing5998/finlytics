@@ -623,7 +623,7 @@ function Dashboard() {
         <div className="dashboard-header-top">
 
           <div>
-            <h1 className="dashboard-title">{getGreeting()}, {user.name} 👋</h1>
+            <h1 className="dashboard-title">{getGreeting()}, {user.name}</h1>
             <p className="dashboard-header-sub">Here's your financial overview for {monthLabel}.</p>
           </div>
 

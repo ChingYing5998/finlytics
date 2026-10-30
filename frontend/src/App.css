@@ -2836,7 +2836,8 @@ select option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 12px;
 
   h3 {
@@ -3971,15 +3972,31 @@ select option {
   white-space: nowrap;
 }
 
+/* Two columns only when the page itself is wide enough (the sidebar
+   takes part of the window, so the window width misjudges it).
+   minmax(0, ...) stops the wide table or a long header from pushing a
+   column - and the whole page - past the screen edge. */
+.expenses-page {
+  container-type: inline-size;
+}
+
 .expenses-layout-row {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: stretch;
+}
 
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
+@container (min-width: 960px) {
+
+  .expenses-layout-row {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
+
+}
+
+.expenses-layout-row > * {
+  min-width: 0;
 }
 
 .expenses-side-col {
@@ -4200,9 +4217,8 @@ select option {
 }
 
 .expense-insight-icon {
-  font-size: 10px;
   flex-shrink: 0;
-  margin-top: 3px;
+  margin-top: 1px;
 }
 
 .expense-insight-warning {
@@ -4583,19 +4599,30 @@ select option {
   color: var(--warning);
 }
 
+/* Small light pill button, same as the dashboard's header buttons */
 .create-category-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--accent);
-  background: none;
+  background: var(--accent-bg);
   border: none;
+  border-radius: 999px;
   cursor: pointer;
-  padding: 6px 0;
-  margin: -6px 0 18px;
+  padding: 6px 12px 6px 9px;
+  margin: -4px 0 18px;
+  transition: background 0.15s;
 
-  &:hover {
-    text-decoration: underline;
+  .material-symbols-outlined {
+    font-size: 17px;
+  }
+
+  &:hover,
+  &:active {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
 }
 
@@ -7287,3 +7314,31 @@ select option {
 .budget-modal-tip .material-symbols-outlined {
   color: var(--accent);
 }
+
+
+/* Create Category tip: lightbulb icon beside the text */
+.category-modal-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--warning);
+    flex-shrink: 0;
+  }
+}
+
+/* Dates stay on one line in the transactions table ("2026-10-27") */
+.expenses-page .data-table td:first-child {
+  white-space: nowrap;
+}
+
+/* Insight icons take the row's tone colour */
+.expense-insight-icon .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.expense-insight-warning .expense-insight-icon { color: var(--warning); }
+.expense-insight-success .expense-insight-icon { color: var(--success); }
+.expense-insight-info .expense-insight-icon { color: var(--accent); }

@@ -810,7 +810,9 @@ function Dashboard() {
 
         <div className="stat-card stat-card-income">
           <div className="stat-card-top">
-            <span className="stat-card-icon">💰</span>
+            <span className="stat-card-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">payments</span>
+            </span>
             <span className="stat-label">Monthly Income</span>
             {Number.isFinite(summary.trends?.income) && (
               <div className="stat-card-trend">
@@ -825,7 +827,9 @@ function Dashboard() {
 
         <div className="stat-card stat-card-expense">
           <div className="stat-card-top">
-            <span className="stat-card-icon">💸</span>
+            <span className="stat-card-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+            </span>
             <span className="stat-label">Total Expenses</span>
             {Number.isFinite(summary.trends?.total_expenses) && (
               <div className="stat-card-trend">
@@ -840,7 +844,9 @@ function Dashboard() {
 
         <div className="stat-card stat-card-goals">
           <div className="stat-card-top">
-            <span className="stat-card-icon">🪙</span>
+            <span className="stat-card-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+            </span>
             <span className="stat-label">Saved to Goals</span>
             {Number.isFinite(summary.trends?.saved_to_goals) && (
               <div className="stat-card-trend">
@@ -857,7 +863,9 @@ function Dashboard() {
 
         <div className="stat-card stat-card-remaining">
           <div className="stat-card-top">
-            <span className="stat-card-icon">💵</span>
+            <span className="stat-card-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
+            </span>
             <span className="stat-label">Available Balance</span>
             {Number.isFinite(summary.trends?.remaining) && (
               <div className="stat-card-trend">

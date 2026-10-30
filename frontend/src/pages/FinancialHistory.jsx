@@ -775,7 +775,7 @@ function FinancialHistory() {
                 <h3>
                   {selectedEntry.analysed_month
                     ? formatMonthLabel(selectedEntry.analysed_month)
-                    : "—"}
+                    : "Quick Analysis"}
                 </h3>
 
                 <span className={`status-badge ${BEHAVIOUR_META[selectedEntry.spending_behaviour]?.className || ""}`}>
@@ -783,6 +783,13 @@ function FinancialHistory() {
                 </span>
 
               </div>
+
+              {!selectedEntry.analysed_month && (
+                <p className="section-description financial-history-quick-note">
+                  This analysis used amounts you entered in Quick Analysis, so it isn&apos;t linked to
+                  a month&apos;s recorded expenses - only the amounts you entered are shown.
+                </p>
+              )}
 
               <ul className="metric-row-list financial-summary-columns">
 
@@ -792,6 +799,7 @@ function FinancialHistory() {
                   <span className="metric-row-value">{formatCurrency(selectedEntry.Income)}</span>
                 </li>
 
+                {selectedMonthSummary && (
                 <li className="metric-row">
                   <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">receipt_long</span></span>
                   <span className="metric-row-label">Expenses</span>
@@ -799,7 +807,9 @@ function FinancialHistory() {
                     {selectedMonthSummary ? formatCurrency(selectedMonthSummary.total_expenses) : "—"}
                   </span>
                 </li>
+                )}
 
+                {selectedMonthSummary && (
                 <li className="metric-row">
                   <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span></span>
                   <span className="metric-row-label">Net Cash Flow</span>
@@ -811,7 +821,9 @@ function FinancialHistory() {
                     {selectedMonthSummary ? formatCurrency(selectedMonthSummary.net) : "—"}
                   </span>
                 </li>
+                )}
 
+                {selectedMonthSummary && (
                 <li className="metric-row">
                   <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">savings</span></span>
                   <span className="metric-row-label">Saved to Goals</span>
@@ -819,6 +831,7 @@ function FinancialHistory() {
                     {selectedMonthSummary ? formatCurrency(selectedMonthSummary.saved_to_goals) : "—"}
                   </span>
                 </li>
+                )}
 
                 <li className="metric-row">
                   <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">flag</span></span>
@@ -834,6 +847,7 @@ function FinancialHistory() {
                   </span>
                 </li>
 
+                {selectedExpenseRatio !== null && (
                 <li className="metric-row">
                   <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">trending_down</span></span>
                   <span className="metric-row-label">Expense Ratio</span>
@@ -841,6 +855,7 @@ function FinancialHistory() {
                     {selectedExpenseRatio !== null ? formatPercent1(selectedExpenseRatio) : "—"}
                   </span>
                 </li>
+                )}
 
               </ul>
 

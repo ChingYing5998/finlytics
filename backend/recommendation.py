@@ -108,7 +108,7 @@ def format_percent(ratio):
 
 def format_range(reference):
     return (
-        f"{format_percent(reference['q25'])}–"
+        f"{format_percent(reference['q25'])} – "
         f"{format_percent(reference['q75'])}"
     )
 

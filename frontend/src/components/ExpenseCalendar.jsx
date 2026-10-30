@@ -67,6 +67,17 @@ function getDayTotals(monthStr, expenses) {
 }
 
 
+// Short form for a phone-width calendar, where "RM1,100" can't fit a
+// day cell: no "RM", thousands as "k" (46, 270, 1.1k, 12k).
+function formatShortAmount(amount) {
+
+  if (amount >= 10000) return `${Math.round(amount / 1000)}k`;
+  if (amount >= 1000) return `${(amount / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+
+  return `${Math.round(amount)}`;
+
+}
+
 function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, todayStr }) {
 
   const [year, month] = monthStr.split("-").map(Number);
@@ -133,7 +144,10 @@ function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, today
                 {info && info.tier !== "none" && (
                   <span className={`calendar-day-dot calendar-day-dot-${info.tier}`} />
                 )}
-                {formatCurrency(info?.total || 0)}
+                <span className="calendar-day-amount calendar-day-amount-full">{formatCurrency(info?.total || 0)}</span>
+                <span className={`calendar-day-amount calendar-day-amount-short calendar-day-amount-${info?.tier || "none"}`}>
+                  {formatShortAmount(info?.total || 0)}
+                </span>
               </span>
             </button>
 

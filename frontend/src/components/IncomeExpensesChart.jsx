@@ -86,7 +86,7 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
                     {activeBar === incomeKey && (
                       <div className="trend-bar-tooltip">
                         <p className="trend-bar-tooltip-month">{monthLabel}</p>
-                        <p className="trend-bar-tooltip-line">💰 Income</p>
+                        <p className="trend-bar-tooltip-line"><span className="trend-legend-dot trend-legend-dot-income" /> Income</p>
                         <p className="trend-bar-tooltip-value">{formatCurrency(entry.income)}</p>
                         <p className="trend-bar-tooltip-sub">
                           {entry.income_count ?? 0} transaction{entry.income_count === 1 ? "" : "s"}
@@ -111,7 +111,7 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
                     {activeBar === expenseKey && (
                       <div className="trend-bar-tooltip">
                         <p className="trend-bar-tooltip-month">{monthLabel}</p>
-                        <p className="trend-bar-tooltip-line">💸 Expenses</p>
+                        <p className="trend-bar-tooltip-line"><span className="trend-legend-dot trend-legend-dot-expense" /> Expenses</p>
                         <p className="trend-bar-tooltip-value">{formatCurrency(entry.total_expenses)}</p>
                         <p className="trend-bar-tooltip-sub">
                           {entry.expense_count ?? 0} transaction{entry.expense_count === 1 ? "" : "s"}

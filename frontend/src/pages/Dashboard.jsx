@@ -15,9 +15,9 @@ import "../App.css";
 
 
 const BEHAVIOUR_META = {
-  Healthy: { face: "😊", className: "badge-healthy" },
-  Moderate: { face: "😐", className: "badge-moderate" },
-  Unhealthy: { face: "😟", className: "badge-unhealthy" }
+  Healthy: { face: "sentiment_satisfied", className: "badge-healthy" },
+  Moderate: { face: "sentiment_neutral", className: "badge-moderate" },
+  Unhealthy: { face: "sentiment_dissatisfied", className: "badge-unhealthy" }
 };
 
 const BEHAVIOUR_SHORT_CAPTIONS = {
@@ -777,7 +777,7 @@ function Dashboard() {
 
         <div className="budget-nudge-card budget-nudge-card-compact">
 
-          <span className="budget-nudge-icon">💡</span>
+          <span className="budget-nudge-icon"><span className="material-symbols-outlined" aria-hidden="true">lightbulb</span></span>
 
           <div className="budget-nudge-body">
             <p className="budget-nudge-title">You haven't set a budget for {monthLabel} yet</p>
@@ -969,7 +969,7 @@ function Dashboard() {
           {dayExpenses.length === 0 && (
 
             <div className="dashboard-empty-state day-panel-empty-state">
-              <span className="dashboard-empty-icon">🗓️</span>
+              <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">event_busy</span></span>
               <p>No expenses logged for this day.</p>
             </div>
 
@@ -1007,7 +1007,7 @@ function Dashboard() {
             + Add Expense for This Date
           </button>
 
-          <Link to={`/expenses?month=${selectedMonth}`} className="card-header-link day-panel-view-all-link">
+          <Link to={`/expenses?month=${selectedMonth}`} className="card-wide-button">
             View All Transactions →
           </Link>
 
@@ -1104,7 +1104,7 @@ function Dashboard() {
 
               </ul>
 
-              <Link to="/expenses" className="card-header-link category-bar-view-all-link">
+              <Link to="/expenses" className="card-wide-button">
                 View All Categories →
               </Link>
 
@@ -1117,7 +1117,7 @@ function Dashboard() {
         <div className="card">
 
           <div className="card-header-row">
-            <h3><span className="section-icon-badge section-icon-badge-accent">🤖</span>AI Spending Behaviour</h3>
+            <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>AI Spending Behaviour</h3>
             {summary.ai_insight && (
               <Link to="/ai-analysis" className="card-header-link">View Analysis →</Link>
             )}
@@ -1129,7 +1129,9 @@ function Dashboard() {
 
               <div className={`behaviour-banner behaviour-banner-row ${behaviourMeta.className}`}>
 
-                <span className="behaviour-banner-icon">{behaviourMeta.face}</span>
+                <span className="behaviour-banner-icon">
+                  <span className="material-symbols-outlined" aria-hidden="true">{behaviourMeta.face}</span>
+                </span>
 
                 <div>
                   <p className="behaviour-banner-title">{behaviour}</p>
@@ -1140,7 +1142,7 @@ function Dashboard() {
 
               {summary.ai_top_shap_feature && (
                 <div className="ai-main-factor-box">
-                  <span className="ai-main-factor-icon">💡</span>
+                  <span className="ai-main-factor-icon"><span className="material-symbols-outlined" aria-hidden="true">lightbulb</span></span>
                   <div>
                     <p className="ai-main-factor-title">
                       Main factor: {featureDisplayName(summary.ai_top_shap_feature)}
@@ -1159,7 +1161,7 @@ function Dashboard() {
                 Analysed for {monthLabel}
               </p>
 
-              <Link to="/quick-analysis" className="card-header-link ai-card-quick-link">
+              <Link to="/quick-analysis" className="card-wide-button">
                 Try different amounts in Quick Analysis →
               </Link>
 
@@ -1168,12 +1170,12 @@ function Dashboard() {
           ) : (
 
             <div className="dashboard-empty-state">
-              <span className="dashboard-empty-icon">🤖</span>
+              <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>
               <p>No analysis yet. Add enough data to see your spending behaviour.</p>
               <Link to="/ai-analysis" className="predict-button dashboard-link-button">
                 Analyse My Spending →
               </Link>
-              <Link to="/quick-analysis" className="card-header-link">
+              <Link to="/quick-analysis" className="card-wide-button">
                 Or try Quick Analysis with your own amounts →
               </Link>
             </div>

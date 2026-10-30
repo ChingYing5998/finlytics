@@ -17,7 +17,7 @@ from datetime import date, datetime
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
 from shap_utils import ExactShapExplainer, WATERFALL_FEATURE_NAMES, shap_waterfall_png
-from model_report import load_model_performance, log_prediction, measure_test_performance, stability_check
+from model_report import load_deployed_benchmark, load_model_performance, log_prediction, measure_test_performance, stability_check
 from recommendation import (
     generate_recommendations,
     build_spending_plan,
@@ -219,10 +219,10 @@ except Exception as error:
 # ==========================================================
 # Model Benchmark (measured every time the backend starts)
 # ==========================================================
-# Runs the loaded model on the labelled training (16,000) and test
-# (4,000) users saved by the notebook (results/01_clustered_dataset.csv)
-# - about 20 s on a CPU, a few seconds on a GPU.
-# Falls back to the notebook's saved figures if that file is missing.
+# Read from the notebook's saved benchmark
+# (results/11_deployed_model_benchmark.csv). If that file is missing,
+# the loaded model is run on the labelled training (16,000) and test
+# (4,000) users instead - about 20 s on a CPU.
 # Printed once at start-up and shown to the user as a static benchmark
 # banner - see model_report.py.
 
@@ -231,7 +231,12 @@ except Exception as error:
 # default; start the backend with STABILITY_CHECK=0 to turn it off.
 STABILITY_CHECK = os.environ.get("STABILITY_CHECK", "1") != "0"
 
-MODEL_PERFORMANCE = measure_test_performance(
+# Offline benchmark saved by the notebook - no model runs at start-up.
+# Only if that file is missing is it re-measured from the loaded model
+# (about 20 s on a CPU).
+MODEL_PERFORMANCE = load_deployed_benchmark(
+    os.path.join(BASE_DIR, "results")
+) or measure_test_performance(
     model,
     feature_names,
     os.path.join(BASE_DIR, "results", "01_clustered_dataset.csv")
@@ -254,7 +259,7 @@ _context_match = re.search(
     (NOTEBOOK_PERFORMANCE or {}).get("configuration", "")
 )
 
-_reference_profiles = getattr(model, "n_train_samples_", None) or (
+_reference_profiles = _benchmark_source.get("reference_profiles") or getattr(model, "n_train_samples_", None) or (
     _context_match.group(1).replace(",", "") if _context_match else None
 )
 

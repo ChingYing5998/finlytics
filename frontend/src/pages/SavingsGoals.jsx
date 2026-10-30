@@ -243,8 +243,7 @@ function SavingsGoals() {
         </h2>
 
         <p className="section-description">
-          Used as "Desired Savings" whenever you run an AI Spending
-          Analysis, instead of entering it manually each time.
+          How much you plan to save each month.
         </p>
 
         <form onSubmit={handleSaveMonthlyTarget}>
@@ -299,14 +298,13 @@ function SavingsGoals() {
 
           <div>
 
-            <h2>Savings Goals</h2>
+            <h2>
+              <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">flag</span></span>
+              Savings Goals
+            </h2>
 
             <p className="section-description">
-              Track what you're saving towards - a trip, an emergency
-              fund, anything with a target amount. Adding money to a
-              goal is recorded as a goal contribution, not an
-              expense, so it never counts towards your Expense Ratio.
-              Tap a goal to see its full activity history.
+              Save towards a trip, an emergency fund or anything else. Tap a goal to see its history.
             </p>
 
           </div>
@@ -482,7 +480,7 @@ function SavingsGoals() {
 
                       <button
                         type="button"
-                        className="predict-button try-plan-button savings-goal-primary-action"
+                        className="predict-button savings-goal-primary-action"
                         onClick={() => setContributingGoal(goal)}
                       >
                         + Add Money
@@ -547,14 +545,16 @@ function SavingsGoals() {
                                   type="button"
                                   onClick={() => { handlePauseToggle(goal); closeMenu(); }}
                                 >
-                                  ⏸️ Pause Contributions
+                                  <span className="material-symbols-outlined" aria-hidden="true">pause_circle</span>
+                                  Pause Contributions
                                 </button>
 
                                 <button
                                   type="button"
                                   onClick={() => { setFinishingGoal(goal); closeMenu(); }}
                                 >
-                                  🚫 Close Goal
+                                  <span className="material-symbols-outlined" aria-hidden="true">block</span>
+                                  Close Goal
                                 </button>
 
                               </>
@@ -569,14 +569,16 @@ function SavingsGoals() {
                                   type="button"
                                   onClick={() => { handlePauseToggle(goal); closeMenu(); }}
                                 >
-                                  ▶️ Resume Contributions
+                                  <span className="material-symbols-outlined" aria-hidden="true">play_circle</span>
+                                  Resume Contributions
                                 </button>
 
                                 <button
                                   type="button"
                                   onClick={() => { setFinishingGoal(goal); closeMenu(); }}
                                 >
-                                  🚫 Close Goal
+                                  <span className="material-symbols-outlined" aria-hidden="true">block</span>
+                                  Close Goal
                                 </button>
 
                               </>
@@ -589,7 +591,8 @@ function SavingsGoals() {
                                 type="button"
                                 onClick={() => { setContributingGoal(goal); closeMenu(); }}
                               >
-                                ➕ Add More Money
+                                <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
+                                Add More Money
                               </button>
 
                             )}
@@ -599,7 +602,8 @@ function SavingsGoals() {
                               className="savings-goal-more-menu-danger"
                               onClick={() => { setDeletingGoal(goal); closeMenu(); }}
                             >
-                              🗑️ Delete Goal
+                              <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                              Delete Goal
                             </button>
 
                           </div>,

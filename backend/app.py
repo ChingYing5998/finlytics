@@ -16,7 +16,7 @@ from datetime import date, datetime
 
 from auth_guard import verified_email_required
 from preprocessing import compute_financial_profile, build_model_input
-from shap_utils import ExactShapExplainer, WATERFALL_FEATURE_NAMES, shap_waterfall_png
+from shap_utils import ExactShapExplainer, WATERFALL_FEATURE_NAMES, shap_waterfall_png, waterfall_display_values
 from model_report import load_deployed_benchmark, load_model_performance, log_prediction, measure_test_performance, stability_check
 from recommendation import (
     generate_recommendations,
@@ -474,11 +474,22 @@ def run_prediction_pipeline(data):
         # model's average probability for this category) to this
         # prediction's probability. Ratios are shown as percentages. If
         # drawing fails, the page still shows the SHAP table.
+        plotted_ratios = waterfall_display_values(
+            np.asarray(processed_data, dtype=float).reshape(-1) * 100
+        )
+
+        # Same order as the plot: Savings_Rate, Expense_Ratio,
+        # Essential_Spending_Ratio - the page shows these exact numbers
+        shap_feature_values = dict(zip(
+            ["Savings_Rate", "Expense_Ratio", "Essential_Spending_Ratio"],
+            plotted_ratios.tolist()
+        ))
+
         try:
             shap_waterfall = shap_waterfall_png(
                 user_shap_values,
                 np.asarray(shap_values.base_values, dtype=float)[predicted_class_index],
-                np.asarray(processed_data, dtype=float).reshape(-1) * 100,
+                plotted_ratios,
                 WATERFALL_FEATURE_NAMES
             )
         except Exception as error:
@@ -589,6 +600,9 @@ def run_prediction_pipeline(data):
 
             "shap_waterfall_png":
                 shap_waterfall,
+
+            "shap_feature_values":
+                shap_feature_values,
 
             "top_shap_feature":
                 get_top_shap_feature(shap_explanation),

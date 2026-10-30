@@ -127,6 +127,14 @@ WATERFALL_FEATURE_NAMES = [
 ]
 
 
+# The ratios exactly as the waterfall plot shows them (in %, rounded to
+# 2 decimals). The page uses these same numbers in its SHAP table and
+# plain-words text, so every number matches the plot.
+def waterfall_display_values(data):
+
+    return np.round(np.asarray(data, dtype=float), 2)
+
+
 def shap_waterfall_png(values, base_value, data, feature_names):
 
     import matplotlib
@@ -142,9 +150,8 @@ def shap_waterfall_png(values, base_value, data, feature_names):
             shap.Explanation(
                 values=np.asarray(values, dtype=float),
                 base_values=float(base_value),
-                # Ratios rounded to 2 decimals, the same as the
-                # SHAP values table under the plot (32.05, not 32.051)
-                data=np.round(np.asarray(data, dtype=float), 2),
+                # Ratios rounded to 2 decimals (32.05, not 32.051)
+                data=waterfall_display_values(data),
                 feature_names=list(feature_names)
             ),
             show=False

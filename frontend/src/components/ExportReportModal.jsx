@@ -126,6 +126,10 @@ function ExportReportModal({ userId, onClose }) {
     return `${type} · ${entry.spending_behaviour}${typeof confidence === "number" ? ` ${(confidence * 100).toFixed(2)}%` : ""} · ${runOn}`;
   };
 
+  const periodQuery = () => (periodMode === "custom"
+    ? `from_month=${customFrom}&to_month=${customTo}`
+    : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`);
+
   const downloadBlob = (blob, filename) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -145,7 +149,7 @@ function ExportReportModal({ userId, onClose }) {
     try {
 
       const response = await fetch(
-        `${API_BASE}/export/data?user_id=${userId}&groups=${selectedCsvGroups.join(",")}`
+        `${API_BASE}/export/data?user_id=${userId}&groups=${selectedCsvGroups.join(",")}&${periodQuery()}`
       );
 
       if (!response.ok) {
@@ -274,11 +278,7 @@ function ExportReportModal({ userId, onClose }) {
 
         </div>
 
-        {format === "pdf" ? (
-
-          <>
-
-        <p className="export-report-subheading">Report Period</p>
+        <p className="export-report-subheading">Period</p>
 
         <div className="export-report-period-options">
 
@@ -336,6 +336,10 @@ function ExportReportModal({ userId, onClose }) {
         {customRangeInvalid && (
           <p className="form-error">Pick a "From" month that isn't after "To".</p>
         )}
+
+        {format === "pdf" ? (
+
+          <>
 
         <p className="export-report-subheading">Sections</p>
 
@@ -395,8 +399,8 @@ function ExportReportModal({ userId, onClose }) {
         <p className="export-report-subheading">What to include</p>
 
         <p className="form-hint export-csv-hint">
-          All your records are included (not limited to a period). Each choice becomes its own CSV
-          file inside one ZIP download.
+          Only records in the period above are included. Each choice becomes its own CSV file
+          inside one ZIP download.
         </p>
 
         {CSV_GROUPS.map((group) => (
@@ -441,7 +445,7 @@ function ExportReportModal({ userId, onClose }) {
             onClick={handleGenerate}
             disabled={generating || (format === "pdf"
               ? selectedGroups.length === 0 || customRangeInvalid
-              : selectedCsvGroups.length === 0)}
+              : selectedCsvGroups.length === 0 || customRangeInvalid)}
           >
             {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "pdf" ? "Export PDF" : "Download CSV"}</>}
           </button>

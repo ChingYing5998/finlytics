@@ -4476,9 +4476,11 @@ select option {
   }
 }
 
+/* Chosen icon: a deeper tint and border - clearly picked, not dark */
 .icon-picker-option-selected {
   border-color: var(--accent);
-  background: var(--accent-bg);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--accent-bg);
 }
 
 
@@ -4628,7 +4630,7 @@ select option {
 
 .paid-from-savings-toggle {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   background: var(--accent-bg);
   border: 1px dashed var(--accent-border);
@@ -4640,7 +4642,7 @@ select option {
   cursor: pointer;
 
   input[type="checkbox"] {
-    margin-top: 2px;
+    margin: 0;
     flex-shrink: 0;
     accent-color: var(--accent);
     cursor: pointer;
@@ -7374,4 +7376,19 @@ select option {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Line icons in the goal "More" menu */
+.savings-goal-more-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+}
+
+.goal-details-add-money {
+  margin-top: 16px;
 }

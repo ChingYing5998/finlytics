@@ -102,7 +102,7 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
           </div>
 
           <div className="goal-details-summary-row">
-            <span>🎯 Goal Reached</span>
+            <span>Goal Reached</span>
             <span>{(progress * 100).toFixed(0)}%</span>
           </div>
 
@@ -238,7 +238,7 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
 
             <button
               type="button"
-              className="predict-button try-plan-button"
+              className="predict-button goal-details-add-money"
               onClick={onAddMoney}
             >
               {goal.status === "Completed" ? "+ Add More Money" : "+ Add Money"}

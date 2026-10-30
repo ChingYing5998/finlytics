@@ -6513,11 +6513,6 @@ select option {
   }
 }
 
-.category-settings-icon {
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
 .category-settings-name {
   flex: 1;
   min-width: 100px;

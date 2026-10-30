@@ -2321,7 +2321,12 @@ select option {
   margin-bottom: 8px;
 }
 
+/* White cards: each card's colour only shows in its icon badge (set
+   through --stat-colour / --stat-tint), so the four totals read as
+   one calm row instead of four competing tinted blocks. */
 .stat-card {
+  --stat-colour: var(--accent);
+  --stat-tint: var(--accent-bg);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2329,7 +2334,8 @@ select option {
   padding: 16px 18px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .stat-label {
@@ -2348,39 +2354,23 @@ select option {
 }
 
 .stat-card-income {
-  background: var(--success-bg);
-  border-color: transparent;
-
-  .stat-value {
-    color: var(--success);
-  }
+  --stat-colour: var(--success);
+  --stat-tint: var(--success-bg);
 }
 
 .stat-card-expense {
-  background: var(--danger-bg);
-  border-color: transparent;
-
-  .stat-value {
-    color: var(--danger);
-  }
+  --stat-colour: var(--danger);
+  --stat-tint: var(--danger-bg);
 }
 
 .stat-card-remaining {
-  background: var(--accent-bg);
-  border-color: transparent;
-
-  .stat-value {
-    color: var(--accent);
-  }
+  --stat-colour: var(--accent);
+  --stat-tint: var(--accent-bg);
 }
 
 .stat-card-goals {
-  background: var(--purple-bg);
-  border-color: transparent;
-
-  .stat-value {
-    color: var(--purple);
-  }
+  --stat-colour: var(--purple);
+  --stat-tint: var(--purple-bg);
 }
 
 .section-icon-badge {
@@ -2736,24 +2726,18 @@ select option {
 }
 
 .stat-card-icon {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
-  background: rgba(255, 255, 255, 0.6);
-}
+  background: var(--stat-tint);
+  color: var(--stat-colour);
 
-:root[data-theme="dark"] .stat-card-icon {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .stat-card-icon {
-    background: rgba(255, 255, 255, 0.08);
+  .material-symbols-outlined {
+    font-size: 20px;
   }
 }
 

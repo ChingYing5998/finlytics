@@ -69,7 +69,7 @@ function BudgetVsActualChart({ rows }) {
                   {activeBar === budgetKey && (
                     <div className="trend-bar-tooltip">
                       <p className="trend-bar-tooltip-month">{categoryLabel}</p>
-                      <p className="trend-bar-tooltip-line">📅 Budget</p>
+                      <p className="trend-bar-tooltip-line"><span className="trend-legend-dot trend-legend-dot-income" /> Budget</p>
                       <p className="trend-bar-tooltip-value">{formatCurrency(row.budget_amount)}</p>
                     </div>
                   )}
@@ -91,7 +91,7 @@ function BudgetVsActualChart({ rows }) {
                   {activeBar === actualKey && (
                     <div className="trend-bar-tooltip">
                       <p className="trend-bar-tooltip-month">{categoryLabel}</p>
-                      <p className="trend-bar-tooltip-line">💳 Actual</p>
+                      <p className="trend-bar-tooltip-line"><span className="trend-legend-dot trend-legend-dot-expense" /> Actual</p>
                       <p className="trend-bar-tooltip-value">{formatCurrency(row.actual_amount)}</p>
                     </div>
                   )}

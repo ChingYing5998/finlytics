@@ -54,11 +54,22 @@ function CreateEditBudgetModal({
     (sum, value) => sum + (Number(value) || 0), 0
   );
 
-  const totalRecommended = sortedCategories.reduce(
-    (sum, category) => sum + (recommendedAmounts[category.name] || 0), 0
+  // Compared like for like: only the categories that have a
+  // recommendation (from the last 3 months' spending), so a category
+  // with no history doesn't make the total look too high or too low.
+  const recommendedCategories = sortedCategories.filter(
+    (category) => (recommendedAmounts[category.name] || 0) > 0
   );
 
-  const budgetRatio = totalRecommended > 0 ? totalBudget / totalRecommended : null;
+  const totalRecommended = recommendedCategories.reduce(
+    (sum, category) => sum + recommendedAmounts[category.name], 0
+  );
+
+  const totalBudgetForRecommended = recommendedCategories.reduce(
+    (sum, category) => sum + (Number(formValues[category.name]) || 0), 0
+  );
+
+  const budgetRatio = totalRecommended > 0 ? totalBudgetForRecommended / totalRecommended : null;
 
 
   const handleSave = async (event) => {
@@ -217,11 +228,11 @@ function CreateEditBudgetModal({
                     : "budget-modal-range-note-warn"
                 }`}>
                   {budgetRatio >= 0.8 && budgetRatio <= 1.2 ? (
-                    <><span className="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Matches recommended range — Your total budget is within the suggested range.</span></>
+                    <><span className="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are close to what you usually spend on these categories ({formatCurrency(totalRecommended)} a month, based on the last 3 months).</span></>
                   ) : budgetRatio > 1.2 ? (
-                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Above recommended range — higher than your recent spending suggests.</span></>
+                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are more than you usually spend on these categories ({formatCurrency(totalRecommended)} a month, based on the last 3 months). That&apos;s fine, but a lower limit would help you save more.</span></>
                   ) : (
-                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Below recommended range — you may go over budget.</span></>
+                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are less than you usually spend on these categories ({formatCurrency(totalRecommended)} a month, based on the last 3 months), so you may go over them.</span></>
                   )}
                 </p>
 

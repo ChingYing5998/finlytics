@@ -5414,11 +5414,22 @@ select option {
   }
 }
 
-.category-donut-legend-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
+/* Soft tinted square with the icon in the category colour - the same
+   style as the dashboard summary cards' icon badges. */
+.category-donut-legend-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--category-colour) 16%, transparent);
+  color: var(--category-colour);
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
 }
 
 .category-donut-legend-label {

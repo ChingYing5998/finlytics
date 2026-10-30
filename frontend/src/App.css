@@ -7818,3 +7818,21 @@ select option {
   font-size: 12px;
   color: var(--text);
 }
+
+/* Prediction confidence under the behaviour result */
+.analysis-behaviour-confidence {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+/* "View All Categories" is a <button> styled like the header links */
+button.card-header-link {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}

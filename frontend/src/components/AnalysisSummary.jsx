@@ -252,6 +252,12 @@ function AnalysisSummary({ result, month }) {
             {BEHAVIOUR_DESCRIPTIONS[result.spending_behaviour]}
           </p>
 
+          {typeof result.probabilities?.[result.spending_behaviour] === "number" && (
+            <p className="analysis-behaviour-confidence">
+              Confidence: <strong>{formatPercent(result.probabilities[result.spending_behaviour])}</strong>
+            </p>
+          )}
+
         </div>
 
         <div className="analysis-period-card">

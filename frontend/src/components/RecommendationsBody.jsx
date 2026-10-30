@@ -184,8 +184,8 @@ function RecommendationsBody({
           ({formatPercent1(item.percent_of_income)} of your income)
           on {meta.label} this month. People with the same monthly
           money (income or allowance) as you usually spend{" "}
-          {formatCurrency(item.reference_range.q25 * income)}–{formatCurrency(item.reference_range.q75 * income)}{" "}
-          ({formatPercent1(item.reference_range.q25)}–{formatPercent1(item.reference_range.q75)}), so you
+          {formatCurrency(item.reference_range.q25 * income)} – {formatCurrency(item.reference_range.q75 * income)}{" "}
+          ({formatPercent1(item.reference_range.q25)} – {formatPercent1(item.reference_range.q75)}), so you
           spend about{" "}
           <strong>{formatCurrency(Math.max(item.amount - item.reference_range.q75 * income, 0))} more</strong>{" "}
           than usual.
@@ -389,7 +389,7 @@ function RecommendationsBody({
   // before it existed simply leave the "most people" part out.
   const featureRanges = result.feature_ranges || {};
   const usualRange = (feature) => featureRanges[feature]
-    ? `${formatPercent1(featureRanges[feature].q25)}–${formatPercent1(featureRanges[feature].q75)}`
+    ? `${formatPercent1(featureRanges[feature].q25)} – ${formatPercent1(featureRanges[feature].q75)}`
     : null;
   const savingsLevel = result.feature_levels?.Savings_Rate;
   const firstFlagged = flaggedCategories[0];
@@ -805,7 +805,7 @@ function RecommendationsBody({
           {result.spending_plan.categories.length > 6 && (
             <button
               type="button"
-              className="text-button"
+              className="card-header-link"
               onClick={() => setShowAllCategories((current) => !current)}
             >
               {showAllCategories ? "Show Fewer" : "View All Categories"}
@@ -1136,8 +1136,8 @@ function RecommendationsBody({
                           {formatCurrency(firstFlagged.amount)} a month
                           ({formatPercent1(firstFlagged.percent_of_income)} of your income). People with
                           the same monthly money usually spend{" "}
-                          {formatCurrency(firstFlagged.reference_range.q25 * income)}–{formatCurrency(firstFlagged.reference_range.q75 * income)}{" "}
-                          ({formatPercent1(firstFlagged.reference_range.q25)}–{formatPercent1(firstFlagged.reference_range.q75)}),
+                          {formatCurrency(firstFlagged.reference_range.q25 * income)} – {formatCurrency(firstFlagged.reference_range.q75 * income)}{" "}
+                          ({formatPercent1(firstFlagged.reference_range.q25)} – {formatPercent1(firstFlagged.reference_range.q75)}),
                           so you spend about{" "}
                           <strong>{formatCurrency(Math.max(firstFlagged.amount - firstFlagged.reference_range.q75 * income, 0))} more</strong>.
                           {firstFlagged.is_essential && " It's a need, so the plan doesn't cut it."}

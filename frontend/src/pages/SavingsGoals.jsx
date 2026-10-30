@@ -10,6 +10,7 @@ import ContributeModal from "../components/ContributeModal";
 import GoalDetailsModal from "../components/GoalDetailsModal";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import FinishGoalModal from "../components/FinishGoalModal";
+import { goalSymbol } from "../components/categorySymbols";
 import "../App.css";
 
 
@@ -21,9 +22,9 @@ const formatCurrency = (amount) =>
 const FREQUENCY_PERIOD_PHRASE = { Daily: "today", Weekly: "this week", Monthly: "this month" };
 
 const STATUS_BADGE = {
-  Paused: { icon: "⏸️", label: "Paused" },
-  Completed: { icon: "✅", label: "Completed" },
-  Closed: { icon: "🚫", label: "Closed" }
+  Paused: { icon: "pause_circle", label: "Paused" },
+  Completed: { icon: "check_circle", label: "Completed" },
+  Closed: { icon: "block", label: "Closed" }
 };
 
 
@@ -236,7 +237,10 @@ function SavingsGoals() {
 
       <section className="card">
 
-        <h2>💰 Monthly Savings Target</h2>
+        <h2>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">savings</span></span>
+          Monthly Savings Target
+        </h2>
 
         <p className="section-description">
           Used as "Desired Savings" whenever you run an AI Spending
@@ -372,7 +376,9 @@ function SavingsGoals() {
 
                   <div className="savings-goal-card-header">
 
-                    <span className="savings-goal-icon-badge">{goal.icon}</span>
+                    <span className="savings-goal-icon-badge">
+                      <span className="material-symbols-outlined" aria-hidden="true">{goalSymbol(goal.icon)}</span>
+                    </span>
 
                     <div className="savings-goal-card-title-group">
 
@@ -402,7 +408,8 @@ function SavingsGoals() {
 
                     {STATUS_BADGE[goal.status] && (
                       <span className="savings-goal-status-badge">
-                        {STATUS_BADGE[goal.status].icon} {STATUS_BADGE[goal.status].label}
+                        <span className="material-symbols-outlined" aria-hidden="true">{STATUS_BADGE[goal.status].icon}</span>
+                        {STATUS_BADGE[goal.status].label}
                       </span>
                     )}
 
@@ -423,7 +430,8 @@ function SavingsGoals() {
 
                     {goal.target_date && (
                       <span className="savings-goal-meta-chip">
-                        📅 {formatMonthLabel(goal.target_date)}
+                        <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                        {formatMonthLabel(goal.target_date)}
                       </span>
                     )}
 
@@ -431,12 +439,14 @@ function SavingsGoals() {
 
                       goal.period_remaining > 0 ? (
                         <span className="savings-goal-meta-chip savings-goal-meta-chip-accent">
-                          ⏳ {formatCurrency(goal.period_remaining)} remaining{" "}
+                          <span className="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+                          {formatCurrency(goal.period_remaining)} remaining{" "}
                           {FREQUENCY_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}
                         </span>
                       ) : (
                         <span className="savings-goal-meta-chip">
-                          ✅ Contribution complete{" "}
+                          <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                          Contribution complete{" "}
                           {FREQUENCY_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}
                         </span>
                       )
@@ -453,7 +463,8 @@ function SavingsGoals() {
                     {goal.status === "Closed" ? (
 
                       <p className="savings-goal-finished-note savings-goal-finished-note-closed">
-                        {STATUS_BADGE.Closed.icon} This goal is closed.
+                        <span className="material-symbols-outlined" aria-hidden="true">{STATUS_BADGE.Closed.icon}</span>
+                        This goal is closed.
                       </p>
 
                     ) : goal.status === "Completed" ? (
@@ -463,7 +474,8 @@ function SavingsGoals() {
                         className="predict-button try-plan-button savings-goal-primary-action savings-goal-completed-action"
                         disabled
                       >
-                        ✅ Goal Completed
+                        <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                        Goal Completed
                       </button>
 
                     ) : (
@@ -673,7 +685,7 @@ function SavingsGoals() {
       {deletingGoal && (
 
         <DeleteConfirmModal
-          title={`Delete ${deletingGoal.icon} ${deletingGoal.name}?`}
+          title={`Delete ${deletingGoal.name}?`}
           message={`This will permanently delete this goal and its full contribution history. ${formatCurrency(deletingGoal.saved_amount)} of progress will be lost. This cannot be undone.`}
           onClose={() => setDeletingGoal(null)}
           onConfirm={handleDelete}

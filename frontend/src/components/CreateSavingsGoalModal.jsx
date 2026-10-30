@@ -3,6 +3,7 @@ import { useState } from "react";
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CurrencyField from "./CurrencyField";
+import { goalSymbol } from "./categorySymbols";
 
 
 const ICON_CHOICES = [
@@ -293,9 +294,9 @@ function CreateSavingsGoalModal({ userId, initialGoal, onClose, onSaved }) {
                   type="button"
                   className={`icon-picker-option ${icon === choice ? "icon-picker-option-selected" : ""}`}
                   onClick={() => setIcon(choice)}
-                  aria-label={`Choose icon ${choice}`}
+                  aria-label={`Choose icon ${goalSymbol(choice).replace(/_/g, " ")}`}
                 >
-                  {choice}
+                  <span className="material-symbols-outlined">{goalSymbol(choice)}</span>
                 </button>
 
               ))}

@@ -72,7 +72,7 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
 
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
 
-        <h3>Close {goal.icon} {goal.name}?</h3>
+        <h3>Close {goal.name}?</h3>
 
         <form onSubmit={handleSubmit}>
 
@@ -127,7 +127,7 @@ function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
                     <option value="">Choose a goal</option>
                     {otherGoals.map((g) => (
                       <option key={g.goal_id} value={g.goal_id}>
-                        {g.icon} {g.name}
+                        {g.name}
                       </option>
                     ))}
                   </select>

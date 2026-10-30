@@ -4846,17 +4846,21 @@ select option {
   margin-bottom: 12px;
 }
 
+/* Same soft purple badge as the dashboard's goal icons */
 .savings-goal-icon-badge {
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--gradient);
+  border-radius: 11px;
+  background: var(--purple-bg);
+  color: var(--purple);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  box-shadow: var(--shadow);
+
+  .material-symbols-outlined {
+    font-size: 22px;
+  }
 }
 
 .savings-goal-card-title-group {
@@ -7342,3 +7346,32 @@ select option {
 .expense-insight-warning .expense-insight-icon { color: var(--warning); }
 .expense-insight-success .expense-insight-icon { color: var(--success); }
 .expense-insight-info .expense-insight-icon { color: var(--accent); }
+
+/* Line icons inside the goal chips, status badge and notes */
+.savings-goal-meta-chip,
+.savings-goal-status-badge,
+.savings-goal-finished-note,
+.savings-goal-completed-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+}
+
+.savings-goal-completed-action {
+  justify-content: center;
+}
+
+.icon-picker-option .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.goal-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

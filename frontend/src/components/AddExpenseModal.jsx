@@ -348,7 +348,7 @@ function AddExpenseModal({
               />
 
               <span>
-                Use my {availableGoals[0].icon} {availableGoals[0].name} savings{" "}
+                Use my {availableGoals[0].name} savings{" "}
                 for this expense ({formatCurrency(availableGoals[0].saved_amount)} available)
               </span>
 
@@ -375,7 +375,7 @@ function AddExpenseModal({
                   <option value="">Don't pay from savings</option>
                   {availableGoals.map((goal) => (
                     <option key={goal.goal_id} value={goal.goal_id}>
-                      {goal.icon} {goal.name} - {formatCurrency(goal.saved_amount)} available
+                      {goal.name} - {formatCurrency(goal.saved_amount)} available
                     </option>
                   ))}
                 </select>
@@ -403,7 +403,7 @@ function AddExpenseModal({
             <div className="funding-goal-breakdown">
 
               <div className="funding-goal-breakdown-row">
-                <span>{selectedGoal.icon} {selectedGoal.name} savings</span>
+                <span>{selectedGoal.name} savings</span>
                 <span>{formatCurrency(selectedGoal.saved_amount)}</span>
               </div>
 
@@ -439,7 +439,7 @@ function AddExpenseModal({
 
               <p className="goal-mismatch-warning-text">
                 This expense is categorised as <strong>{displayName(formData.category)}</strong>,
-                while {selectedGoal.icon} {selectedGoal.name} was created for{" "}
+                while {selectedGoal.name} was created for{" "}
                 <strong>{displayName(selectedGoal.linked_category)}</strong>. Continuing will
                 reduce the available balance from {formatCurrency(selectedGoal.saved_amount)} to{" "}
                 {formatCurrency(Math.max(selectedGoal.saved_amount - plannedFundedAmount, 0))}.

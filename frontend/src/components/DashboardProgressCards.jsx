@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import CategoryIcon from "./CategoryIcon";
+import CategoryIcon, { GoalIcon } from "./CategoryIcon";
 import { getCategoryMeta } from "./CategoryDonutCard";
 import { formatCurrency } from "../pages/aiAnalysisShared";
 
@@ -181,7 +181,10 @@ export function SavingsGoalsCard({ goals }) {
               <li className="dashboard-progress-row" key={goal.goal_id}>
 
                 <div className="dashboard-progress-top">
-                  <span className="dashboard-progress-label">{goal.icon} {goal.name}</span>
+                  <span className="dashboard-progress-label">
+                    <GoalIcon emoji={goal.icon} size={26} />
+                    {goal.name}
+                  </span>
                   <span className="dashboard-progress-amount">
                     {formatCurrency(goal.saved_amount)} / {formatCurrency(goal.target_amount)}
                   </span>

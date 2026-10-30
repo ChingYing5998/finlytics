@@ -122,7 +122,12 @@ function AnalysisSummary({ result, month }) {
     ? Math.max(...shapEntries.map(([, value]) => Math.abs(value)), 0.0001)
     : 1;
 
+  // Wrapped so the table can switch to a compact layout (no bar,
+  // shorter pills) when the card is narrow, instead of the Impact
+  // column being cut off.
   const shapTable = (
+
+    <div className="table-scroll-wrap shap-table-wrap">
 
     <table className="data-table shap-table">
 
@@ -131,7 +136,7 @@ function AnalysisSummary({ result, month }) {
         <tr>
           <th>Feature</th>
           <th>Value</th>
-          <th>SHAP Contribution</th>
+          <th>SHAP <span className="shap-table-header-long">Contribution</span></th>
           <th>Impact</th>
         </tr>
 
@@ -172,7 +177,8 @@ function AnalysisSummary({ result, month }) {
 
             <td>
               <span className={`shap-impact-pill ${value >= 0 ? "shap-impact-positive" : "shap-impact-negative"}`}>
-                {value >= 0 ? "↑ Increases chance" : "↓ Decreases chance"}
+                {value >= 0 ? "↑ Increases" : "↓ Decreases"}
+                <span className="shap-impact-pill-long"> chance</span>
               </span>
             </td>
 
@@ -183,6 +189,8 @@ function AnalysisSummary({ result, month }) {
       </tbody>
 
     </table>
+
+    </div>
 
   );
 

@@ -321,7 +321,8 @@ function AddExpenseModal({
             className="create-category-button"
             onClick={() => setShowCreateCategory(true)}
           >
-            ＋ Create Category
+            <span className="material-symbols-outlined" aria-hidden="true">add</span>
+            Create Category
           </button>
 
           <CurrencyField

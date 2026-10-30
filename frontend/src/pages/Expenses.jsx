@@ -402,7 +402,7 @@ function Expenses() {
 
         <div className="budget-nudge-card budget-nudge-card-compact">
 
-          <span className="budget-nudge-icon">💡</span>
+          <span className="budget-nudge-icon"><span className="material-symbols-outlined" aria-hidden="true">lightbulb</span></span>
 
           <div className="budget-nudge-body">
             <p className="budget-nudge-title">You haven't set a budget for {monthLabel} yet</p>
@@ -746,7 +746,7 @@ function Expenses() {
 
                 {topCategoryEntry && (
                   <li className="expense-insight-row expense-insight-warning">
-                    <span className="expense-insight-icon">🟠</span>
+                    <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">warning</span></span>
                     <p>
                       {displayName(topCategoryEntry[0])} is your highest spending category this month{" "}
                       ({topCategoryShare.toFixed(1)}% of total expenses).
@@ -756,7 +756,7 @@ function Expenses() {
 
                 {savingsFundedExpenses.length > 0 && (
                   <li className="expense-insight-row expense-insight-success">
-                    <span className="expense-insight-icon">🟢</span>
+                    <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">check_circle</span></span>
                     <p>
                       You have {savingsFundedExpenses.length} transaction{savingsFundedExpenses.length === 1 ? "" : "s"}{" "}
                       funded from your savings ({formatCurrency2(savingsFundedTotal)}).
@@ -766,7 +766,7 @@ function Expenses() {
 
                 {trendPercent !== null && (
                   <li className="expense-insight-row expense-insight-info">
-                    <span className="expense-insight-icon">🔵</span>
+                    <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">info</span></span>
                     <p>
                       Your spending is {trendPercent >= 0 ? "higher" : "lower"} than last month{" "}
                       ({formatPercent0(trendPercent)}).

@@ -84,7 +84,7 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
 
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
 
-        <h3>Add Money to {goal.icon} {goal.name}</h3>
+        <h3>Add Money to {goal.name}</h3>
 
         <p className="section-description">
           This contribution increases your savings goal and is not

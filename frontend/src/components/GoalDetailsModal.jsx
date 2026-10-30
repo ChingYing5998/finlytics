@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
+import { GoalIcon } from "./CategoryIcon";
 
 
 const FREQUENCY_UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
@@ -91,7 +92,7 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
 
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
 
-        <h3>{goal.icon} {goal.name}</h3>
+        <h3 className="goal-modal-title"><GoalIcon emoji={goal.icon} size={32} />{goal.name}</h3>
 
         <div className="goal-details-summary">
 
@@ -112,14 +113,14 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
 
           {hasUsage && (
             <div className="goal-details-summary-row">
-              <span>💸 Used</span>
+              <span>Used</span>
               <span>{formatCurrency(totalUsed)}</span>
             </div>
           )}
 
           {hasUsage && (
             <div className="goal-details-summary-row">
-              <span>💵 Available</span>
+              <span>Available</span>
               <span>{formatCurrency(goal.saved_amount)}</span>
             </div>
           )}

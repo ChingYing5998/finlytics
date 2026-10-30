@@ -208,7 +208,7 @@ function RecommendationsBody({
         goal ? (
           <>
             {meta.label} spending is associated with your{" "}
-            {goal.icon} {goal.name} goal. Review your remaining
+            {goal.name} goal. Review your remaining
             goal balance ({formatCurrency(goal.remaining_amount)}{" "}
             left to save) before changing this spending.
           </>

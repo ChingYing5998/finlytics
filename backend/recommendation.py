@@ -164,6 +164,19 @@ def feature_levels(profile):
     }
 
 
+# The Q25-Q75 range behind each level, so the frontend can tell the
+# user what "usual" means (e.g. "most people save 6.7%-11.6%").
+def feature_ranges():
+
+    return {
+        feature: {
+            "q25": float(recommendation_reference[feature]["q25"]),
+            "q75": float(recommendation_reference[feature]["q75"])
+        }
+        for feature in MODEL_FEATURES
+    }
+
+
 # ==========================================================
 # Generate personalised recommendations
 # ==========================================================

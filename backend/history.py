@@ -20,7 +20,9 @@ from recommendation import (
     build_spending_plan,
     attach_savings_goals,
     describe_shap_explanation,
-    get_top_shap_feature
+    get_top_shap_feature,
+    feature_levels,
+    feature_ranges
 )
 
 
@@ -173,6 +175,8 @@ def _build_assessment_payload(user_id, detail):
         "shap_explanation": shap_explanation if has_shap else None,
         "shap_waterfall_png": shap_waterfall,
         "top_shap_feature": get_top_shap_feature(shap_explanation) if has_shap else None,
+        "feature_levels": feature_levels(profile),
+        "feature_ranges": feature_ranges(),
         "explanation_text": explanation_text,
         "spending_plan": spending_plan,
         "recommendations": detail["recommendations"],

@@ -55,7 +55,7 @@ export function BudgetProgressCard({ budgetData }) {
           Budget Progress
         </h3>
         {budgeted.length > 0 && (
-          <Link to="/budgets" className="card-header-link">View Budgets →</Link>
+          <Link to="/budgets" className="card-header-link">View Budgets</Link>
         )}
       </div>
 
@@ -68,7 +68,7 @@ export function BudgetProgressCard({ budgetData }) {
         <div className="dashboard-empty-state">
           <p>No budgets set for this month yet.</p>
           <Link to="/budgets" className="predict-button dashboard-link-button">
-            Set a Budget →
+            Set a Budget
           </Link>
         </div>
 
@@ -150,7 +150,7 @@ export function SavingsGoalsCard({ goals }) {
           Savings Goals
         </h3>
         {activeGoals.length > 0 && (
-          <Link to="/savings-goals" className="card-header-link">View Goals →</Link>
+          <Link to="/savings-goals" className="card-header-link">View Goals</Link>
         )}
       </div>
 
@@ -163,7 +163,7 @@ export function SavingsGoalsCard({ goals }) {
               : "No savings goals yet."}
           </p>
           <Link to="/savings-goals" className="predict-button dashboard-link-button">
-            Create a Goal →
+            Create a Goal
           </Link>
         </div>
 

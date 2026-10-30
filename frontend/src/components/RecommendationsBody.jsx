@@ -45,8 +45,6 @@ const CATEGORY_TIPS = {
 // unnecessary spending.
 const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
 
-const FREQUENCY_PERIOD_PHRASE = { Daily: "today", Weekly: "this week", Monthly: "this month" };
-
 /*
  * Which SHAP feature a flagged category's recommendation addresses -
  * essential categories (Rent, Groceries, Transport, Utilities) roll
@@ -135,22 +133,6 @@ function RecommendationsBody({
 
   const reducibleCategories = result.spending_plan.categories.filter(
     (item) => item.status === "Reduce"
-  );
-
-  // A completed/closed goal keeps its history, but shouldn't be
-  // shown as an active target still needing savings - showing "70%
-  // complete" for a goal already marked Completed reads as if the
-  // system forgot it was finished. Closed goals (abandoned before
-  // reaching target) aren't part of the active plan or a completed
-  // achievement, so they're left out of this page entirely.
-  const allSavingsGoals = result.savings_goals || [];
-
-  const activeSavingsGoals = allSavingsGoals.filter(
-    (goal) => goal.status === "Active" || goal.status === "Paused"
-  );
-
-  const completedSavingsGoals = allSavingsGoals.filter(
-    (goal) => goal.status === "Completed"
   );
 
   // Which categories had spending paid from a savings goal this
@@ -848,158 +830,6 @@ function RecommendationsBody({
         )}
 
       </div>
-
-
-      {/* =================================================
-          Savings Goals
-          ================================================= */}
-
-      {activeSavingsGoals.length > 0 && (
-
-        <div className="result-section">
-
-          <h3>
-            Your Savings Goals
-          </h3>
-
-          <p className="section-description">
-            Money you've added towards a savings goal is recorded as a
-            goal contribution, not spending - it doesn't count towards
-            your Expense Ratio.
-          </p>
-
-          <div className="savings-goals-grid">
-
-            {activeSavingsGoals.map((goal) => {
-
-              const totalContributed = goal.total_contributed ?? goal.saved_amount;
-              const totalUsed = goal.total_used ?? 0;
-              const hasUsage = totalUsed > 0;
-
-              const progress = goal.target_amount > 0
-                ? Math.min(totalContributed / goal.target_amount, 1)
-                : 0;
-
-              return (
-
-                <div className="savings-goal-card" key={goal.goal_id}>
-
-                  <div className="savings-goal-card-header">
-
-                    <span className="savings-goal-icon-badge">{goal.icon}</span>
-
-                    <div className="savings-goal-card-title-group">
-
-                      <span className="savings-goal-card-title">{goal.name}</span>
-
-                      <span className="savings-goal-card-subtitle">
-                        {progress >= 1 ? (
-                          <>Goal reached · {formatCurrency(totalContributed)} saved</>
-                        ) : (
-                          <>{formatCurrency(totalContributed)} of{" "}
-                          {formatCurrency(goal.target_amount)} saved</>
-                        )}
-                      </span>
-
-                      {hasUsage && (
-                        <span className="savings-goal-card-used-note">
-                          {formatCurrency(goal.saved_amount)} available ·{" "}
-                          {formatCurrency(totalUsed)} used
-                        </span>
-                      )}
-
-                    </div>
-
-                    <span className="savings-goal-progress-pill">
-                      {(progress * 100).toFixed(1)}% complete
-                    </span>
-
-                  </div>
-
-                  <div className="savings-goal-track">
-                    <div
-                      className="savings-goal-fill"
-                      style={{ width: `${progress * 100}%` }}
-                    />
-                  </div>
-
-                  <div className="savings-goal-meta">
-
-                    {goal.target_date && (
-                      <span className="savings-goal-meta-chip">
-                        📅 {formatMonthLabel(goal.target_date)}
-                      </span>
-                    )}
-
-                    {goal.status === "Active" && goal.contribution_amount > 0 && typeof goal.period_remaining === "number" && (
-
-                      goal.period_remaining > 0 ? (
-                        <span className="savings-goal-meta-chip savings-goal-meta-chip-accent">
-                          ⏳ {formatCurrency(goal.period_remaining)} remaining{" "}
-                          {FREQUENCY_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}
-                        </span>
-                      ) : (
-                        <span className="savings-goal-meta-chip">
-                          ✅ Contribution complete{" "}
-                          {FREQUENCY_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}
-                        </span>
-                      )
-
-                    )}
-
-                  </div>
-
-                </div>
-
-              );
-
-            })}
-
-          </div>
-
-        </div>
-
-      )}
-
-      {completedSavingsGoals.length > 0 && (
-
-        <div className="result-section">
-
-          <h3>
-            Completed Goals
-          </h3>
-
-          <div className="savings-goals-grid">
-
-            {completedSavingsGoals.map((goal) => (
-
-              <div className="savings-goal-card savings-goal-card-completed" key={goal.goal_id}>
-
-                <div className="savings-goal-card-header">
-
-                  <span className="savings-goal-icon-badge">{goal.icon}</span>
-
-                  <div className="savings-goal-card-title-group">
-
-                    <span className="savings-goal-card-title">{goal.name}</span>
-
-                    <span className="savings-goal-card-subtitle">
-                      ✅ Completed · {formatCurrency(goal.target_amount)} target reached
-                    </span>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            ))}
-
-          </div>
-
-        </div>
-
-      )}
 
 
       {/* =================================================

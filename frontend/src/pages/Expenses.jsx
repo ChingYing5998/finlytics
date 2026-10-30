@@ -8,10 +8,12 @@ import AddExpenseModal from "../components/AddExpenseModal";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import CategoryDonutCard, { splitFundingSource } from "../components/CategoryDonutCard";
 import { formatMonthLabel } from "./aiAnalysisShared";
+import CategoryIcon from "../components/CategoryIcon";
+import { categoryLabel } from "../components/categorySymbols";
 import "../App.css";
 
 
-const displayName = (name) => (name === "Eating_Out" ? "Eating Out" : name);
+const displayName = categoryLabel;
 
 const isCatchAll = (name) => name === "Others" || name === "Other";
 
@@ -496,7 +498,7 @@ function Expenses() {
 
                 {sortedCategories.map((category) => (
                   <option key={category.category_id} value={category.name}>
-                    {category.icon} {displayName(category.name)}
+                    {displayName(category.name)}
                   </option>
                 ))}
 
@@ -583,7 +585,12 @@ function Expenses() {
 
                     <tr key={expense.expense_id}>
                       <td>{expense.expense_date}</td>
-                      <td>{meta.icon} {meta.label}</td>
+                      <td>
+                        <span className="category-label-with-icon">
+                          <CategoryIcon category={expense.category} size={28} />
+                          {meta.label}
+                        </span>
+                      </td>
                       <td>{expense.description || "—"}</td>
                       <td>{formatCurrency2(expense.amount)}</td>
                       {activeType === "Expense" && (
@@ -818,7 +825,7 @@ function Expenses() {
           details={
             <>
               <p className="delete-confirm-details-category">
-                {categoryMeta(deletingExpense.category).icon} {categoryMeta(deletingExpense.category).label}
+                {categoryMeta(deletingExpense.category).label}
               </p>
               <p className="delete-confirm-details-date">
                 {new Date(`${deletingExpense.expense_date}T00:00:00`).toLocaleDateString(undefined, {

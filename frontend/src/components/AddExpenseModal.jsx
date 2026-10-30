@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import CreateCategoryModal from "./CreateCategoryModal";
+import { categoryLabel } from "./categorySymbols";
 
 // Date/toISOString converts to UTC, which silently shifts the
 // calendar date by a day in any timezone ahead or behind UTC.
@@ -16,7 +17,7 @@ const formatCurrency = (amount) =>
     maximumFractionDigits: 2
   })}`;
 
-const displayName = (name) => (name === "Eating_Out" ? "Eating Out" : name);
+const displayName = categoryLabel;
 
 const isCatchAll = (name) => name === "Others" || name === "Other";
 
@@ -300,7 +301,7 @@ function AddExpenseModal({
 
               {sortedCategories.map((category) => (
                 <option key={category.category_id} value={category.name}>
-                  {category.icon} {displayName(category.name)}
+                  {displayName(category.name)}
                 </option>
               ))}
 

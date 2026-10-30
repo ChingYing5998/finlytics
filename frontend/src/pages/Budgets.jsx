@@ -9,6 +9,8 @@ import BudgetVsActualChart from "../components/BudgetVsActualChart";
 import BudgetHistoryModal from "../components/BudgetHistoryModal";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import { formatCurrency as formatCurrencyWhole, formatMonthLabel } from "./aiAnalysisShared";
+import CategoryIcon from "../components/CategoryIcon";
+import { categoryLabel } from "../components/categorySymbols";
 import "../App.css";
 
 
@@ -19,7 +21,7 @@ const STATUS_META = {
   "No Budget Set": { icon: "➖", badgeClass: "" }
 };
 
-const displayName = (name) => (name === "Eating_Out" ? "Eating Out" : name);
+const displayName = categoryLabel;
 
 
 function Budgets() {
@@ -730,7 +732,7 @@ function Budgets() {
                   <tr key={row.category}>
                     <td>
                       <div className="category-budgets-cell">
-                        <span className="category-budgets-icon">{meta.icon}</span>
+                        <CategoryIcon category={row.category} size={32} />
                         <span className="category-budgets-name">{meta.label}</span>
                       </div>
                     </td>
@@ -946,7 +948,7 @@ function Budgets() {
           details={
             <>
               <p className="delete-confirm-details-category">
-                {categoryMeta(clearingCategory.category).icon} {categoryMeta(clearingCategory.category).label}
+                {categoryMeta(clearingCategory.category).label}
               </p>
               <p className="delete-confirm-details-amount">
                 {formatCurrencyWhole(clearingCategory.budget_amount)} budgeted

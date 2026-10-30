@@ -10,6 +10,7 @@ import AddExpenseModal from "../components/AddExpenseModal";
 import { BudgetProgressCard, SavingsGoalsCard } from "../components/DashboardProgressCards";
 import { getCategoryMeta, splitFundingSource } from "../components/CategoryDonutCard";
 import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
+import CategoryIcon from "../components/CategoryIcon";
 import "../App.css";
 
 
@@ -985,9 +986,7 @@ function Dashboard() {
                 return (
 
                   <div className="day-panel-category-chip" key={category}>
-                    <span className="day-panel-category-icon" style={{ background: meta.color }}>
-                      {meta.icon}
-                    </span>
+                    <CategoryIcon category={category} size={36} />
                     <span className="day-panel-category-amount">{formatCurrency(amount)}</span>
                     <span className="day-panel-category-label">{meta.label}</span>
                   </div>

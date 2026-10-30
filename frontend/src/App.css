@@ -3285,11 +3285,15 @@ select option {
 .dashboard-progress-top {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
 }
 
 .dashboard-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text-h);
@@ -5299,17 +5303,6 @@ select option {
   min-width: 68px;
 }
 
-.day-panel-category-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  color: #fff;
-}
-
 .day-panel-category-amount {
   font-size: 12.5px;
   font-weight: 700;
@@ -5415,8 +5408,8 @@ select option {
 }
 
 /* Soft tinted square with the icon in the category colour - the same
-   style as the dashboard summary cards' icon badges. */
-.category-donut-legend-icon {
+   style as the dashboard summary cards' icon badges (CategoryIcon). */
+.category-icon {
   width: 30px;
   height: 30px;
   border-radius: 9px;
@@ -5426,10 +5419,12 @@ select option {
   justify-content: center;
   background: color-mix(in srgb, var(--category-colour) 16%, transparent);
   color: var(--category-colour);
+}
 
-  .material-symbols-outlined {
-    font-size: 18px;
-  }
+.category-label-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .category-donut-legend-label {
@@ -6009,18 +6004,6 @@ select option {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.category-budgets-icon {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--bg);
-  font-size: 16px;
 }
 
 .category-budgets-name {

@@ -251,26 +251,18 @@
    Main Content
    ========================================================== */
 
+/* Every page fills the space beside the sidebar, however wide the
+   screen, instead of stopping at a fixed width and leaving a blank
+   strip on the right. */
 .app-main {
   flex: 1;
   min-width: 0;
   padding: 28px 32px 64px;
-  max-width: 880px;
   width: 100%;
 
   @media (max-width: 640px) {
     padding: 16px 16px 48px;
   }
-}
-
-.app-main:has(.dashboard-page),
-.app-main:has(.savings-goals-page),
-.app-main:has(.expenses-page),
-.app-main:has(.budgets-page),
-.app-main:has(.ai-analysis-page),
-.app-main:has(.financial-history-page),
-.app-main:has(.financial-history-detail-page) {
-  max-width: 1180px;
 }
 
 

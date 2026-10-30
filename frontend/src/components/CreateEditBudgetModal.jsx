@@ -3,6 +3,7 @@ import { useState } from "react";
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
+import CategoryIcon from "./CategoryIcon";
 
 const STEP = 50;
 
@@ -149,7 +150,7 @@ function CreateEditBudgetModal({
                     key={category.name}
                   >
 
-                    <span className="budget-modal-category-icon">{category.icon || "📦"}</span>
+                    <CategoryIcon category={category.name} size={34} />
 
                     <div className="budget-modal-category-info">
 

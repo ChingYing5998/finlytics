@@ -2560,26 +2560,46 @@ select option {
   gap: 24px;
 }
 
+/* Same layout as the Dashboard and Expenses headers: title on the
+   left, month picker and the main button in a row underneath. */
 .budgets-hero-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 18px;
-  text-align: center;
-}
-
-.budgets-hero-main > div:first-child {
-  align-self: flex-start;
-  text-align: left;
 }
 
 .budgets-hero-controls {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .month-nav {
+    margin: 0;
+  }
+}
+
+/* Phone width: month picker and button each take a full-width row */
+@container (max-width: 600px) {
+
+  .budgets-hero-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .budgets-hero-controls .month-nav-pill {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .budgets-hero-controls .month-nav-label {
+    min-width: 0;
+  }
+
 }
 
 .budgets-hero-illustration {
@@ -3976,7 +3996,8 @@ select option {
    takes part of the window, so the window width misjudges it).
    minmax(0, ...) stops the wide table or a long header from pushing a
    column - and the whole page - past the screen edge. */
-.expenses-page {
+.expenses-page,
+.budgets-page {
   container-type: inline-size;
 }
 
@@ -6375,18 +6396,6 @@ select option {
   }
 }
 
-.budget-modal-category-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  background: var(--bg);
-  flex-shrink: 0;
-}
-
 .budget-modal-category-info {
   flex: 1;
   min-width: 0;
@@ -7409,4 +7418,29 @@ select option {
     width: 100%;
     padding-left: 46px;
   }
+}
+
+/* Budgets: status icons in badges and plan messages */
+.status-badge .material-symbols-outlined,
+.budget-plan-message .material-symbols-outlined {
+  font-size: 16px;
+  vertical-align: -3px;
+  margin-right: 3px;
+}
+
+.budget-stat-cards-caption {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.budget-stat-card-of {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.budget-stat-card-sub {
+  line-height: 1.35;
 }

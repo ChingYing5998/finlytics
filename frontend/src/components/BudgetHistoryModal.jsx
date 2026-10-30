@@ -26,7 +26,10 @@ function BudgetHistoryModal({ userId, onClose }) {
 
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
 
-        <h3>🕘 Budget History</h3>
+        <h3>
+          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">history</span></span>
+          Budget History
+        </h3>
 
         <p className="section-description">Your last 6 months of budget vs actual spending.</p>
 

@@ -121,6 +121,29 @@ function AnalysisSummary({ result, month }) {
 
   const shapEntries = Object.entries(result.shap_explanation || {});
 
+  // Plain-language reading of the SHAP values: the model's starting
+  // point (average probability), where this user ended up, and each
+  // ratio's push in everyday words, biggest effect first.
+  const predictedProbability = result.probabilities?.[result.spending_behaviour] ?? null;
+  const shapTotal = shapEntries.reduce((sum, [, value]) => sum + value, 0);
+  const baseProbability = predictedProbability !== null ? predictedProbability - shapTotal : null;
+
+  const shapStrength = (value) => {
+    const size = Math.abs(value);
+    if (size >= 0.3) return "a lot";
+    if (size >= 0.1) return "somewhat";
+    return "slightly";
+  };
+
+  const shapInPlainWords = [...shapEntries]
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .map(([feature, value]) => ({
+      feature,
+      value,
+      raised: value >= 0,
+      text: `${featureDisplayName(feature)} (${formatPercent(result.features[feature] ?? 0)}) ${value >= 0 ? "raised" : "lowered"} your chance of being ${result.spending_behaviour} ${shapStrength(value)}`
+    }));
+
   const maxAbsShap = shapEntries.length > 0
     ? Math.max(...shapEntries.map(([, value]) => Math.abs(value)), 0.0001)
     : 1;
@@ -313,16 +336,41 @@ function AnalysisSummary({ result, month }) {
               />
 
               <figcaption>
-                <strong>How to read this SHAP waterfall plot:</strong> it starts from E[f(X)], the
-                model's average probability of {result.spending_behaviour}, at the bottom. Each bar
-                shows how one of your ratios pushed that probability up (red, +) or down (blue, −),
-                ending at f(x), the probability for you at the top. The numbers on the left are your
-                ratios in %.
+                <strong>How to read it:</strong> start at the bottom - that&apos;s the average
+                person{baseProbability !== null && <> ({Math.round(baseProbability * 100)}% chance of
+                being {result.spending_behaviour})</>}. Each bar is one of your ratios: red bars raise
+                your chance, blue bars lower it, and longer bars matter more. The top is where you end
+                up{predictedProbability !== null && <> ({Math.round(predictedProbability * 100)}%)</>}.
               </figcaption>
 
             </figure>
 
           )}
+
+          <div className="shap-plain-words">
+
+            <p className="shap-plain-words-title">In plain words</p>
+
+            <ul>
+              {shapInPlainWords.map((item) => (
+                <li key={item.feature}>
+                  <span className={`material-symbols-outlined ${item.raised ? "shap-plain-up" : "shap-plain-down"}`} aria-hidden="true">
+                    {item.raised ? "arrow_upward" : "arrow_downward"}
+                  </span>
+                  <span>{item.text}.</span>
+                </li>
+              ))}
+            </ul>
+
+            {shapInPlainWords[0] && (
+              <p className="shap-plain-words-summary">
+                So your <strong>{featureDisplayName(shapInPlainWords[0].feature)}</strong> was the main
+                reason for your {result.spending_behaviour} result, and the recommendations below start
+                with it.
+              </p>
+            )}
+
+          </div>
 
           {result.shap_waterfall_png ? (
 
@@ -334,12 +382,6 @@ function AnalysisSummary({ result, month }) {
             </details>
 
           ) : shapTable}
-
-          {result.explanation_text && (
-            <p className="explanation-text">
-              {result.explanation_text}
-            </p>
-          )}
 
         </div>
 

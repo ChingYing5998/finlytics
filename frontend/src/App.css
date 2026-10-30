@@ -7518,3 +7518,55 @@ select option {
 
 .money-insight .inline-icon { color: var(--warning); }
 .savings-funded-mark { color: var(--purple); }
+
+/* SHAP "In plain words" box under the waterfall plot */
+.shap-plain-words {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+
+  ul {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13.5px;
+    color: var(--text-h);
+    line-height: 1.45;
+  }
+
+  li .material-symbols-outlined {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+}
+
+.shap-plain-words-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* Same colours as the SHAP plot: red raises, blue lowers */
+.shap-plain-up { color: #ff0051; }
+.shap-plain-down { color: #008bfb; }
+
+.shap-plain-words-summary {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--text-h);
+  line-height: 1.45;
+}

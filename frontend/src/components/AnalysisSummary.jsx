@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-
 import MoneyBreakdown from "./MoneyBreakdown";
 import BehaviourIcon from "./BehaviourIcon";
 import {
@@ -71,11 +69,6 @@ function ModelBenchmarkBanner({ benchmark }) {
           {figures.reference_profiles.toLocaleString()} reference profiles; achieves{" "}
           {(figures.test_macro_f1 * 100).toFixed(1)}% macro F1 ({formatPercent(figures.test_accuracy)}{" "}
           accuracy) on {figures.test_users.toLocaleString()} independent test profiles.
-        </p>
-        <p className="model-benchmark-flow">
-          <strong>How it works:</strong> your spending → 3 ratios → TabPFN →
-          Healthy / Moderate / Unhealthy → SHAP explanation → recommendations.{" "}
-          <Link to="/how-it-works">Learn more →</Link>
         </p>
       </div>
     </div>

@@ -2706,6 +2706,12 @@ select option {
 
 .notif-item-icon {
   flex-shrink: 0;
+  display: inline-flex;
+  color: var(--accent);
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
 }
 
 .notif-item-body {
@@ -7585,3 +7591,8 @@ select option {
   }
 
 }
+
+/* Notification icon takes the notification's tone colour */
+.notif-item-danger .notif-item-icon { color: var(--danger); }
+.notif-item-warning .notif-item-icon { color: var(--warning); }
+.notif-item-success .notif-item-icon { color: var(--success); }

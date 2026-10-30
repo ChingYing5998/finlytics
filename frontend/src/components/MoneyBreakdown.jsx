@@ -1,4 +1,5 @@
 import { formatCurrency } from "../pages/aiAnalysisShared";
+import { MONEY_PARTS as PARTS, share } from "./moneyParts";
 
 
 // "Where Your Money Goes": the user's money for the month split into
@@ -6,19 +7,13 @@ import { formatCurrency } from "../pages/aiAnalysisShared";
 // replaces separate percentage tiles. MoneyBar is shared with Compare
 // Months on Financial History, so both read the same way.
 
-const PARTS = [
-  { key: "needs", label: "Needs", className: "money-part-needs" },
-  { key: "wants", label: "Wants", className: "money-part-wants" },
-  { key: "other", label: "Other", className: "money-part-other" },
-  { key: "saving", label: "Saving", className: "money-part-saving" },
-  { key: "left", label: "Left over", className: "money-part-left" }
-];
 
-const share = (amount, income) => `${Math.round((amount / income) * 100)}%`;
 
 
 // amounts: { income, needs, wants, other, saving } in RM
-export function MoneyBar({ amounts }) {
+// activeKey / onSelect are optional: Compare Months uses them so tapping
+// a part (or its legend entry) shows that part's amounts.
+export function MoneyBar({ amounts, activeKey = null, onSelect = null }) {
 
   const { income, needs, wants, other = 0, saving } = amounts;
   const left = Math.max(income - needs - wants - other - saving, 0);
@@ -34,9 +29,10 @@ export function MoneyBar({ amounts }) {
       {PARTS.filter((part) => values[part.key] > 0).map((part) => (
         <div
           key={part.key}
-          className={`money-bar-seg ${part.className}`}
+          className={`money-bar-seg ${part.className} ${activeKey && activeKey !== part.key ? "money-bar-seg-dim" : ""} ${onSelect ? "money-bar-seg-clickable" : ""}`}
           style={{ width: `${(values[part.key] / total) * 100}%` }}
           title={`${part.label}: ${formatCurrency(values[part.key])} (${share(values[part.key], income)})`}
+          onClick={onSelect ? () => onSelect(activeKey === part.key ? null : part.key) : undefined}
         />
       ))}
     </div>
@@ -46,7 +42,7 @@ export function MoneyBar({ amounts }) {
 }
 
 
-export function MoneyLegend({ amounts, showValues = true }) {
+export function MoneyLegend({ amounts, showValues = true, activeKey = null, onSelect = null }) {
 
   const { income, needs, wants, other = 0, saving } = amounts;
   const values = { needs, wants, other, saving, left: Math.max(income - needs - wants - other - saving, 0) };
@@ -55,7 +51,13 @@ export function MoneyLegend({ amounts, showValues = true }) {
 
     <div className="money-legend">
       {PARTS.filter((part) => values[part.key] > 0).map((part) => (
-        <div className="money-legend-item" key={part.key}>
+        <div
+          className={`money-legend-item ${onSelect ? "money-legend-item-clickable" : ""} ${activeKey === part.key ? "money-legend-item-active" : ""}`}
+          key={part.key}
+          onClick={onSelect ? () => onSelect(activeKey === part.key ? null : part.key) : undefined}
+          role={onSelect ? "button" : undefined}
+          tabIndex={onSelect ? 0 : undefined}
+        >
           <i className={part.className} />
           <span className="money-legend-label">{part.label}</span>
           {showValues && (

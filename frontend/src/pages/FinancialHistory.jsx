@@ -7,6 +7,7 @@ import { BEHAVIOUR_META, formatCurrency, formatPercent1, formatMonthLabel } from
 import IncomeExpensesChart from "../components/IncomeExpensesChart";
 import ExportReportModal from "../components/ExportReportModal";
 import { MoneyBar, MoneyLegend } from "../components/MoneyBreakdown";
+import { MONEY_PARTS, share } from "../components/moneyParts";
 import BehaviourIcon from "../components/BehaviourIcon";
 import "../App.css";
 
@@ -58,6 +59,10 @@ const ChangeNote = ({ value1, value2, lowerIsBetter = false }) => {
 
 function CompareMonths({ period1, period2 }) {
 
+  // Which part of the bars (Needs, Wants…) was tapped - shows that
+  // part's amount for both months under the legend
+  const [activePart, setActivePart] = useState(null);
+
   const amounts = (period) => ({
     income: period.income,
     needs: period.needs,
@@ -86,7 +91,7 @@ function CompareMonths({ period1, period2 }) {
 
       <div className={`compare-months-answer compare-months-answer-${tone}`}>
         <p>
-          {tone === "good" && <>🎉 Your spending behaviour improved from <strong>{period1.spending_behaviour}</strong> to <strong>{period2.spending_behaviour}</strong>.</>}
+          {tone === "good" && <>Your spending behaviour improved from <strong>{period1.spending_behaviour}</strong> to <strong>{period2.spending_behaviour}</strong>.</>}
           {tone === "bad" && <>Your spending behaviour went from <strong>{period1.spending_behaviour}</strong> to <strong>{period2.spending_behaviour}</strong>.</>}
           {tone === "same" && <>Your spending behaviour stayed <strong>{period2.spending_behaviour}</strong>.</>}
         </p>
@@ -116,7 +121,7 @@ function CompareMonths({ period1, period2 }) {
               <BehaviourIcon behaviour={period.spending_behaviour} /> {period.spending_behaviour}
             </span>
           </span>
-          <MoneyBar amounts={amounts(period)} />
+          <MoneyBar amounts={amounts(period)} activeKey={activePart} onSelect={setActivePart} />
         </div>
       ))}
 
@@ -131,8 +136,29 @@ function CompareMonths({ period1, period2 }) {
             saving: period1.saving + period2.saving
           }}
           showValues={false}
+          activeKey={activePart}
+          onSelect={setActivePart}
         />
       </div>
+
+      {activePart ? (
+        <div className="compare-months-part-detail">
+          <strong>{MONEY_PARTS.find((part) => part.key === activePart)?.label}</strong>
+          {[period1, period2].map((period) => {
+            const values = amounts(period);
+            const left = Math.max(values.income - values.needs - values.wants - (values.other || 0) - values.saving, 0);
+            const amount = activePart === "left" ? left : values[activePart] || 0;
+            return (
+              <span key={period.month}>
+                {formatMonthLabel(period.month)}: <strong>{formatCurrency(amount)}</strong>
+                {values.income > 0 && <> ({share(amount, values.income)} of income)</>}
+              </span>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="compare-months-hint">Tap a colour (or a part of the bar) to see its amount for each month.</p>
+      )}
 
       <p className="compare-months-title">What changed</p>
 
@@ -405,7 +431,7 @@ function FinancialHistory() {
               className="predict-button dashboard-header-action-button"
               onClick={() => setShowExportReport(true)}
             >
-              📄 Export Report
+              <span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export Report
             </button>
 
           </div>
@@ -417,7 +443,7 @@ function FinancialHistory() {
 
       <section className="card">
 
-        <h2><span className="section-icon-badge section-icon-badge-accent">📈</span> Income vs Expenses Trend</h2>
+        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span> Income vs Expenses Trend</h2>
 
         <p className="section-description">
           Your monthly income and expenses over the last {monthlySummary.length || trendsMonths} months.
@@ -445,7 +471,7 @@ function FinancialHistory() {
 
       <section className="card">
 
-        <h2><span className="section-icon-badge section-icon-badge-accent">⚖️</span> Compare Months</h2>
+        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">compare_arrows</span></span> Compare Months</h2>
 
         <p className="section-description">
           See how your money changed between two months you analysed.
@@ -535,7 +561,7 @@ function FinancialHistory() {
                     onClick={exportComparison}
                     disabled={compareExporting}
                   >
-                    {compareExporting ? "Generating..." : "📄 Export Comparison PDF"}
+                    {compareExporting ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export Comparison PDF</>}
                   </button>
 
                 </>
@@ -553,7 +579,7 @@ function FinancialHistory() {
 
       <section className="card">
 
-        <h2><span className="section-icon-badge section-icon-badge-accent">🤖</span> AI Spending Analysis History</h2>
+        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span> AI Spending Analysis History</h2>
 
           <p className="section-description">View all the AI analyses you've run, most recent first.</p>
 
@@ -761,13 +787,13 @@ function FinancialHistory() {
               <ul className="metric-row-list financial-summary-columns">
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-success"><span className="material-symbols-outlined" aria-hidden="true">savings</span></span>
+                  <span className="section-icon-badge section-icon-badge-success"><span className="material-symbols-outlined" aria-hidden="true">payments</span></span>
                   <span className="metric-row-label">Income</span>
                   <span className="metric-row-value">{formatCurrency(selectedEntry.Income)}</span>
                 </li>
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-warning">🧾</span>
+                  <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">receipt_long</span></span>
                   <span className="metric-row-label">Expenses</span>
                   <span className="metric-row-value">
                     {selectedMonthSummary ? formatCurrency(selectedMonthSummary.total_expenses) : "—"}
@@ -775,7 +801,7 @@ function FinancialHistory() {
                 </li>
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-accent">📊</span>
+                  <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span></span>
                   <span className="metric-row-label">Net Cash Flow</span>
                   <span className={`metric-row-value ${
                     selectedMonthSummary
@@ -787,7 +813,7 @@ function FinancialHistory() {
                 </li>
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-warning">🪙</span>
+                  <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">savings</span></span>
                   <span className="metric-row-label">Saved to Goals</span>
                   <span className="metric-row-value">
                     {selectedMonthSummary ? formatCurrency(selectedMonthSummary.saved_to_goals) : "—"}
@@ -795,13 +821,13 @@ function FinancialHistory() {
                 </li>
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-accent">🎯</span>
+                  <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">flag</span></span>
                   <span className="metric-row-label">Desired Savings</span>
                   <span className="metric-row-value">{formatCurrency(selectedEntry.Desired_Savings)}</span>
                 </li>
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-success">📈</span>
+                  <span className="section-icon-badge section-icon-badge-success"><span className="material-symbols-outlined" aria-hidden="true">trending_up</span></span>
                   <span className="metric-row-label">Savings Rate</span>
                   <span className="metric-row-value">
                     {selectedSavingsRate !== null ? formatPercent1(selectedSavingsRate) : "—"}
@@ -809,7 +835,7 @@ function FinancialHistory() {
                 </li>
 
                 <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-warning">📉</span>
+                  <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">trending_down</span></span>
                   <span className="metric-row-label">Expense Ratio</span>
                   <span className="metric-row-value">
                     {selectedExpenseRatio !== null ? formatPercent1(selectedExpenseRatio) : "—"}
@@ -822,7 +848,7 @@ function FinancialHistory() {
                 to={`/financial-history/${selectedEntry.prediction_id}`}
                 className="predict-button financial-history-view-full-button"
               >
-                📄 View Full Analysis
+                <span className="material-symbols-outlined button-icon" aria-hidden="true">description</span>View Full Analysis
               </Link>
 
             </>

@@ -1,3 +1,7 @@
+import { useState } from "react";
+
+import { API_BASE } from "../api";
+import { useAuth } from "../context/useAuth";
 import MoneyBreakdown from "./MoneyBreakdown";
 import BehaviourIcon from "./BehaviourIcon";
 import {
@@ -115,7 +119,72 @@ function PredictionStabilityCard({ result }) {
 
 }
 
+// Downloads the one-page PDF for this saved prediction (monthly or
+// Quick Analysis). A what-if run that wasn't saved has no id, so it
+// gets no button.
+function ExportPredictionButton({ predictionId }) {
+
+  const { user } = useAuth();
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleExport = async () => {
+
+    setExporting(true);
+    setError("");
+
+    try {
+
+      const response = await fetch(
+        `${API_BASE}/export/prediction?user_id=${user.user_id}&prediction_id=${predictionId}`
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Could not create the PDF.");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Finlytics_Analysis_${predictionId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+    }
+
+    catch (err) {
+
+      setError(err.message);
+
+    }
+
+    finally {
+
+      setExporting(false);
+
+    }
+
+  };
+
+  return (
+    <div className="export-prediction-row">
+      {error && <span className="form-error">{error}</span>}
+      <button type="button" className="card-header-link" onClick={handleExport} disabled={exporting}>
+        <span className="material-symbols-outlined" aria-hidden="true">download</span>
+        {exporting ? "Creating PDF..." : "Export PDF"}
+      </button>
+    </div>
+  );
+
+}
+
 function AnalysisSummary({ result, month }) {
+
+  const predictionId = result.prediction_id ?? result.database?.prediction_id ?? null;
 
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
 
@@ -239,6 +308,8 @@ function AnalysisSummary({ result, month }) {
       {/* =================================================
           Behaviour + Prediction Probabilities + Analysis Period
           ================================================= */}
+
+      {predictionId && <ExportPredictionButton predictionId={predictionId} />}
 
       <div className="analysis-header-row analysis-header-row-3col">
 

@@ -7866,3 +7866,20 @@ button.card-header-link {
   background: var(--purple-bg);
   color: var(--purple);
 }
+
+/* Export PDF for one prediction, above its result */
+.export-prediction-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  .card-header-link {
+    gap: 6px;
+  }
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+}

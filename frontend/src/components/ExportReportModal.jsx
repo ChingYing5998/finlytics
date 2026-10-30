@@ -15,24 +15,15 @@ const REPORT_GROUPS = [
     description: "How your expenses break down by category, with each category's share of the total."
   },
   {
+    // One short block in the PDF: result, why (SHAP) and what to do
     key: "ai_spending_analysis",
     label: "AI Spending Analysis",
-    description: "Spending behaviour, Savings Rate, Expense Ratio and prediction probabilities per month."
-  },
-  {
-    key: "shap_explanation",
-    label: "SHAP Explanation",
-    description: "The model's explanation for your most recent analysis in this period."
-  },
-  {
-    key: "recommendations",
-    label: "Personalised Recommendations",
-    description: "Recommendations generated from your spending behaviour."
+    description: "Your latest result and its confidence, why (SHAP explanation in plain words), and the top recommendations."
   },
   {
     key: "transaction_details",
     label: "Transaction Details",
-    description: "The full list of individual income and expense transactions."
+    description: "Optional - the full list of individual income and expense transactions."
   }
 ];
 
@@ -62,9 +53,7 @@ function ExportReportModal({ userId, onClose }) {
     financial_summary: true,
     spending_by_category: true,
     ai_spending_analysis: true,
-    shap_explanation: true,
-    recommendations: true,
-    transaction_details: true
+    transaction_details: false
   });
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
@@ -136,7 +125,12 @@ function ExportReportModal({ userId, onClose }) {
 
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
 
-        <h3>📄 Export Financial Report</h3>
+        <h3>
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">description</span>
+          </span>
+          Export Financial Report
+        </h3>
 
         <p className="section-description">
           Generate a PDF of your financial records to save or share. Select a
@@ -242,7 +236,7 @@ function ExportReportModal({ userId, onClose }) {
             onClick={handleGenerate}
             disabled={generating || selectedGroups.length === 0 || customRangeInvalid}
           >
-            {generating ? "Generating..." : "⬇️ Export PDF"}
+            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export PDF</>}
           </button>
 
         </div>

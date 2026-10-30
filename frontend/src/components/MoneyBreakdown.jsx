@@ -75,6 +75,68 @@ export function MoneyLegend({ amounts, showValues = true, activeKey = null, onSe
 }
 
 
+const PART_COLOURS = {
+  needs: "#2a78d6",
+  wants: "#eb6834",
+  other: "#6250d6",
+  saving: "#1baf7a",
+  left: "#b8c2cc"
+};
+
+// Donut version of the bar for the AI Analysis page: each part's share
+// of the month's money, with the money in shown in the middle.
+function MoneyDonut({ amounts }) {
+
+  const { income, needs, wants, other = 0, saving } = amounts;
+  const values = { needs, wants, other, saving, left: Math.max(income - needs - wants - other - saving, 0) };
+  const total = Math.max(income, needs + wants + other + saving);
+
+  const size = 168;
+  const stroke = 22;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const gap = 2;
+
+  // Where each part starts around the ring (sum of the parts before it)
+  const segments = PARTS.filter((part) => values[part.key] > 0).reduce((list, part) => {
+    const start = list.length ? list[list.length - 1].start + list[list.length - 1].length : 0;
+    return [...list, { part, start, length: (values[part.key] / total) * circumference }];
+  }, []);
+
+  return (
+    <div className="money-donut">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Where your money goes">
+        <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
+          {segments.map(({ part, start, length }) => {
+            const visible = Math.max(length - gap, 1);
+            return (
+              <circle
+                key={part.key}
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={PART_COLOURS[part.key]}
+                strokeWidth={stroke}
+                strokeDasharray={`${visible} ${circumference - visible}`}
+                strokeDashoffset={-start}
+              >
+                <title>{`${part.label}: ${formatCurrency(values[part.key])} (${share(values[part.key], income)})`}</title>
+              </circle>
+            );
+          })}
+        </g>
+      </svg>
+      <div className="money-donut-hole">
+        <span className="money-donut-value">{formatCurrency(income)}</span>
+        <span className="money-donut-label">Money in</span>
+      </div>
+    </div>
+  );
+
+}
+
+
 const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
 
 
@@ -115,8 +177,10 @@ function MoneyBreakdown({ result }) {
         <span className="material-symbols-outlined inline-icon" aria-hidden="true">payments</span> Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
       </p>
 
-      <MoneyBar amounts={amounts} />
-      <MoneyLegend amounts={amounts} />
+      <div className="money-donut-layout">
+        <MoneyDonut amounts={amounts} />
+        <MoneyLegend amounts={amounts} />
+      </div>
 
       <p className="money-insight"><span className="material-symbols-outlined inline-icon" aria-hidden="true">lightbulb</span> {insight}</p>
 

@@ -16,6 +16,24 @@ export const CATEGORY_META = {
 export const getCategoryMeta = (category) =>
   CATEGORY_META[category] || { label: category, icon: "📦", color: "var(--cat-other)" };
 
+// Material Symbols icon for each category in the donut legend (any
+// name used here must also be listed in index.html's icon_names).
+const CATEGORY_SYMBOLS = {
+  Rent: "home",
+  Groceries: "shopping_cart",
+  Transport: "directions_bus",
+  Utilities: "bolt",
+  Eating_Out: "restaurant",
+  Entertainment: "sports_esports",
+  Healthcare: "medical_services",
+  Education: "school",
+  Insurance: "shield",
+  Loan_Repayment: "account_balance",
+  Transfer: "swap_horiz"
+};
+
+const categorySymbol = (category) => CATEGORY_SYMBOLS[category] || "more_horiz";
+
 // Mirrors split_expense_by_funding_source in backend/database.py - how
 // much of one expense came out of this month's income vs money already
 // saved in a goal. Only the income-funded portion counts as "spending"
@@ -38,6 +56,8 @@ export const splitFundingSource = (expense) => {
   return { incomeFunded: amount, savingsFunded: 0 };
 
 };
+
+const SEGMENT_GAP = 2;
 
 const formatPercent1 = (ratio) =>
   `${(ratio * 100).toFixed(1)}%`;
@@ -159,6 +179,11 @@ function CategoryDonutCard({
                     const share = total > 0 ? amount / total : 0;
                     const segmentLength = share * circumference;
                     const isActive = activeCategory === category;
+                    // 2px surface gap between slices so neighbouring
+                    // colours never touch (a tiny slice keeps at least 1px)
+                    const visibleLength = entries.length > 1
+                      ? Math.max(segmentLength - SEGMENT_GAP, Math.min(segmentLength, 1))
+                      : segmentLength;
 
                     acc.elements.push(
                       <circle
@@ -169,7 +194,7 @@ function CategoryDonutCard({
                         fill="none"
                         stroke={meta.color}
                         strokeWidth={isActive ? strokeWidth + 4 : strokeWidth}
-                        strokeDasharray={`${segmentLength} ${circumference - segmentLength}`}
+                        strokeDasharray={`${visibleLength} ${circumference - visibleLength}`}
                         strokeDashoffset={-acc.offset}
                         opacity={activeCategory && !isActive ? 0.45 : 1}
                         tabIndex={0}
@@ -238,8 +263,8 @@ function CategoryDonutCard({
                     setActiveCategory(category);
                   }}
                 >
-                  <span className="category-donut-legend-icon" style={{ background: meta.color }}>
-                    {meta.icon}
+                  <span className="category-donut-legend-icon" style={{ "--category-colour": meta.color }} aria-hidden="true">
+                    <span className="material-symbols-outlined">{categorySymbol(category)}</span>
                   </span>
                   <span className="category-donut-legend-label">{meta.label}</span>
                   <span className="category-donut-legend-percent">{formatPercent1(share)}</span>

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { apiRequest, API_BASE } from "../api";
 import { useAuth } from "../context/useAuth";
-import { BEHAVIOUR_META, formatCurrency, formatPercent1, formatMonthLabel } from "./aiAnalysisShared";
+import { BEHAVIOUR_META, formatCurrency, formatMonthLabel } from "./aiAnalysisShared";
 import IncomeExpensesChart from "../components/IncomeExpensesChart";
 import ExportReportModal from "../components/ExportReportModal";
 import { MoneyBar, MoneyLegend } from "../components/MoneyBreakdown";
@@ -192,6 +192,7 @@ function CompareMonths({ period1, period2 }) {
 function FinancialHistory() {
 
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [trendsMonths, setTrendsMonths] = useState(6);
   const [trends, setTrends] = useState(null);
@@ -204,7 +205,6 @@ function FinancialHistory() {
   const [monthFilter, setMonthFilter] = useState("");
   const [page, setPage] = useState(1);
 
-  const [selectedId, setSelectedId] = useState(null);
   const [showExportReport, setShowExportReport] = useState(false);
 
   // Compare Periods - a separate feature from Export Report above:
@@ -353,25 +353,6 @@ function FinancialHistory() {
 
   }, [sortedHistory, monthFilter]);
 
-  // Whenever the filtered set changes, make sure something sensible
-  // stays selected - default to the most recent match rather than
-  // leaving the summary panel pointed at a row that's been filtered
-  // out.
-  useEffect(() => {
-
-    if (filteredHistory.length === 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps selection in sync with the filtered list
-      setSelectedId(null);
-      return;
-    }
-
-    if (!filteredHistory.some((entry) => entry.prediction_id === selectedId)) {
-      setSelectedId(filteredHistory[0].prediction_id);
-    }
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when the filtered set itself changes, not on every selectedId change
-  }, [filteredHistory]);
-
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a changed filter invalidates whatever page was being viewed
     setPage(1);
@@ -384,22 +365,6 @@ function FinancialHistory() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
-
-  const selectedEntry = filteredHistory.find(
-    (entry) => entry.prediction_id === selectedId
-  ) || null;
-
-  const selectedMonthSummary = selectedEntry?.analysed_month
-    ? monthlySummary.find((entry) => entry.month === selectedEntry.analysed_month)
-    : null;
-
-  const selectedSavingsRate = selectedEntry && selectedEntry.Income > 0
-    ? selectedEntry.Desired_Savings / selectedEntry.Income
-    : null;
-
-  const selectedExpenseRatio = selectedEntry && selectedMonthSummary && selectedEntry.Income > 0
-    ? selectedMonthSummary.total_expenses / selectedEntry.Income
-    : null;
 
   return (
 
@@ -581,7 +546,11 @@ function FinancialHistory() {
 
         <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span> AI Spending Analysis History</h2>
 
-          <p className="section-description">View all the AI analyses you've run, most recent first.</p>
+          <p className="section-description">
+            View all the AI analyses you&apos;ve run, most recent first. <strong>Monthly</strong> uses that
+            month&apos;s recorded expenses; <strong>Quick Analysis</strong> uses amounts you typed in. Click a
+            row to see the full analysis.
+          </p>
 
           <div className="financial-history-filters">
 
@@ -626,6 +595,7 @@ function FinancialHistory() {
                   <tr>
                     <th>Date &amp; Time</th>
                     <th>Month Analysed</th>
+                    <th>Type</th>
                     <th>Behaviour</th>
                     <th>Confidence</th>
                     <th>Income</th>
@@ -640,14 +610,13 @@ function FinancialHistory() {
 
                     const meta = BEHAVIOUR_META[entry.spending_behaviour];
                     const confidence = entry[`${entry.spending_behaviour}_probability`];
-                    const isSelected = entry.prediction_id === selectedId;
 
                     return (
 
                       <tr
                         key={entry.prediction_id}
-                        className={`financial-history-row ${isSelected ? "financial-history-row-selected" : ""}`}
-                        onClick={() => setSelectedId(entry.prediction_id)}
+                        className="financial-history-row"
+                        onClick={() => navigate(`/financial-history/${entry.prediction_id}`)}
                       >
 
                         <td className="financial-history-datetime-cell">{formatDateTime(entry.created_at)}</td>
@@ -663,6 +632,12 @@ function FinancialHistory() {
                               <span className="financial-history-latest-tag">Latest</span>
                             )}
                           </div>
+                        </td>
+
+                        <td>
+                          <span className={`analysis-type-tag ${entry.analysed_month ? "analysis-type-tag-monthly" : "analysis-type-tag-quick"}`}>
+                            {entry.analysed_month ? "Monthly" : "Quick Analysis"}
+                          </span>
                         </td>
 
                         <td>
@@ -756,121 +731,6 @@ function FinancialHistory() {
 
         </section>
 
-        <section className="card">
-
-          <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">calendar_month</span></span> Selected Month Summary</h2>
-
-          <p className="section-description">Click a row to view the detailed analysis.</p>
-
-          {!selectedEntry ? (
-
-            <p className="section-description">No analysis selected.</p>
-
-          ) : (
-
-            <>
-
-              <div className="card-header-row financial-history-summary-title-row">
-
-                <h3>
-                  {selectedEntry.analysed_month
-                    ? formatMonthLabel(selectedEntry.analysed_month)
-                    : "Quick Analysis"}
-                </h3>
-
-                <span className={`status-badge ${BEHAVIOUR_META[selectedEntry.spending_behaviour]?.className || ""}`}>
-                  <BehaviourIcon behaviour={selectedEntry.spending_behaviour} /> {selectedEntry.spending_behaviour}
-                </span>
-
-              </div>
-
-              {!selectedEntry.analysed_month && (
-                <p className="section-description financial-history-quick-note">
-                  This analysis used amounts you entered in Quick Analysis, so it isn&apos;t linked to
-                  a month&apos;s recorded expenses - only the amounts you entered are shown.
-                </p>
-              )}
-
-              <ul className="metric-row-list financial-summary-columns">
-
-                <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-success"><span className="material-symbols-outlined" aria-hidden="true">payments</span></span>
-                  <span className="metric-row-label">Income</span>
-                  <span className="metric-row-value">{formatCurrency(selectedEntry.Income)}</span>
-                </li>
-
-                {selectedMonthSummary && (
-                <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">receipt_long</span></span>
-                  <span className="metric-row-label">Expenses</span>
-                  <span className="metric-row-value">
-                    {selectedMonthSummary ? formatCurrency(selectedMonthSummary.total_expenses) : "—"}
-                  </span>
-                </li>
-                )}
-
-                {selectedMonthSummary && (
-                <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span></span>
-                  <span className="metric-row-label">Net Cash Flow</span>
-                  <span className={`metric-row-value ${
-                    selectedMonthSummary
-                      ? (selectedMonthSummary.net < 0 ? "status-danger" : "value-positive")
-                      : ""
-                  }`}>
-                    {selectedMonthSummary ? formatCurrency(selectedMonthSummary.net) : "—"}
-                  </span>
-                </li>
-                )}
-
-                {selectedMonthSummary && (
-                <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">savings</span></span>
-                  <span className="metric-row-label">Saved to Goals</span>
-                  <span className="metric-row-value">
-                    {selectedMonthSummary ? formatCurrency(selectedMonthSummary.saved_to_goals) : "—"}
-                  </span>
-                </li>
-                )}
-
-                <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">flag</span></span>
-                  <span className="metric-row-label">Desired Savings</span>
-                  <span className="metric-row-value">{formatCurrency(selectedEntry.Desired_Savings)}</span>
-                </li>
-
-                <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-success"><span className="material-symbols-outlined" aria-hidden="true">trending_up</span></span>
-                  <span className="metric-row-label">Savings Rate</span>
-                  <span className="metric-row-value">
-                    {selectedSavingsRate !== null ? formatPercent1(selectedSavingsRate) : "—"}
-                  </span>
-                </li>
-
-                {selectedExpenseRatio !== null && (
-                <li className="metric-row">
-                  <span className="section-icon-badge section-icon-badge-warning"><span className="material-symbols-outlined" aria-hidden="true">trending_down</span></span>
-                  <span className="metric-row-label">Expense Ratio</span>
-                  <span className="metric-row-value">
-                    {selectedExpenseRatio !== null ? formatPercent1(selectedExpenseRatio) : "—"}
-                  </span>
-                </li>
-                )}
-
-              </ul>
-
-              <Link
-                to={`/financial-history/${selectedEntry.prediction_id}`}
-                className="predict-button financial-history-view-full-button"
-              >
-                <span className="material-symbols-outlined button-icon" aria-hidden="true">description</span>View Full Analysis
-              </Link>
-
-            </>
-
-          )}
-
-        </section>
 
       {showExportReport && (
         <ExportReportModal

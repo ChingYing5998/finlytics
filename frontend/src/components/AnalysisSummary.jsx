@@ -170,7 +170,8 @@ function AnalysisSummary({ result, month }) {
 
       <tbody>
 
-        {shapEntries.map(([feature, value]) => (
+        {/* Biggest effect first - the same order as the plot */}
+        {[...shapEntries].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([feature, value]) => (
 
           <tr key={feature}>
 
@@ -378,6 +379,10 @@ function AnalysisSummary({ result, month }) {
             // are folded away instead of repeated
             <details className="shap-values-details">
               <summary>Show exact SHAP values</summary>
+              <p className="section-description shap-rounding-note">
+                These are the same values as the plot, to 4 decimal places - the plot rounds them
+                to 2 (e.g. +0.8793 shows as +0.88).
+              </p>
               {shapTable}
             </details>
 

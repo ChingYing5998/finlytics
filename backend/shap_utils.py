@@ -142,7 +142,9 @@ def shap_waterfall_png(values, base_value, data, feature_names):
             shap.Explanation(
                 values=np.asarray(values, dtype=float),
                 base_values=float(base_value),
-                data=np.asarray(data, dtype=float),
+                # Ratios rounded to 2 decimals, the same as the
+                # SHAP values table under the plot (32.05, not 32.051)
+                data=np.round(np.asarray(data, dtype=float), 2),
                 feature_names=list(feature_names)
             ),
             show=False

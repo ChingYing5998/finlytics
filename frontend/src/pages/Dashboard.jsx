@@ -615,6 +615,15 @@ function Dashboard() {
 
   const unreadCount = notifications.filter((item) => !item.isRead).length;
 
+  // SHAP values of the latest saved analysis, biggest effect first
+  const aiShapEntries = summary.ai_insight
+    ? ["Savings_Rate", "Expense_Ratio", "Essential_Spending_Ratio"]
+      .map((feature) => [feature, summary.ai_insight[`shap_${feature}`]])
+      .filter(([, value]) => typeof value === "number")
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    : [];
+  const aiShapMax = Math.max(...aiShapEntries.map(([, value]) => Math.abs(value)), 0.0001);
+
   return (
 
     <div className="dashboard-page">
@@ -1151,6 +1160,29 @@ function Dashboard() {
                       {FEATURE_MAIN_FACTOR_CAPTIONS[summary.ai_top_shap_feature]}
                     </p>
                   </div>
+                </div>
+              )}
+
+              {/* What drove the result (SHAP), biggest effect first - a
+                  compact version of the waterfall plot on AI Analysis */}
+              {aiShapEntries.length > 0 && (
+                <div className="ai-shap-mini">
+                  <p className="ai-shap-mini-title">What drove this result (SHAP)</p>
+                  {aiShapEntries.map(([feature, value]) => (
+                    <div className="ai-shap-mini-row" key={feature}>
+                      <span className="ai-shap-mini-label">{featureDisplayName(feature)}</span>
+                      <div className="ai-shap-mini-track">
+                        <div
+                          className={`ai-shap-mini-fill ${value >= 0 ? "ai-shap-mini-up" : "ai-shap-mini-down"}`}
+                          style={{ width: `${(Math.abs(value) / aiShapMax) * 100}%` }}
+                        />
+                      </div>
+                      <span className={`ai-shap-mini-value ${value >= 0 ? "ai-shap-mini-up-text" : "ai-shap-mini-down-text"}`}>
+                        {value >= 0 ? "+" : "−"}{Math.abs(value).toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                  <p className="ai-shap-mini-note">Red raises the chance of {behaviour}, blue lowers it.</p>
                 </div>
               )}
 

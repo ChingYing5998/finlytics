@@ -25,7 +25,6 @@ from database import (
     get_savings_goals
 )
 from preprocessing import compute_financial_profile
-from report import _month_range, _custom_month_range
 
 
 export_bp = Blueprint("export", __name__)
@@ -314,44 +313,6 @@ _GROUP_FILES = {
 }
 
 
-# Keeps only the rows in the chosen period - by the file's "Date" or
-# "Month" column. Files without either (the savings goals list) are
-# left as they are.
-def _filter_csv_to_months(csv_text, month_list):
-
-    if month_list is None:
-        return csv_text
-
-    # The builders return UTF-8 bytes (with a BOM so Excel reads it right)
-    was_bytes = isinstance(csv_text, bytes)
-    if was_bytes:
-        csv_text = csv_text.decode("utf-8")
-
-    has_bom = csv_text.startswith("\ufeff")
-    rows = list(csv.reader(io.StringIO(csv_text.lstrip("\ufeff"))))
-
-    if not rows:
-        return csv_text.encode("utf-8") if was_bytes else csv_text
-
-    header = rows[0]
-    column = next((header.index(name) for name in ("Date", "Month") if name in header), None)
-
-    if column is None:
-        return csv_text.encode("utf-8") if was_bytes else csv_text
-
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(header)
-
-    for row in rows[1:]:
-        if len(row) > column and row[column][:7] in month_list:
-            writer.writerow(row)
-
-    result = ("\ufeff" if has_bom else "") + output.getvalue()
-
-    return result.encode("utf-8") if was_bytes else result
-
-
 @export_bp.route("/export/data", methods=["GET"])
 def export_data():
 
@@ -370,22 +331,6 @@ def export_data():
     if not groups:
         return jsonify({"error": "Select at least one data group to export."}), 400
 
-    # Optional period, the same choices as the PDF report (This Month /
-    # Last 3 / Last 6 / Custom). Without one, every record is exported.
-    from_month = request.args.get("from_month")
-    to_month = request.args.get("to_month")
-    months = request.args.get("months", type=int)
-
-    month_list = None
-
-    try:
-        if from_month and to_month:
-            month_list = set(_custom_month_range(from_month, to_month))
-        elif months:
-            month_list = set(_month_range(max(1, min(months, 24))))
-    except ValueError:
-        return jsonify({"error": "from_month and to_month must be in YYYY-MM format."}), 400
-
     try:
 
         buffer = io.BytesIO()
@@ -396,7 +341,7 @@ def export_data():
                 for filename, builder in _GROUP_FILES[group]:
 
                     try:
-                        zip_file.writestr(filename, _filter_csv_to_months(builder(user_id), month_list))
+                        zip_file.writestr(filename, builder(user_id))
 
                     except Exception:
                         # One group's data shouldn't be able to sink the

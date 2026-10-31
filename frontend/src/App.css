@@ -4126,10 +4126,6 @@ select option {
   font-weight: 600;
 }
 
-.compare-export-button {
-  margin-top: 14px;
-}
-
 .financial-history-view-full-button {
   width: 100%;
   margin-top: 16px;
@@ -7879,11 +7875,3 @@ button.card-header-link {
   }
 }
 
-
-.export-format-tabs {
-  margin: 4px 0 18px;
-}
-
-.export-csv-hint {
-  margin: -4px 0 10px;
-}

@@ -18,22 +18,13 @@ const REPORT_GROUPS = [
     // One short block in the PDF: result, why (SHAP) and what to do
     key: "ai_spending_analysis",
     label: "AI Spending Analysis",
-    description: "For each month in the period, its latest analysis: result and confidence, why (SHAP plot and plain words), and its recommendations."
+    description: "For each month in the period, its latest analysis: result and confidence, why (SHAP plot and plain words), and its top recommendations."
   },
   {
     key: "transaction_details",
     label: "Transaction Details",
     description: "Optional - the full list of individual income and expense transactions."
   }
-];
-
-// Raw data for Excel / backup (one CSV file per choice, in a ZIP)
-const CSV_GROUPS = [
-  { key: "transactions", label: "Transactions", description: "Every income and expense record: date, type, category, amount and description." },
-  { key: "financial_analysis", label: "AI Analyses", description: "Every analysis: behaviour, ratios and prediction probabilities." },
-  { key: "recommendations", label: "Recommendations", description: "The recommendations from each analysis." },
-  { key: "budgets", label: "Budgets", description: "Monthly budget limits and how much was spent." },
-  { key: "savings_goals", label: "Savings Goals", description: "Your goals and every contribution." }
 ];
 
 const todayMonthStr = () => {
@@ -64,20 +55,6 @@ function ExportReportModal({ userId, onClose }) {
     ai_spending_analysis: true,
     transaction_details: false
   });
-  // "pdf" (report), "csv" (raw data) or "compare" (two months side by
-  // side) - one export pop-up for all three
-  const [format, setFormat] = useState("pdf");
-  const [compareMonth1, setCompareMonth1] = useState(shiftMonthStr(todayMonthStr(), -1));
-  const [compareMonth2, setCompareMonth2] = useState(todayMonthStr());
-  const [csvGroups, setCsvGroups] = useState({
-    transactions: true,
-    financial_analysis: true,
-    recommendations: true,
-    budgets: false,
-    savings_goals: false
-  });
-  const selectedCsvGroups = Object.keys(csvGroups).filter((key) => csvGroups[key]);
-
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
 
@@ -90,105 +67,7 @@ function ExportReportModal({ userId, onClose }) {
   const customRangeInvalid = periodMode === "custom" &&
     (!customFrom || !customTo || customFrom > customTo);
 
-  const periodQuery = () => (periodMode === "custom"
-    ? `from_month=${customFrom}&to_month=${customTo}`
-    : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`);
-
-  const downloadBlob = (blob, filename) => {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleCsvExport = async () => {
-
-    setGenerating(true);
-    setError("");
-
-    try {
-
-      const response = await fetch(
-        `${API_BASE}/export/data?user_id=${userId}&groups=${selectedCsvGroups.join(",")}&${periodQuery()}`
-      );
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Export failed.");
-      }
-
-      downloadBlob(await response.blob(), `Finlytics_Data_${new Date().toISOString().slice(0, 10)}.zip`);
-      onClose();
-
-    }
-
-    catch (err) {
-
-      setError(err.message);
-
-    }
-
-    finally {
-
-      setGenerating(false);
-
-    }
-
-  };
-
-  const handleCompareExport = async () => {
-
-    setGenerating(true);
-    setError("");
-
-    try {
-
-      // Older month first, so the PDF reads "September vs October"
-      const [first, second] = [compareMonth1, compareMonth2].sort();
-
-      const response = await fetch(
-        `${API_BASE}/export/comparison?user_id=${userId}&month1=${first}&month2=${second}`
-      );
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Comparison report failed.");
-      }
-
-      downloadBlob(await response.blob(), `Finlytics_Comparison_${first}_vs_${second}.pdf`);
-      onClose();
-
-    }
-
-    catch (err) {
-
-      setError(err.message);
-
-    }
-
-    finally {
-
-      setGenerating(false);
-
-    }
-
-  };
-
   const handleGenerate = async () => {
-
-    if (format === "csv") {
-      handleCsvExport();
-      return;
-    }
-
-    if (format === "compare") {
-      handleCompareExport();
-      return;
-    }
 
     if (selectedGroups.length === 0 || customRangeInvalid) return;
 
@@ -250,94 +129,15 @@ function ExportReportModal({ userId, onClose }) {
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">description</span>
           </span>
-          Export
+          Export Report
         </h3>
 
         <p className="section-description">
-          {format === "pdf"
-            ? "A ready-made report to read, print or share."
-            : format === "compare"
-              ? "Two months side by side - what changed, ready to print."
-              : "Your raw records as spreadsheet files - to open in Excel or keep as a backup."}
+          Generate a PDF of your financial records to save or share. Select a
+          report period and the sections you'd like to include.
         </p>
 
-        <div className="transaction-type-tabs export-format-tabs">
-
-          <button
-            type="button"
-            className={`transaction-type-tab ${format === "pdf" ? "transaction-type-tab-active" : ""}`}
-            onClick={() => setFormat("pdf")}
-          >
-            PDF Report
-          </button>
-
-          <button
-            type="button"
-            className={`transaction-type-tab ${format === "csv" ? "transaction-type-tab-active" : ""}`}
-            onClick={() => setFormat("csv")}
-          >
-            Excel (CSV) Data
-          </button>
-
-          <button
-            type="button"
-            className={`transaction-type-tab ${format === "compare" ? "transaction-type-tab-active" : ""}`}
-            onClick={() => setFormat("compare")}
-          >
-            Compare Months
-          </button>
-
-        </div>
-
-        {format === "compare" ? (
-
-          <>
-
-            <p className="export-report-subheading">Months to compare</p>
-
-            <div className="export-report-custom-range">
-
-              <div className="form-group">
-                <label htmlFor="export_compare_1">Month</label>
-                <input
-                  id="export_compare_1"
-                  type="month"
-                  value={compareMonth1}
-                  max={todayMonthStr()}
-                  onChange={(event) => setCompareMonth1(event.target.value)}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="export_compare_2">Compared with</label>
-                <input
-                  id="export_compare_2"
-                  type="month"
-                  value={compareMonth2}
-                  max={todayMonthStr()}
-                  onChange={(event) => setCompareMonth2(event.target.value)}
-                />
-              </div>
-
-            </div>
-
-            {compareMonth1 === compareMonth2 && (
-              <p className="form-error">Choose two different months.</p>
-            )}
-
-            <p className="form-hint">
-              The PDF shows what changed between the two months: your spending behaviour, where your
-              money went (needs, wants, saving), unnecessary spending and the AI ratios. Each month uses
-              its latest AI analysis.
-            </p>
-
-          </>
-
-        ) : (
-
-          <>
-
-        <p className="export-report-subheading">Period</p>
+        <p className="export-report-subheading">Report Period</p>
 
         <div className="export-report-period-options">
 
@@ -396,14 +196,6 @@ function ExportReportModal({ userId, onClose }) {
           <p className="form-error">Pick a "From" month that isn't after "To".</p>
         )}
 
-          </>
-
-        )}
-
-        {format === "compare" ? null : format === "pdf" ? (
-
-          <>
-
         <p className="export-report-subheading">Sections</p>
 
         {REPORT_GROUPS.map((group) => (
@@ -425,43 +217,6 @@ function ExportReportModal({ userId, onClose }) {
 
         ))}
 
-
-          </>
-
-        ) : (
-
-          <>
-
-        <p className="export-report-subheading">What to include</p>
-
-        <p className="form-hint export-csv-hint">
-          Only records in the period above are included. Each choice becomes its own CSV file
-          inside one ZIP download.
-        </p>
-
-        {CSV_GROUPS.map((group) => (
-
-          <label className="export-data-checkbox-row" key={group.key}>
-
-            <input
-              type="checkbox"
-              checked={csvGroups[group.key]}
-              onChange={() => setCsvGroups((current) => ({ ...current, [group.key]: !current[group.key] }))}
-            />
-
-            <span>
-              <span className="export-data-checkbox-title">{group.label}</span>
-              <p className="export-data-checkbox-desc">{group.description}</p>
-            </span>
-
-          </label>
-
-        ))}
-
-          </>
-
-        )}
-
         {error && <p className="form-error">{error}</p>}
 
         <div className="modal-actions">
@@ -479,13 +234,9 @@ function ExportReportModal({ userId, onClose }) {
             type="button"
             className="predict-button"
             onClick={handleGenerate}
-            disabled={generating || (format === "compare"
-              ? !compareMonth1 || !compareMonth2 || compareMonth1 === compareMonth2
-              : format === "pdf"
-                ? selectedGroups.length === 0 || customRangeInvalid
-                : selectedCsvGroups.length === 0 || customRangeInvalid)}
+            disabled={generating || selectedGroups.length === 0 || customRangeInvalid}
           >
-            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "csv" ? "Download CSV" : "Export PDF"}</>}
+            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export PDF</>}
           </button>
 
         </div>

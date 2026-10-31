@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { apiRequest, API_BASE } from "../api";
+import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import { BEHAVIOUR_META, formatCurrency, formatMonthLabel } from "./aiAnalysisShared";
 import IncomeExpensesChart from "../components/IncomeExpensesChart";
@@ -219,7 +219,6 @@ function FinancialHistory() {
   const [compareResult, setCompareResult] = useState(null);
   const [compareLoading, setCompareLoading] = useState(false);
   const [compareError, setCompareError] = useState("");
-  const [compareExporting, setCompareExporting] = useState(false);
 
   useEffect(() => {
 
@@ -301,48 +300,6 @@ function FinancialHistory() {
 
   };
 
-  const exportComparison = async () => {
-
-    if (!compareMonth1 || !compareMonth2) return;
-
-    setCompareExporting(true);
-    setCompareError("");
-
-    try {
-
-      const response = await fetch(
-        `${API_BASE}/export/comparison?user_id=${user.user_id}&month1=${compareMonth1}&month2=${compareMonth2}`
-      );
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Comparison report generation failed.");
-      }
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `Finlytics_Comparison_${compareMonth1}_vs_${compareMonth2}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      URL.revokeObjectURL(url);
-
-    } catch (err) {
-
-      setCompareError(err.message);
-
-    } finally {
-
-      setCompareExporting(false);
-
-    }
-
-  };
-
   const filteredHistory = useMemo(() => {
 
     return sortedHistory.filter((entry) => {
@@ -402,7 +359,7 @@ function FinancialHistory() {
               className="predict-button dashboard-header-action-button"
               onClick={() => setShowExportReport(true)}
             >
-              <span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export Report
+              <span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export
             </button>
 
           </div>
@@ -525,15 +482,6 @@ function FinancialHistory() {
                 <>
 
                   <CompareMonths period1={compareResult.period1} period2={compareResult.period2} />
-
-                  <button
-                    type="button"
-                    className="predict-button predict-button--compact compare-export-button"
-                    onClick={exportComparison}
-                    disabled={compareExporting}
-                  >
-                    {compareExporting ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export Comparison PDF</>}
-                  </button>
 
                 </>
 

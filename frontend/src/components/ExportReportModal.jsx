@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { API_BASE, apiRequest } from "../api";
-import { formatMonthLabel } from "../pages/aiAnalysisShared";
+import { API_BASE } from "../api";
 
 
 const REPORT_GROUPS = [
@@ -19,7 +18,7 @@ const REPORT_GROUPS = [
     // One short block in the PDF: result, why (SHAP) and what to do
     key: "ai_spending_analysis",
     label: "AI Spending Analysis",
-    description: "The analysis you choose below: its result and confidence, why (SHAP explanation in plain words), and its top recommendations."
+    description: "For each month in the period, its latest analysis: result and confidence, why (SHAP plot and plain words), and its recommendations."
   },
   {
     key: "transaction_details",
@@ -79,17 +78,6 @@ function ExportReportModal({ userId, onClose }) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
 
-  // Every saved analysis (monthly and Quick Analysis), so the user can
-  // choose which one goes into the AI Spending Analysis section
-  const [analyses, setAnalyses] = useState([]);
-  const [chosenAnalysisId, setChosenAnalysisId] = useState("");
-
-  useEffect(() => {
-    apiRequest(`/financial-history?user_id=${userId}`)
-      .then((data) => setAnalyses([...(data.history || [])].reverse()))
-      .catch(() => setAnalyses([]));
-  }, [userId]);
-
   const toggleGroup = (key) => {
     setGroups((current) => ({ ...current, [key]: !current[key] }));
   };
@@ -98,28 +86,6 @@ function ExportReportModal({ userId, onClose }) {
 
   const customRangeInvalid = periodMode === "custom" &&
     (!customFrom || !customTo || customFrom > customTo);
-
-  // Months in the chosen period, oldest first (same rule as the backend)
-  const periodMonths = (() => {
-    if (periodMode === "custom") {
-      if (customRangeInvalid) return [];
-      const list = [];
-      for (let month = customFrom; month <= customTo; month = shiftMonthStr(month, 1)) list.push(month);
-      return list;
-    }
-    const count = { this_month: 1, last_3: 3, last_6: 6 }[periodMode];
-    return Array.from({ length: count }, (_, i) => shiftMonthStr(todayMonthStr(), i - count + 1));
-  })();
-
-  // Analyses in the period: monthly ones for a month in it, Quick
-  // Analysis ones run during it (newest first)
-  const periodAnalyses = analyses.filter((entry) =>
-    periodMonths.includes(entry.analysed_month || (entry.created_at || "").slice(0, 7))
-  );
-
-  const runTimeLabel = (entry) => new Date(entry.created_at).toLocaleString(undefined, {
-    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
-  });
 
   const periodQuery = () => (periodMode === "custom"
     ? `from_month=${customFrom}&to_month=${customTo}`
@@ -189,15 +155,8 @@ function ExportReportModal({ userId, onClose }) {
         ? `from_month=${customFrom}&to_month=${customTo}`
         : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`;
 
-      // Only send the chosen analysis if it's still in the period
-      const chosenEntry = periodAnalyses.find((entry) => String(entry.prediction_id) === chosenAnalysisId)
-        || periodAnalyses[0];
-      const analysisParam = groups.ai_spending_analysis && chosenEntry
-        ? `&prediction_id=${chosenEntry.prediction_id}`
-        : "";
-
       const response = await fetch(
-        `${API_BASE}/export/report?user_id=${userId}&groups=${selectedGroups.join(",")}&${periodParams}${analysisParam}`
+        `${API_BASE}/export/report?user_id=${userId}&groups=${selectedGroups.join(",")}&${periodParams}`
       );
 
       if (!response.ok) {
@@ -357,57 +316,6 @@ function ExportReportModal({ userId, onClose }) {
           </label>
 
         ))}
-
-        {groups.ai_spending_analysis && (
-
-          <div className="export-analysis-picker">
-
-            <p className="export-report-subheading">Which AI analysis to include</p>
-
-            {periodAnalyses.length === 0 ? (
-
-              <p className="form-hint">No analyses were run in this period.</p>
-
-            ) : (
-
-              <div className="export-analysis-list" role="radiogroup">
-
-                {periodAnalyses.map((entry, index) => {
-
-                  // The newest one is picked until the user chooses another
-                  const checked = chosenAnalysisId
-                    ? String(entry.prediction_id) === chosenAnalysisId
-                    : index === 0;
-                  const confidence = entry[`${entry.spending_behaviour}_probability`];
-
-                  return (
-                    <label className={`export-analysis-option ${checked ? "export-analysis-option-active" : ""}`} key={entry.prediction_id}>
-                      <input
-                        type="radio"
-                        name="export_analysis"
-                        checked={checked}
-                        onChange={() => setChosenAnalysisId(String(entry.prediction_id))}
-                      />
-                      <span className="export-analysis-option-main">
-                        <strong>{entry.spending_behaviour}</strong>
-                        {typeof confidence === "number" && <> · {(confidence * 100).toFixed(2)}%</>}
-                        <span className={`analysis-type-tag ${entry.analysed_month ? "analysis-type-tag-monthly" : "analysis-type-tag-quick"}`}>
-                          {entry.analysed_month ? `Monthly - ${formatMonthLabel(entry.analysed_month)}` : "Quick Analysis"}
-                        </span>
-                      </span>
-                      <span className="export-analysis-option-time">{runTimeLabel(entry)}</span>
-                    </label>
-                  );
-
-                })}
-
-              </div>
-
-            )}
-
-          </div>
-
-        )}
 
 
           </>

@@ -7879,14 +7879,6 @@ button.card-header-link {
   }
 }
 
-/* Export report: choose which AI analysis goes in the PDF */
-.export-analysis-picker {
-  margin-top: 12px;
-
-  select {
-    width: 100%;
-  }
-}
 
 .export-format-tabs {
   margin: 4px 0 18px;
@@ -7894,50 +7886,4 @@ button.card-header-link {
 
 .export-csv-hint {
   margin: -4px 0 10px;
-}
-
-/* Export: list of analyses in the period to choose from */
-.export-analysis-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 240px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.export-analysis-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 13px;
-  color: var(--text-h);
-  cursor: pointer;
-
-  input {
-    accent-color: var(--accent);
-    margin: 0;
-  }
-}
-
-.export-analysis-option-active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-}
-
-.export-analysis-option-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.export-analysis-option-time {
-  font-size: 12px;
-  color: var(--text);
-  white-space: nowrap;
 }

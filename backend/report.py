@@ -343,7 +343,6 @@ STYLE_SUBHEADING = ParagraphStyle(
     fontSize=10, leading=14, textColor=TEXT_HEAD, spaceBefore=10, spaceAfter=3
 )
 
-TOP_RECOMMENDATIONS = 3
 
 
 def _month_label(month):
@@ -367,55 +366,20 @@ def _shap_strength(value):
     return "slightly"
 
 
-def _analysis_row_by_id(user_id, prediction_id):
 
-    connection = get_connection()
-    cursor = connection.cursor()
+# ---- Shared by the period report and the single-analysis PDF ----
 
-    cursor.execute("""
-        SELECT
-            p.prediction_id, p.created_at, p.spending_behaviour,
-            p.Healthy_probability, p.Moderate_probability, p.Unhealthy_probability,
-            f.month AS analysed_month, f.Income, f.Desired_Savings, f.Rent,
-            f.Groceries, f.Transport, f.Utilities, f.Entertainment, f.Eating_Out,
-            f.Miscellaneous, f.Healthcare, f.Education, f.Insurance, f.Loan_Repayment
-        FROM predictions p
-        JOIN financial_data f ON f.financial_id = p.financial_id
-        WHERE p.prediction_id = ? AND p.user_id = ?
-    """, (prediction_id, user_id))
+def _result_elements(payload):
 
-    row = cursor.fetchone()
-
-    connection.close()
-
-    return dict(row) if row else None
-
-
-def _ai_summary_elements(user_id, month_list, prediction_id=None):
-
-    # The analysis the user picked in the export form; otherwise the
-    # latest monthly analysis in the period
-    if prediction_id:
-        latest = _analysis_row_by_id(user_id, prediction_id)
-    else:
-        rows = _analysis_rows(user_id, month_list)
-        latest = rows[-1] if rows else None
-
-    elements = [Paragraph("AI Spending Analysis", STYLE_SECTION)]
-
-    if not latest:
-        elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
-        return elements
-
-    behaviour = latest["spending_behaviour"]
-    confidence = latest.get(f"{behaviour}_probability") or 0
-    month = latest["analysed_month"]
-    run_on = (latest["created_at"] or "")[:16].replace("T", " ")
-    which = f"Monthly - {_month_label(month)}" if month else "Quick Analysis"
+    behaviour = payload["spending_behaviour"]
+    probabilities = payload.get("probabilities") or {}
 
     result_box = Table([[Paragraph(
-        f"{which} (run on {run_on}): <b>{behaviour}</b> "
-        f"&nbsp;·&nbsp; Confidence <b>{confidence * 100:.2f}%</b>",
+        f"Spending behaviour: <b>{behaviour}</b> &nbsp;·&nbsp; "
+        f"Confidence <b>{(probabilities.get(behaviour) or 0) * 100:.2f}%</b><br/>"
+        f"<font size=8.5 color='#5b7185'>"
+        + " &nbsp;·&nbsp; ".join(f"{name} {value * 100:.2f}%" for name, value in probabilities.items())
+        + "</font>",
         STYLE_RESULT
     )]], colWidths=[174 * mm])
     result_box.setStyle(TableStyle([
@@ -425,56 +389,84 @@ def _ai_summary_elements(user_id, month_list, prediction_id=None):
         ("TOPPADDING", (0, 0), (-1, -1), 8),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
     ]))
-    elements.append(result_box)
 
-    # Why - SHAP values in plain words, biggest effect first
-    connection = get_connection()
-    cursor = connection.cursor()
+    return [result_box]
 
-    cursor.execute("""
-        SELECT Savings_Rate, Expense_Ratio, Essential_Spending_Ratio
-        FROM shap_explanations WHERE prediction_id = ?
-    """, (latest["prediction_id"],))
-    shap_row = cursor.fetchone()
 
-    cursor.execute("""
-        SELECT recommendation FROM recommendations
-        WHERE prediction_id = ? ORDER BY recommendation_id ASC
-    """, (latest["prediction_id"],))
-    recommendations = [row["recommendation"] for row in cursor.fetchall()]
+def _why_and_what_elements(payload, heading_style):
 
-    connection.close()
+    elements = []
+    behaviour = payload["spending_behaviour"]
+    shap_explanation = payload.get("shap_explanation") or {}
+    plotted = payload.get("shap_feature_values") or {}
 
-    if shap_row:
+    if shap_explanation:
 
-        try:
-            profile = compute_financial_profile(latest)
-        except (ValueError, KeyError, TypeError):
-            profile = {}
+        elements.append(Paragraph("Why (SHAP Explanation)", heading_style))
 
-        elements.append(Paragraph("Why (SHAP explanation)", STYLE_SUBHEADING))
+        if payload.get("shap_waterfall_png"):
+            image = Image(io.BytesIO(base64.b64decode(payload["shap_waterfall_png"])))
+            ratio = image.imageHeight / image.imageWidth
+            image.drawWidth = 150 * mm
+            image.drawHeight = 150 * mm * ratio
+            elements.append(image)
+            elements.append(Spacer(1, 6))
 
-        for feature, value in sorted(dict(shap_row).items(), key=lambda item: abs(item[1]), reverse=True):
-
-            ratio = profile.get(feature)
-            ratio_text = f" ({round(ratio * 100, 2):.2f}%)" if ratio is not None else ""
+        for feature, value in sorted(shap_explanation.items(), key=lambda item: abs(item[1]), reverse=True):
+            ratio_value = plotted.get(feature)
+            ratio_text = f" ({ratio_value:.2f}%)" if ratio_value is not None else ""
             direction = "raised" if value >= 0 else "lowered"
-
             elements.append(Paragraph(
                 f"&bull;&nbsp; {SHAP_LABELS.get(feature, feature)}{ratio_text} {direction} the chance of "
                 f"being {behaviour} {_shap_strength(value)} ({value:+.2f})",
                 STYLE_BODY
             ))
 
+    recommendations = payload.get("recommendations") or []
+
     if recommendations:
 
-        elements.append(Paragraph("What to do (top recommendations)", STYLE_SUBHEADING))
+        elements.append(Paragraph("What To Do (Recommendations)", heading_style))
 
-        for text in recommendations[:TOP_RECOMMENDATIONS]:
+        for text in recommendations:
             elements.append(Paragraph(f"&bull;&nbsp; {text}", STYLE_BODY))
 
     return elements
 
+
+# The AI part of the period report: a full section for each month in
+# the period - the latest analysis of that month, the same one the app
+# marks "Latest" - with its result, SHAP plot and plain words, and its
+# recommendations.
+def _ai_summary_elements(user_id, month_list):
+
+    rows = _analysis_rows(user_id, month_list)
+
+    elements = [Paragraph("AI Spending Analysis", STYLE_SECTION)]
+
+    if not rows:
+        elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
+        return elements
+
+    for row in rows:
+
+        detail = get_assessment_detail(user_id, row["prediction_id"])
+
+        if not detail:
+            continue
+
+        payload = _build_assessment_payload(user_id, detail)
+        run_on = (row["created_at"] or "")[:16].replace("T", " ")
+
+        elements.append(Paragraph(
+            f"{_month_label(row['analysed_month'])} &nbsp;<font size=8.5 color='#5b7185'>(latest analysis, run on {run_on})</font>",
+            STYLE_MONTH_HEADING
+        ))
+        elements.extend(_result_elements(payload))
+        elements.extend(_why_and_what_elements(payload, STYLE_SUBHEADING))
+        elements.append(Spacer(1, 8))
+
+    return elements
 
 # ==========================================================
 # Comparison Report (PDF) - Financial History -> Compare Periods
@@ -684,7 +676,7 @@ def export_comparison():
         return jsonify({"error": f"Comparison report generation failed: {error}"}), 500
 
 
-def _build_pdf(user, groups, month_list, prediction_id=None):
+def _build_pdf(user, groups, month_list):
 
     buffer = io.BytesIO()
 
@@ -727,7 +719,7 @@ def _build_pdf(user, groups, month_list, prediction_id=None):
     # "shap_explanation" / "recommendations" are still accepted from
     # older requests, but are part of this same block.
     if any(group in groups for group in ("ai_spending_analysis", "shap_explanation", "recommendations")):
-        story.extend(_ai_summary_elements(user["user_id"], month_list, prediction_id))
+        story.extend(_ai_summary_elements(user["user_id"], month_list))
 
     if "transaction_details" in groups:
         story.extend(_transaction_details_elements(user["user_id"], month_list))
@@ -805,11 +797,9 @@ def export_report():
 
         month_list = _month_range(months)
 
-    prediction_id = request.args.get("prediction_id", type=int)
-
     try:
 
-        buffer = _build_pdf(user, groups, month_list, prediction_id)
+        buffer = _build_pdf(user, groups, month_list)
 
         return send_file(
             buffer,
@@ -877,28 +867,8 @@ def _build_prediction_pdf(user, payload):
     ]))
     story.append(meta_table)
 
-    # ---- Result ----
-    behaviour = payload["spending_behaviour"]
-    probabilities = payload.get("probabilities") or {}
-
     story.append(Paragraph("Result", STYLE_SECTION))
-
-    result_box = Table([[Paragraph(
-        f"Spending behaviour: <b>{behaviour}</b> &nbsp;·&nbsp; "
-        f"Confidence <b>{(probabilities.get(behaviour) or 0) * 100:.2f}%</b><br/>"
-        f"<font size=8.5 color='#5b7185'>"
-        + " &nbsp;·&nbsp; ".join(f"{name} {value * 100:.2f}%" for name, value in probabilities.items())
-        + "</font>",
-        STYLE_RESULT
-    )]], colWidths=[174 * mm])
-    result_box.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#EEF3F8")),
-        ("BOX", (0, 0), (-1, -1), 0.75, BORDER),
-        ("LEFTPADDING", (0, 0), (-1, -1), 10),
-        ("TOPPADDING", (0, 0), (-1, -1), 8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
-    ]))
-    story.append(result_box)
+    story.extend(_result_elements(payload))
 
     # ---- Amounts used ----
     features = payload.get("features") or {}
@@ -927,41 +897,7 @@ def _build_prediction_pdf(user, payload):
         table_data, [52 * mm, 35 * mm, 52 * mm, 35 * mm], align_right_cols=[1, 3]
     ))
 
-    # ---- Why (SHAP) ----
-    shap_explanation = payload.get("shap_explanation") or {}
-    plotted = payload.get("shap_feature_values") or {}
-
-    if shap_explanation:
-
-        story.append(Paragraph("Why (SHAP Explanation)", STYLE_SECTION))
-
-        if payload.get("shap_waterfall_png"):
-            image = Image(io.BytesIO(base64.b64decode(payload["shap_waterfall_png"])))
-            ratio = image.imageHeight / image.imageWidth
-            image.drawWidth = 150 * mm
-            image.drawHeight = 150 * mm * ratio
-            story.append(image)
-            story.append(Spacer(1, 6))
-
-        for feature, value in sorted(shap_explanation.items(), key=lambda item: abs(item[1]), reverse=True):
-            ratio_value = plotted.get(feature)
-            ratio_text = f" ({ratio_value:.2f}%)" if ratio_value is not None else ""
-            direction = "raised" if value >= 0 else "lowered"
-            story.append(Paragraph(
-                f"&bull;&nbsp; {SHAP_LABELS.get(feature, feature)}{ratio_text} {direction} the chance of "
-                f"being {behaviour} {_shap_strength(value)} ({value:+.2f})",
-                STYLE_BODY
-            ))
-
-    # ---- What to do ----
-    recommendations = payload.get("recommendations") or []
-
-    if recommendations:
-
-        story.append(Paragraph("What To Do (Top Recommendations)", STYLE_SECTION))
-
-        for text in recommendations[:TOP_RECOMMENDATIONS]:
-            story.append(Paragraph(f"&bull;&nbsp; {text}", STYLE_BODY))
+    story.extend(_why_and_what_elements(payload, STYLE_SECTION))
 
     doc.build(story, onFirstPage=_pdf_footer, onLaterPages=_pdf_footer)
 

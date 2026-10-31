@@ -84,7 +84,7 @@ app.register_blueprint(export_bp)
 app.register_blueprint(report_bp)
 app.register_blueprint(reminders_bp)
 
-# Reminder emails: make sure the column exists, then check every 15
+# Reminder emails: make sure the column exists, then check every 5
 # minutes in the background. Set REMINDER_SCHEDULER=0 to turn the
 # thread off (e.g. when an external scheduler calls /reminders/run
 # instead). In debug mode Flask starts the app twice; the thread only

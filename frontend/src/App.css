@@ -6581,6 +6581,52 @@ select option {
   }
 }
 
+.settings-test-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: -4px 0 16px;
+  font-size: 13px;
+
+  .form-error {
+    margin: 0;
+  }
+}
+
+.settings-test-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+}
+
+.settings-test-ok {
+  color: #1f8a4c;
+  font-weight: 600;
+}
+
 .settings-amount-input {
   position: relative;
 

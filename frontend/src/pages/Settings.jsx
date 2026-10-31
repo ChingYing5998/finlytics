@@ -443,6 +443,13 @@ function Settings() {
 
           )}
 
+          {reminderFrequency !== "off" && (
+            <p className="form-hint">
+              If you haven&apos;t logged any expenses by this time, you&apos;ll get a reminder email and a
+              reminder in the app&apos;s notification bell.
+            </p>
+          )}
+
           {error && <p className="form-error">{error}</p>}
 
           {saved && !error && (

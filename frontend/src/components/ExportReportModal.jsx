@@ -64,8 +64,11 @@ function ExportReportModal({ userId, onClose }) {
     ai_spending_analysis: true,
     transaction_details: false
   });
-  // "pdf" (report) or "csv" (raw data) - one export pop-up for both
+  // "pdf" (report), "csv" (raw data) or "compare" (two months side by
+  // side) - one export pop-up for all three
   const [format, setFormat] = useState("pdf");
+  const [compareMonth1, setCompareMonth1] = useState(shiftMonthStr(todayMonthStr(), -1));
+  const [compareMonth2, setCompareMonth2] = useState(todayMonthStr());
   const [csvGroups, setCsvGroups] = useState({
     transactions: true,
     financial_analysis: true,
@@ -137,10 +140,53 @@ function ExportReportModal({ userId, onClose }) {
 
   };
 
+  const handleCompareExport = async () => {
+
+    setGenerating(true);
+    setError("");
+
+    try {
+
+      // Older month first, so the PDF reads "September vs October"
+      const [first, second] = [compareMonth1, compareMonth2].sort();
+
+      const response = await fetch(
+        `${API_BASE}/export/comparison?user_id=${userId}&month1=${first}&month2=${second}`
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Comparison report failed.");
+      }
+
+      downloadBlob(await response.blob(), `Finlytics_Comparison_${first}_vs_${second}.pdf`);
+      onClose();
+
+    }
+
+    catch (err) {
+
+      setError(err.message);
+
+    }
+
+    finally {
+
+      setGenerating(false);
+
+    }
+
+  };
+
   const handleGenerate = async () => {
 
     if (format === "csv") {
       handleCsvExport();
+      return;
+    }
+
+    if (format === "compare") {
+      handleCompareExport();
       return;
     }
 
@@ -210,7 +256,9 @@ function ExportReportModal({ userId, onClose }) {
         <p className="section-description">
           {format === "pdf"
             ? "A ready-made report to read, print or share."
-            : "Your raw records as spreadsheet files - to open in Excel or keep as a backup."}
+            : format === "compare"
+              ? "Two months side by side - what changed, ready to print."
+              : "Your raw records as spreadsheet files - to open in Excel or keep as a backup."}
         </p>
 
         <div className="transaction-type-tabs export-format-tabs">
@@ -231,7 +279,63 @@ function ExportReportModal({ userId, onClose }) {
             Excel (CSV) Data
           </button>
 
+          <button
+            type="button"
+            className={`transaction-type-tab ${format === "compare" ? "transaction-type-tab-active" : ""}`}
+            onClick={() => setFormat("compare")}
+          >
+            Compare Months
+          </button>
+
         </div>
+
+        {format === "compare" ? (
+
+          <>
+
+            <p className="export-report-subheading">Months to compare</p>
+
+            <div className="export-report-custom-range">
+
+              <div className="form-group">
+                <label htmlFor="export_compare_1">Month</label>
+                <input
+                  id="export_compare_1"
+                  type="month"
+                  value={compareMonth1}
+                  max={todayMonthStr()}
+                  onChange={(event) => setCompareMonth1(event.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="export_compare_2">Compared with</label>
+                <input
+                  id="export_compare_2"
+                  type="month"
+                  value={compareMonth2}
+                  max={todayMonthStr()}
+                  onChange={(event) => setCompareMonth2(event.target.value)}
+                />
+              </div>
+
+            </div>
+
+            {compareMonth1 === compareMonth2 && (
+              <p className="form-error">Choose two different months.</p>
+            )}
+
+            <p className="form-hint">
+              The PDF shows what changed between the two months: your spending behaviour, where your
+              money went (needs, wants, saving), unnecessary spending and the AI ratios. Each month uses
+              its latest AI analysis.
+            </p>
+
+          </>
+
+        ) : (
+
+          <>
 
         <p className="export-report-subheading">Period</p>
 
@@ -292,7 +396,11 @@ function ExportReportModal({ userId, onClose }) {
           <p className="form-error">Pick a "From" month that isn't after "To".</p>
         )}
 
-        {format === "pdf" ? (
+          </>
+
+        )}
+
+        {format === "compare" ? null : format === "pdf" ? (
 
           <>
 
@@ -371,11 +479,13 @@ function ExportReportModal({ userId, onClose }) {
             type="button"
             className="predict-button"
             onClick={handleGenerate}
-            disabled={generating || (format === "pdf"
-              ? selectedGroups.length === 0 || customRangeInvalid
-              : selectedCsvGroups.length === 0 || customRangeInvalid)}
+            disabled={generating || (format === "compare"
+              ? !compareMonth1 || !compareMonth2 || compareMonth1 === compareMonth2
+              : format === "pdf"
+                ? selectedGroups.length === 0 || customRangeInvalid
+                : selectedCsvGroups.length === 0 || customRangeInvalid)}
           >
-            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "pdf" ? "Export PDF" : "Download CSV"}</>}
+            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "csv" ? "Download CSV" : "Export PDF"}</>}
           </button>
 
         </div>

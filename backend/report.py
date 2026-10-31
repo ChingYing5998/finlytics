@@ -702,16 +702,18 @@ def _comparison_row(label, value1, value2, fmt, higher_is_better=None):
     return [label, fmt(value1), fmt(value2), change]
 
 
+BEHAVIOUR_RANK = {"Healthy": 0, "Moderate": 1, "Unhealthy": 2}
+
+
 def _comparison_elements(period1, period2):
 
-    elements = [Paragraph("Financial Comparison", STYLE_SECTION)]
+    elements = []
 
     if not period1["found"] or not period2["found"]:
 
-        missing = [
-            p["month"] for p in (period1, period2) if not p["found"]
-        ]
+        missing = [_month_label(p["month"]) for p in (period1, period2) if not p["found"]]
 
+        elements.append(Paragraph("Comparison", STYLE_SECTION))
         elements.append(Paragraph(
             f"No AI spending analysis was found for {' and '.join(missing)} - "
             "run one from AI Analysis first, then export this comparison again.",
@@ -720,67 +722,94 @@ def _comparison_elements(period1, period2):
 
         return elements
 
-    money = lambda v: f"RM{v:,.2f}"
+    label1 = _month_label(period1["month"])
+    label2 = _month_label(period2["month"])
+    money = lambda v: f"RM{v:,.0f}"
     pct = lambda v: f"{v * 100:.1f}%"
 
-    table_data = [
-        ["Indicator", period1["month"], period2["month"], "Change"],
-        _comparison_row("Income", period1["income"], period2["income"], money, higher_is_better=True),
-        _comparison_row("Expenses", period1["total_expenses"], period2["total_expenses"], money, higher_is_better=False),
-        _comparison_row("Savings Rate", period1["savings_rate"], period2["savings_rate"], pct, higher_is_better=True),
-        _comparison_row("Expense Ratio", period1["expense_ratio"], period2["expense_ratio"], pct, higher_is_better=False),
-        _comparison_row("Essential Spending Ratio", period1["essential_spending_ratio"], period2["essential_spending_ratio"], pct, higher_is_better=None),
-        ["Behaviour", period1["spending_behaviour"], period2["spending_behaviour"],
-         "Same" if period1["spending_behaviour"] == period2["spending_behaviour"] else "Changed"]
-    ]
+    # ---- The answer, the same sentence as the Compare Months card ----
+    rank1 = BEHAVIOUR_RANK.get(period1["spending_behaviour"], 1)
+    rank2 = BEHAVIOUR_RANK.get(period2["spending_behaviour"], 1)
 
-    elements.append(_table(
-        table_data,
-        [55 * mm, 35 * mm, 35 * mm, 45 * mm],
-        align_right_from=1
+    if rank2 < rank1:
+        behaviour_line = f"Your spending behaviour improved from <b>{period1['spending_behaviour']}</b> to <b>{period2['spending_behaviour']}</b>."
+    elif rank2 > rank1:
+        behaviour_line = f"Your spending behaviour went from <b>{period1['spending_behaviour']}</b> to <b>{period2['spending_behaviour']}</b>."
+    else:
+        behaviour_line = f"Your spending behaviour stayed <b>{period2['spending_behaviour']}</b>."
+
+    saved_more = period2["saving"] - period1["saving"]
+    wants_less = period1["wants"] - period2["wants"]
+
+    saving_part = (
+        f"You saved <b>{money(saved_more)} more</b>" if saved_more > 0.5 else
+        f"You saved <b>{money(-saved_more)} less</b>" if saved_more < -0.5 else
+        "Your savings stayed the same"
+    )
+    wants_part = (
+        f"spent <b>{money(wants_less)} less</b> on wants" if wants_less > 0.5 else
+        f"spent <b>{money(-wants_less)} more</b> on wants" if wants_less < -0.5 else
+        "spent the same on wants"
+    )
+
+    answer = Table([[Paragraph(
+        f"{behaviour_line}<br/>{saving_part} and {wants_part} than in {label1}.", STYLE_RESULT
+    )]], colWidths=[174 * mm])
+    answer.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#EEF3F8")),
+        ("BOX", (0, 0), (-1, -1), 0.75, BORDER),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
+    ]))
+
+    elements.append(Paragraph(f"{label1} vs {label2}", STYLE_SECTION))
+    elements.append(answer)
+
+    # ---- Where your money went ----
+    def parts(period):
+        left = max(period["income"] - period["needs"] - period["wants"] - period["other"] - period["saving"], 0)
+        return {"Needs": period["needs"], "Wants": period["wants"], "Other": period["other"],
+                "Saving": period["saving"], "Left over": left}
+
+    parts1, parts2 = parts(period1), parts(period2)
+
+    elements.append(Paragraph("Where Your Money Went", STYLE_SECTION))
+
+    table_data = [["", label1, label2, "Change"]]
+    table_data.append(_comparison_row("Money in", period1["income"], period2["income"], money, higher_is_better=True))
+    better = {"Needs": False, "Wants": False, "Other": None, "Saving": True, "Left over": True}
+    for name in parts1:
+        row = _comparison_row(name, parts1[name], parts2[name], money, higher_is_better=better[name])
+        if period1["income"] > 0 and period2["income"] > 0:
+            row[1] += f" ({pct(parts1[name] / period1['income'])})"
+            row[2] += f" ({pct(parts2[name] / period2['income'])})"
+        table_data.append(row)
+    table_data.append(_comparison_row(
+        "Unnecessary spending", period1["unnecessary_spending"], period2["unnecessary_spending"], money, higher_is_better=False
     ))
 
-    elements.append(Paragraph("Key Changes", STYLE_MONTH_HEADING))
+    elements.append(_table(table_data, [42 * mm, 42 * mm, 42 * mm, 48 * mm], align_right_from=1))
 
-    income_delta = period2["income"] - period1["income"]
-    expense_delta = period2["total_expenses"] - period1["total_expenses"]
-    savings_rate_delta = period2["savings_rate"] - period1["savings_rate"]
+    # ---- The model's ratios and result ----
+    elements.append(Paragraph("AI Analysis", STYLE_SECTION))
 
-    key_changes = []
+    ratio_rows = [
+        ["", label1, label2, "Change"],
+        _comparison_row("Desired Savings Rate", period1["savings_rate"], period2["savings_rate"], pct, higher_is_better=True),
+        _comparison_row("Expense Ratio", period1["expense_ratio"], period2["expense_ratio"], pct, higher_is_better=False),
+        _comparison_row("Essential Spending Ratio", period1["essential_spending_ratio"], period2["essential_spending_ratio"], pct, higher_is_better=False),
+        ["Spending Behaviour", period1["spending_behaviour"], period2["spending_behaviour"],
+         "Same" if rank1 == rank2 else ("Better" if rank2 < rank1 else "Worse")]
+    ]
 
-    if abs(income_delta) >= 0.01:
-        key_changes.append(
-            f"Income {'increased' if income_delta > 0 else 'decreased'} by "
-            f"{money(abs(income_delta))} compared with {period1['month']}."
-        )
+    elements.append(_table(ratio_rows, [42 * mm, 42 * mm, 42 * mm, 48 * mm], align_right_from=1))
 
-    if abs(expense_delta) >= 0.01:
-        key_changes.append(
-            f"Expenses {'increased' if expense_delta > 0 else 'decreased'} by "
-            f"{money(abs(expense_delta))} compared with {period1['month']}."
-        )
-
-    if abs(savings_rate_delta) >= 0.001:
-        key_changes.append(
-            f"Savings Rate {'increased' if savings_rate_delta > 0 else 'decreased'} from "
-            f"{pct(period1['savings_rate'])} to {pct(period2['savings_rate'])}."
-        )
-
-    if period1["spending_behaviour"] != period2["spending_behaviour"]:
-        key_changes.append(
-            f"Spending behaviour changed from {period1['spending_behaviour']} "
-            f"to {period2['spending_behaviour']}."
-        )
-    else:
-        key_changes.append(
-            f"Spending behaviour stayed {period1['spending_behaviour']} across both periods."
-        )
-
-    if not key_changes:
-        key_changes.append("No meaningful change between these two periods.")
-
-    for sentence in key_changes:
-        elements.append(Paragraph(f"&bull;&nbsp; {sentence}", STYLE_BODY))
+    elements.append(Paragraph(
+        "Unnecessary spending = spending on wants (eating out and entertainment) above what's "
+        "normal for people with the same monthly money. Based on the latest AI analysis of each month.",
+        ParagraphStyle("Note", parent=STYLE_BODY, fontSize=8, textColor=TEXT_MUTED, spaceBefore=8)
+    ))
 
     return elements
 
@@ -805,7 +834,7 @@ def _build_comparison_pdf(user, month1, month2):
 
     meta_table = Table([[
         Paragraph(f"<b>Report For:</b> {user['name']}<br/>{user['email']}", STYLE_META),
-        Paragraph(f"<b>Periods:</b> {month1} vs {month2}<br/><b>Currency:</b> MYR", STYLE_META),
+        Paragraph(f"<b>Comparing:</b> {_month_label(month1)} vs {_month_label(month2)}<br/><b>Currency:</b> MYR", STYLE_META),
         Paragraph(f"<b>Generated:</b> {date.today().strftime('%d %B %Y')}", STYLE_META)
     ]], colWidths=[65 * mm, 55 * mm, 51 * mm])
     meta_table.setStyle(TableStyle([

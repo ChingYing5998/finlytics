@@ -7862,3 +7862,63 @@ button.card-header-link {
 .export-csv-hint {
   margin: -4px 0 10px;
 }
+
+/* Export: the two PDF reports to choose from */
+.export-report-type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.export-report-type {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  input {
+    margin: 9px 0 0;
+    accent-color: var(--accent);
+  }
+
+  .section-icon-badge {
+    margin-right: 0;
+  }
+}
+
+.export-report-type-active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.export-report-type-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.export-report-type-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.export-report-type-use {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.export-report-type-includes {
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.export-include-transactions {
+  margin: 10px 0 0;
+}

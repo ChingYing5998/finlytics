@@ -57,3 +57,7 @@ finance.db
 
 models_copy/
 logs_copy/
+
+# Outputs of the Set E + Miscellaneous experiment notebook
+models_misc/
+logs_misc/

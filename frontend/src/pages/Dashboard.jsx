@@ -245,6 +245,18 @@ function Dashboard() {
 
   }, [user.user_id, trendMonths]);
 
+  // Reminder settings (Settings -> Preferences & Reminders), for the
+  // in-app "log your expenses" reminder in the bell
+  const [reminderPrefs, setReminderPrefs] = useState(null);
+
+  useEffect(() => {
+
+    apiRequest(`/preferences?user_id=${user.user_id}`)
+      .then((data) => setReminderPrefs(data.preferences || null))
+      .catch(() => setReminderPrefs(null));
+
+  }, [user.user_id]);
+
   // Persisted events (e.g. a savings goal reaching its target) - raised
   // once, backend-side, at the moment they happen, unlike the budget/
   // balance alerts below which stay purely derived on every render.
@@ -665,6 +677,37 @@ function Dashboard() {
         link: "/savings-goals"
       });
     });
+
+  // Expense-logging reminder: same rule as the reminder emails
+  // (reminders.py) - once the user's reminder time has passed, if
+  // nothing was logged today / in the last 3 days / this week. Works on
+  // any device as soon as the app is opened, even if an email was missed.
+  if (reminderPrefs?.reminder_enabled && reminderPrefs.reminder_frequency !== "off") {
+
+    const frequency = reminderPrefs.reminder_frequency;
+    const now = new Date();
+    const [hour, minute] = (reminderPrefs.reminder_time || "20:00").split(":").map(Number);
+    const pastTime = now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute;
+    const isReminderDay = frequency !== "weekly" ||
+      now.toLocaleDateString("en-US", { weekday: "long" }) === (reminderPrefs.reminder_day || "Sunday");
+    const lookbackDays = { daily: 1, every_3_days: 3, weekly: 7 }[frequency] || 1;
+    const since = new Date(now);
+    since.setDate(since.getDate() - (lookbackDays - 1));
+    const sinceStr = toLocalDateStr(since);
+    const recentExpenses = [...monthExpenses, ...(prevMonthExpenses || [])];
+    const loggedRecently = recentExpenses.some((expense) => expense.expense_date >= sinceStr);
+
+    if (selectedMonth === getCurrentMonthStr() && pastTime && isReminderDay && !monthExpensesLoading && !loggedRecently) {
+      pushLiveNotification({
+        id: "log-reminder",
+        icon: "edit_note",
+        tone: "accent",
+        text: `Reminder: you haven't logged any expenses ${{ daily: "today", every_3_days: "in the last 3 days", weekly: "this week" }[frequency] || "today"}.`,
+        link: "/expenses"
+      });
+    }
+
+  }
 
   // Goal-completion notifications are raised once, backend-side, at
   // the moment a contribution completes the goal (database.py's

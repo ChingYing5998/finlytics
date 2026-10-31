@@ -54,6 +54,7 @@ from savings_goals import savings_goals_bp
 from notifications import notifications_bp
 from export import export_bp
 from report import report_bp
+from reminders import reminders_bp, ensure_reminder_columns, start_reminder_thread
 
 
 # ==========================================================
@@ -81,6 +82,20 @@ app.register_blueprint(savings_goals_bp)
 app.register_blueprint(notifications_bp)
 app.register_blueprint(export_bp)
 app.register_blueprint(report_bp)
+app.register_blueprint(reminders_bp)
+
+# Reminder emails: make sure the column exists, then check every 15
+# minutes in the background. Set REMINDER_SCHEDULER=0 to turn the
+# thread off (e.g. when an external scheduler calls /reminders/run
+# instead). In debug mode Flask starts the app twice; the thread only
+# starts in the process that actually serves requests.
+ensure_reminder_columns()
+
+if os.environ.get("REMINDER_SCHEDULER", "1") != "0" and (
+    os.environ.get("FLASK_DEBUG", "false").lower() != "true"
+    or os.environ.get("WERKZEUG_RUN_MAIN") == "true"
+):
+    start_reminder_thread()
 
 
 # ==========================================================

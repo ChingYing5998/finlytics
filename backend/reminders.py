@@ -1,9 +1,9 @@
 # ==========================================================
 # reminders.py
 # "Log your expenses" reminder emails, sent at the time each user
-# chose in Settings -> Preferences & Reminders (daily, every 3 days
+# chose in Settings -> Expense Reminders (daily, every 3 days
 # or weekly). Nothing here runs because a user clicked something -
-# run_due_reminders() is called on a timer: every 15 minutes by the
+# run_due_reminders() is called on a timer: every 5 minutes by the
 # background thread started in app.py, and/or by an external
 # scheduler (e.g. cron-job.org) calling /reminders/run, which keeps
 # reminders working on hosts that put the server to sleep.
@@ -26,7 +26,7 @@ reminders_bp = Blueprint("reminders", __name__)
 # in UTC (Render does), so "now" is worked out in this time zone.
 REMINDER_TIMEZONE = os.environ.get("REMINDER_TIMEZONE", "Asia/Kuala_Lumpur")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
-CHECK_EVERY_SECONDS = 15 * 60
+CHECK_EVERY_SECONDS = 5 * 60
 
 # How far back "have you logged anything?" looks for each frequency
 LOOKBACK_DAYS = {"daily": 1, "every_3_days": 3, "weekly": 7}
@@ -98,7 +98,7 @@ def _send_reminder(user, frequency):
         f"your budgets and your AI spending analysis accurate.\n\n"
         f"Log your expenses: {link}\n\n"
         "You can change or turn off these reminders in Finlytics -> Settings -> "
-        "Preferences & Reminders.\n\n- Finlytics"
+        "Expense Reminders.\n\n- Finlytics"
     )
 
     html_body = (
@@ -107,7 +107,7 @@ def _send_reminder(user, frequency):
         f"your budgets and your AI spending analysis accurate.</p>"
         f"<p><a href=\"{link}\">Log your expenses</a></p>"
         "<p style=\"color:#5b7185;font-size:13px\">You can change or turn off these reminders in "
-        "Finlytics &rarr; Settings &rarr; Preferences &amp; Reminders.</p>"
+        "Finlytics &rarr; Settings &rarr; Expense Reminders.</p>"
     )
 
     return send_email(user["email"], "Reminder: time to log your expenses", body, html_body)
@@ -167,6 +167,15 @@ def run_due_reminders(now=None):
 
         if _send_reminder(pref, frequency):
             sent += 1
+            print(f"[reminders] Sent a reminder email to {pref['email']}", flush=True)
+        else:
+            # Sending failed (e.g. SMTP problem) - give today back so the
+            # next check tries again instead of skipping the user all day
+            cursor.execute("""
+                UPDATE user_preferences SET last_reminded_on = ?
+                WHERE user_id = ?
+            """, (pref["last_reminded_on"], pref["user_id"]))
+            connection.commit()
 
     connection.close()
 
@@ -175,7 +184,13 @@ def run_due_reminders(now=None):
 
 def start_reminder_thread():
 
-    """Checks for due reminders every 15 minutes while the server is running."""
+    """Checks for due reminders every 5 minutes while the server is running."""
+
+    if not is_configured():
+        print("[reminders] MAIL_USERNAME / MAIL_PASSWORD not set - reminder emails are off.", flush=True)
+    else:
+        print(f"[reminders] Checking for due reminders every {CHECK_EVERY_SECONDS // 60} minutes "
+              f"({REMINDER_TIMEZONE} time).", flush=True)
 
     def loop():
         while True:
@@ -186,6 +201,33 @@ def start_reminder_thread():
             time.sleep(CHECK_EVERY_SECONDS)
 
     threading.Thread(target=loop, daemon=True, name="reminders").start()
+
+
+# "Send me a test email" in Settings - sends the reminder email to
+# the user straight away, so they can check emails reach their inbox
+# without waiting for their reminder time.
+@reminders_bp.route("/reminders/test", methods=["POST"])
+def send_test_reminder():
+
+    data = request.get_json(silent=True) or {}
+    user_id = data.get("user_id")
+
+    if not is_configured():
+        return jsonify({"error": "Email isn't set up on the server (MAIL_USERNAME / MAIL_PASSWORD)."}), 503
+
+    connection = get_connection()
+    user = connection.execute(
+        "SELECT name, email FROM users WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    connection.close()
+
+    if not user:
+        return jsonify({"error": "User not found."}), 404
+
+    if not _send_reminder(dict(user), "daily"):
+        return jsonify({"error": "The email couldn't be sent. Check the server log for the reason."}), 502
+
+    return jsonify({"success": True, "email": user["email"]})
 
 
 # For an external scheduler (e.g. cron-job.org every 15 minutes) on

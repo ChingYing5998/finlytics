@@ -57,6 +57,8 @@ function Settings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [testSending, setTestSending] = useState(false);
+  const [testResult, setTestResult] = useState(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
 
   const [reminderFrequency, setReminderFrequency] = useState("off");
@@ -189,6 +191,36 @@ function Settings() {
     finally {
 
       setSaving(false);
+
+    }
+
+  };
+
+  const handleSendTest = async () => {
+
+    setTestSending(true);
+    setTestResult(null);
+
+    try {
+
+      const data = await apiRequest("/reminders/test", {
+        method: "POST",
+        body: JSON.stringify({ user_id: user.user_id })
+      });
+
+      setTestResult({ ok: true, text: `Test email sent to ${data.email}. Check your inbox (and spam folder).` });
+
+    }
+
+    catch (err) {
+
+      setTestResult({ ok: false, text: err.message });
+
+    }
+
+    finally {
+
+      setTestSending(false);
 
     }
 
@@ -492,6 +524,23 @@ function Settings() {
             </span>
             <p>{reminderSummary(reminderFrequency, reminderDay, reminderTime)}</p>
           </div>
+
+          {reminderFrequency !== "off" && (
+            <div className="settings-test-row">
+              <button
+                type="button"
+                className="settings-test-button"
+                onClick={handleSendTest}
+                disabled={testSending}
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+                {testSending ? "Sending..." : "Send me a test email"}
+              </button>
+              {testResult && (
+                <span className={testResult.ok ? "settings-test-ok" : "form-error"}>{testResult.text}</span>
+              )}
+            </div>
+          )}
 
           {error && <p className="form-error">{error}</p>}
 

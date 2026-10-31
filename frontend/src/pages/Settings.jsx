@@ -214,7 +214,14 @@ function Settings() {
 
     catch (err) {
 
-      setTestResult({ ok: false, text: err.message });
+      // "Failed to fetch" = no reply from the server at all (it isn't
+      // running, is still waking up, or timed out while sending)
+      setTestResult({
+        ok: false,
+        text: err instanceof TypeError
+          ? "Couldn't reach the server, or it took too long to send the email. Make sure the backend is running and try again."
+          : err.message
+      });
 
     }
 

@@ -5,8 +5,11 @@
 # place instead of being duplicated per feature.
 # ==========================================================
 
+import json
 import os
 import smtplib
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 
 from dotenv import load_dotenv
@@ -22,9 +25,62 @@ MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
 MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
 MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
 
+# Render's free plan blocks outbound SMTP (ports 25/465/587), so Gmail
+# SMTP can't work there. With BREVO_API_KEY set, emails go through
+# Brevo's HTTPS API instead (port 443, which isn't blocked). The sender
+# is MAIL_FROM (or MAIL_USERNAME) - it must be a sender verified in
+# Brevo (Senders, Domains & Dedicated IPs -> Senders).
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY")
+MAIL_FROM = os.environ.get("MAIL_FROM") or MAIL_USERNAME
+MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "Finlytics")
+
 
 def is_configured():
+    if BREVO_API_KEY:
+        return bool(MAIL_FROM)
     return bool(MAIL_USERNAME and MAIL_PASSWORD)
+
+
+def _send_with_brevo(to_email, subject, body, html_body):
+
+    payload = {
+        "sender": {"name": MAIL_FROM_NAME, "email": MAIL_FROM},
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "textContent": body
+    }
+
+    if html_body:
+        payload["htmlContent"] = html_body
+
+    request = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "api-key": BREVO_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return 200 <= response.status < 300
+
+    except urllib.error.HTTPError as error:
+
+        print(f"[mailer] Brevo refused the email to {to_email}: "
+              f"{error.code} {error.read().decode('utf-8', 'replace')}")
+
+        return False
+
+    except Exception as error:
+
+        print(f"[mailer] Failed to send email to {to_email} via Brevo: {error}")
+
+        return False
 
 
 def send_email(to_email, subject, body, html_body=None):
@@ -43,6 +99,9 @@ def send_email(to_email, subject, body, html_body=None):
 
     if not is_configured():
         return False
+
+    if BREVO_API_KEY:
+        return _send_with_brevo(to_email, subject, body, html_body)
 
     message = EmailMessage()
     message["Subject"] = subject

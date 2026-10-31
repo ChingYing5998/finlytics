@@ -393,6 +393,218 @@ def _result_elements(payload):
     return [result_box]
 
 
+# ---- "Your Top Recommendations", the same cards as the AI Analysis
+# page (RecommendationsBody.jsx): one card per flagged category plus a
+# card for each model feature no flagged category covers, ranked (the
+# top SHAP factor first, then the categories furthest above their
+# usual range) and cut to the top 3.
+
+CATEGORY_LABELS = {"Eating_Out": "Eating Out", "Loan_Repayment": "Loan Repayment"}
+
+CATEGORY_TIPS = {
+    "Entertainment": "Set a monthly limit for fun spending, cancel subscriptions you rarely use, and choose free activities sometimes.",
+    "Eating_Out": "Eat at home more often and bring food from home instead of buying meals outside.",
+    "Groceries": "Make a shopping list, compare prices and avoid buying things you don't need.",
+    "Transport": "Walk, take public transport or share rides when you can, and plan trips to avoid extra travel.",
+    "Utilities": "Switch off lights and devices when not in use, and check if there's a cheaper phone or internet plan.",
+    "Rent": "Rent is usually fixed - when you can, compare cheaper options or share the cost.",
+    "Healthcare": "Check if insurance, a family plan or a government clinic can cover some of these costs.",
+    "Education": "Look for scholarships, discounts or lower-cost options.",
+    "Insurance": "Compare plans and check that you're not paying twice for the same cover.",
+    "Loan_Repayment": "Avoid borrowing more, and pay off the most expensive debt first.",
+    "Miscellaneous": "Write down small purchases for a month to see where the money goes."
+}
+
+FEATURE_CARDS = {
+    "Savings_Rate": {
+        "title": "Maintain Your Savings Target", "label": "desired savings rate", "concern": "Low",
+        "text": "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent.",
+        "concern_title": "Increase Your Savings Target",
+        "concern_text": "Try to raise your monthly savings target towards the typical range - even a small increase builds a stronger financial buffer."
+    },
+    "Expense_Ratio": {
+        "title": "Monitor Your Expense Ratio", "label": "expense ratio", "concern": "High",
+        "text": "Continue monitoring your discretionary spending to stay within a healthy range.",
+        "concern_title": "Reduce Your Expense Ratio",
+        "concern_text": "Your total spending is high for your income. Review your spending across categories to find where you can cut back."
+    },
+    "Essential_Spending_Ratio": {
+        "title": "Keep Monitoring Essential Expenses", "label": "essential spending ratio", "concern": "High",
+        "text": "Continue monitoring your essential expenses (e.g., rent, groceries, transport) and keep enough income available for your savings goals.",
+        "concern_title": "Review Your Essential Expenses",
+        "concern_text": "A large share of your income goes to essential costs. Review recurring commitments such as housing and utilities where practical."
+    }
+}
+
+LEVEL_WORDING = {
+    "Low": ("Below Your Usual Range", "below the typical range"),
+    "High": ("Above Your Usual Range", "above the typical range"),
+    "Typical": ("Within Your Usual Range", "within your usual range")
+}
+
+CARD_LIMIT = 3
+
+
+def _rm(amount):
+    return f"RM{amount:,.0f}"
+
+
+def _pct(ratio):
+    return f"{ratio * 100:.1f}%"
+
+
+def _category_driver(item):
+    if not item.get("has_reference_range"):
+        return None
+    return "Essential_Spending_Ratio" if item.get("is_essential") else "Expense_Ratio"
+
+
+def _recommendation_cards(payload):
+
+    features = payload.get("features") or {}
+    income = features.get("Income") or 0
+    levels = payload.get("feature_levels") or {}
+    top_feature = payload.get("top_shap_feature")
+    behaviour = payload["spending_behaviour"]
+    categories = (payload.get("spending_plan") or {}).get("categories") or []
+    flagged = [item for item in categories if item.get("status") in ("Reduce", "Review")]
+
+    cards = []
+
+    for item in flagged:
+
+        label = CATEGORY_LABELS.get(item["category"], item["category"].replace("_", " "))
+        has_range = item.get("has_reference_range")
+        ref = item.get("reference_range") or {}
+        usual_max = (ref.get("q75") or 0) * income
+        more = max(item["amount"] - usual_max, 0)
+
+        if has_range:
+            why = (
+                f"You spent {_rm(item['amount'])} ({_pct(item['percent_of_income'])} of your income) on {label} "
+                f"this month. People with the same monthly money (income or allowance) as you usually spend "
+                f"{_rm(ref['q25'] * income)} – {_rm(usual_max)} ({_pct(ref['q25'])} – {_pct(ref['q75'])}), "
+                f"so you spend about <b>{_rm(more)} more</b> than usual."
+            )
+        else:
+            why = (
+                f"You spend {_rm(item['amount'])}/month on {label} ({_pct(item['percent_of_income'])} of your "
+                f"income) - a large enough share to flag, though there's no usual range to compare this category against."
+            )
+
+        goal = item.get("linked_goal")
+
+        if not has_range:
+            what = (
+                f"{label} spending is associated with your {goal['name']} goal. Review your remaining goal balance "
+                f"({_rm(goal['remaining_amount'])} left to save) before changing this spending."
+                if goal else
+                "Review whether this is a one-time or recurring expense - there's no usual range to suggest a target amount from."
+            )
+        elif item.get("is_essential"):
+            what = CATEGORY_TIPS.get(item["category"], "Look for cheaper options for this cost where practical.")
+            if item["category"] != "Rent":
+                what += (
+                    f" This is a need, so the app won't tell you to cut it - but bringing it down to the usual "
+                    f"{_rm(usual_max)} would free up {_rm(more)} a month."
+                )
+        else:
+            what = CATEGORY_TIPS.get(item["category"], f"Consider setting a lower monthly budget for {label.lower()}.")
+            what += " The suggested amount below is a first step (25% less), not a requirement."
+
+        footer = None
+        if item.get("status") == "Reduce":
+            footer = (
+                f"Suggested amount: <b>{_rm(item.get('suggested_amount') or 0)}/month</b> &nbsp;·&nbsp; "
+                f"Potential amount redirected: <b>{_rm(item.get('redirected_amount') or 0)}/month</b>"
+            )
+
+        driver = _category_driver(item)
+
+        cards.append({
+            "title": f"Review {label} Spending",
+            "badge": "Above Your Usual Range" if has_range else "Worth Reviewing",
+            "flagged": True,
+            "top": bool(driver) and driver == top_feature,
+            "excess": (item["percent_of_income"] - ref.get("q75", 0)) if has_range else item["percent_of_income"],
+            "why": why, "what": what, "footer": footer
+        })
+
+    covered = {_category_driver(item) for item in flagged}
+
+    for feature, meta in FEATURE_CARDS.items():
+
+        if feature in covered:
+            continue
+
+        level = levels.get(feature) or "Typical"
+        concern = level == meta["concern"]
+        badge, phrase = LEVEL_WORDING.get(level, LEVEL_WORDING["Typical"])
+        is_top = feature == top_feature
+        value = features.get(feature) or 0
+
+        cards.append({
+            "title": meta["concern_title"] if concern else meta["title"],
+            "badge": badge,
+            "flagged": concern,
+            "top": is_top and concern,
+            "excess": 0,
+            "why": (
+                f"Your {meta['label']} is {_pct(value)}, which is {phrase}"
+                + (f" and was the strongest factor in your {behaviour} classification." if is_top else ".")
+            ),
+            "what": meta["concern_text"] if concern else meta["text"],
+            "footer": None
+        })
+
+    cards.sort(key=lambda card: (0 if card["top"] else 1 if card["flagged"] else 2, -card["excess"]))
+
+    return cards[:CARD_LIMIT]
+
+
+STYLE_CARD_TITLE = ParagraphStyle(
+    "CardTitle", parent=styles["Normal"], fontName="Helvetica-Bold",
+    fontSize=10.5, leading=14, textColor=TEXT_HEAD
+)
+STYLE_CARD_LABEL = ParagraphStyle(
+    "CardLabel", parent=styles["Normal"], fontName="Helvetica-Bold",
+    fontSize=7.5, leading=11, textColor=TEXT_MUTED, spaceBefore=5
+)
+
+
+def _recommendation_card_elements(payload):
+
+    elements = []
+
+    for card in _recommendation_cards(payload):
+
+        badge_colour = "#dc2626" if card["flagged"] else "#059669"
+        body = [
+            Paragraph(f"{card['title']} &nbsp;<font size=8 color='{badge_colour}'>{card['badge']}</font>", STYLE_CARD_TITLE),
+            Paragraph("WHY THIS RECOMMENDATION?", STYLE_CARD_LABEL),
+            Paragraph(card["why"], STYLE_BODY),
+            Paragraph("RECOMMENDATION", STYLE_CARD_LABEL),
+            Paragraph(card["what"], STYLE_BODY)
+        ]
+        if card["footer"]:
+            body.append(Spacer(1, 4))
+            body.append(Paragraph(card["footer"], STYLE_BODY))
+
+        box = Table([[body]], colWidths=[174 * mm])
+        box.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.75, BORDER),
+            ("LINEBEFORE", (0, 0), (0, -1), 3, colors.HexColor("#d97706" if card["flagged"] else "#4A6580")),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
+        ]))
+        elements.append(box)
+        elements.append(Spacer(1, 6))
+
+    return elements
+
+
 def _why_and_what_elements(payload, heading_style):
 
     elements = []
@@ -422,14 +634,8 @@ def _why_and_what_elements(payload, heading_style):
                 STYLE_BODY
             ))
 
-    recommendations = payload.get("recommendations") or []
-
-    if recommendations:
-
-        elements.append(Paragraph("What To Do (Recommendations)", heading_style))
-
-        for text in recommendations:
-            elements.append(Paragraph(f"&bull;&nbsp; {text}", STYLE_BODY))
+    elements.append(Paragraph("Your Top Recommendations", heading_style))
+    elements.extend(_recommendation_card_elements(payload))
 
     return elements
 

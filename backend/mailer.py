@@ -11,6 +11,7 @@ import smtplib
 import urllib.error
 import urllib.request
 from email.message import EmailMessage
+from email.utils import formataddr
 
 from dotenv import load_dotenv
 
@@ -105,7 +106,8 @@ def send_email(to_email, subject, body, html_body=None):
 
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = MAIL_USERNAME
+    # Shown in the inbox as "Finlytics" rather than the bare address
+    message["From"] = formataddr((MAIL_FROM_NAME, MAIL_USERNAME))
     message["To"] = to_email
     message.set_content(body)
 

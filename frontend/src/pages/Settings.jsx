@@ -21,6 +21,33 @@ const WEEKDAYS = [
 
 const displayName = (name) => (name === "Eating_Out" ? "Eating Out" : name);
 
+const formatAmount = (value) =>
+  Number(value).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const formatTime = (value) => {
+  const [hours, minutes] = (value || "20:00").split(":").map(Number);
+  const suffix = hours >= 12 ? "PM" : "AM";
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+};
+
+// One plain sentence telling the user exactly what the reminder will do.
+const reminderSummary = (frequency, day, time) => {
+  if (frequency === "off") {
+    return "Reminders are off. You won't get any reminder emails or notifications.";
+  }
+  const when = {
+    daily: `every day at ${formatTime(time)}`,
+    every_3_days: `every 3 days at ${formatTime(time)}`,
+    weekly: `every ${day} at ${formatTime(time)}`
+  }[frequency];
+  const gap = {
+    daily: "that day",
+    every_3_days: "in the last 3 days",
+    weekly: "that week"
+  }[frequency];
+  return `You'll be reminded ${when} by email and in the notification bell, only if you haven't logged any expenses ${gap}.`;
+};
+
 
 function Settings() {
 
@@ -385,24 +412,34 @@ function Settings() {
 
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">notifications</span></span>
-          Preferences &amp; Reminders
+          Expense Reminders
         </h2>
+
+        <p className="section-description">
+          Get a reminder to log your spending, so your budgets and AI spending
+          analysis stay accurate.
+        </p>
 
         <form onSubmit={handleSave}>
 
           <div className="form-group">
 
-            <label htmlFor="reminderFrequency">Reminder frequency</label>
+            <span className="settings-field-label" id="reminderFrequencyLabel">How often</span>
 
-            <select
-              id="reminderFrequency"
-              value={reminderFrequency}
-              onChange={(event) => setReminderFrequency(event.target.value)}
-            >
+            <div className="settings-chip-row" role="radiogroup" aria-labelledby="reminderFrequencyLabel">
               {REMINDER_FREQUENCIES.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={reminderFrequency === option.value}
+                  className={`onboarding-chip${reminderFrequency === option.value ? " onboarding-chip-selected" : ""}`}
+                  onClick={() => setReminderFrequency(option.value)}
+                >
+                  {option.label}
+                </button>
               ))}
-            </select>
+            </div>
 
           </div>
 
@@ -410,17 +447,23 @@ function Settings() {
 
             <div className="form-group">
 
-              <label htmlFor="reminderDay">Reminder day</label>
+              <span className="settings-field-label" id="reminderDayLabel">On which day</span>
 
-              <select
-                id="reminderDay"
-                value={reminderDay}
-                onChange={(event) => setReminderDay(event.target.value)}
-              >
+              <div className="settings-chip-row" role="radiogroup" aria-labelledby="reminderDayLabel">
                 {WEEKDAYS.map((day) => (
-                  <option key={day} value={day}>{day}</option>
+                  <button
+                    key={day}
+                    type="button"
+                    role="radio"
+                    aria-checked={reminderDay === day}
+                    aria-label={day}
+                    className={`onboarding-chip settings-day-chip${reminderDay === day ? " onboarding-chip-selected" : ""}`}
+                    onClick={() => setReminderDay(day)}
+                  >
+                    {day.slice(0, 3)}
+                  </button>
                 ))}
-              </select>
+              </div>
 
             </div>
 
@@ -430,7 +473,7 @@ function Settings() {
 
             <div className="form-group">
 
-              <label htmlFor="reminderTime">Reminder time</label>
+              <label htmlFor="reminderTime" className="settings-field-label">At what time</label>
 
               <input
                 id="reminderTime"
@@ -443,21 +486,21 @@ function Settings() {
 
           )}
 
-          {reminderFrequency !== "off" && (
-            <p className="form-hint">
-              If you haven&apos;t logged any expenses by this time, you&apos;ll get a reminder email and a
-              reminder in the app&apos;s notification bell.
-            </p>
-          )}
+          <div className={`settings-summary${reminderFrequency === "off" ? " settings-summary-muted" : ""}`}>
+            <span className="material-symbols-outlined" aria-hidden="true">
+              {reminderFrequency === "off" ? "notifications_off" : "schedule"}
+            </span>
+            <p>{reminderSummary(reminderFrequency, reminderDay, reminderTime)}</p>
+          </div>
 
           {error && <p className="form-error">{error}</p>}
 
           {saved && !error && (
-            <p className="checkin-done-banner">✓ Settings saved.</p>
+            <p className="checkin-done-banner">✓ Reminder settings saved.</p>
           )}
 
           <button type="submit" className="predict-button" disabled={saving}>
-            {saving ? "Saving..." : "Save Settings"}
+            {saving ? "Saving..." : "Save Reminder"}
           </button>
 
         </form>
@@ -468,7 +511,7 @@ function Settings() {
 
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">payments</span></span>
-          Financial Preferences
+          Automatic Monthly Income
         </h2>
 
         {recurringLoading ? (
@@ -480,11 +523,11 @@ function Settings() {
           <form onSubmit={handleSaveRecurring}>
 
             <p className="section-description">
-              A default income the system logs for you automatically each
-              month, so you don't need to re-enter it by hand.
+              If you get the same income every month (e.g. your salary), the
+              system can log it for you, so you don't need to re-enter it by hand.
             </p>
 
-            <label className="checkbox-row">
+            <label className="checkbox-row settings-switch-row">
               <input
                 type="checkbox"
                 checked={recurringEnabled}
@@ -498,44 +541,62 @@ function Settings() {
               <>
 
                 <div className="form-group">
-                  <label htmlFor="recurringAmount">Monthly income</label>
-                  <input
-                    id="recurringAmount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={recurringAmount}
-                    onChange={(event) => setRecurringAmount(event.target.value)}
-                    required
-                  />
+                  <label htmlFor="recurringAmount" className="settings-field-label">Monthly income</label>
+                  <div className="settings-amount-input">
+                    <span aria-hidden="true">RM</span>
+                    <input
+                      id="recurringAmount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={recurringAmount}
+                      onChange={(event) => setRecurringAmount(event.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="recurringCategory">Income source</label>
-                  <select
-                    id="recurringCategory"
-                    value={recurringCategory}
-                    onChange={(event) => setRecurringCategory(event.target.value)}
-                  >
-                    {incomeCategories.map((category) => (
-                      <option key={category.category_id} value={category.name}>
-                        {displayName(category.name)}
-                      </option>
-                    ))}
-                  </select>
+                <div className="settings-field-pair">
+
+                  <div className="form-group">
+                    <label htmlFor="recurringCategory" className="settings-field-label">Income source</label>
+                    <select
+                      id="recurringCategory"
+                      value={recurringCategory}
+                      onChange={(event) => setRecurringCategory(event.target.value)}
+                    >
+                      {incomeCategories.map((category) => (
+                        <option key={category.category_id} value={category.name}>
+                          {displayName(category.name)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="recurringDay" className="settings-field-label">Day received</label>
+                    <select
+                      id="recurringDay"
+                      value={recurringDay}
+                      onChange={(event) => setRecurringDay(event.target.value)}
+                    >
+                      {Array.from({ length: 28 }, (_, index) => index + 1).map((day) => (
+                        <option key={day} value={day}>Day {day} of the month</option>
+                      ))}
+                    </select>
+                  </div>
+
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="recurringDay">Day received</label>
-                  <select
-                    id="recurringDay"
-                    value={recurringDay}
-                    onChange={(event) => setRecurringDay(event.target.value)}
-                  >
-                    {Array.from({ length: 28 }, (_, index) => index + 1).map((day) => (
-                      <option key={day} value={day}>{day}</option>
-                    ))}
-                  </select>
+                <div className="settings-summary">
+                  <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+                  <p>
+                    {Number(recurringAmount) > 0
+                      ? <><strong>RM {formatAmount(recurringAmount)}</strong> from {displayName(recurringCategory)} will be added on <strong>day {recurringDay}</strong> of every month.</>
+                      : "Enter your monthly income to see when it will be added."}
+                    {" "}This applies from this month onward. Past months are never changed.
+                  </p>
                 </div>
 
               </>
@@ -545,16 +606,11 @@ function Settings() {
             {recurringError && <p className="form-error">{recurringError}</p>}
 
             {recurringSaved && !recurringError && (
-              <p className="checkin-done-banner">✓ Settings saved.</p>
+              <p className="checkin-done-banner">✓ Income settings saved.</p>
             )}
 
-            <p className="section-description">
-              Changes apply from the current month onward - past months are
-              never changed.
-            </p>
-
             <button type="submit" className="predict-button" disabled={recurringSaving}>
-              {recurringSaving ? "Saving..." : "Save Settings"}
+              {recurringSaving ? "Saving..." : "Save Income Settings"}
             </button>
 
           </form>

@@ -23,7 +23,10 @@ from reportlab.platypus import (
     SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
 )
 
-from database import get_connection, get_user_by_id, get_assessment_detail
+from database import (
+    get_connection, get_user_by_id, get_assessment_detail,
+    get_budgets, list_expenses, split_expense_by_funding_source
+)
 from preprocessing import compute_financial_profile
 from history import _build_assessment_payload
 
@@ -31,9 +34,21 @@ from history import _build_assessment_payload
 report_bp = Blueprint("report", __name__)
 
 VALID_GROUPS = (
-    "financial_summary", "spending_by_category", "ai_spending_analysis",
+    "financial_summary", "spending_by_category", "budget_vs_actual", "ai_spending_analysis",
     "shap_explanation", "recommendations", "transaction_details"
 )
+
+# The two reports the Export pop-up offers, and the sections in each
+REPORT_TYPES = {
+    "spending": {
+        "title": "Spending & Budget Report",
+        "groups": ["financial_summary", "spending_by_category", "budget_vs_actual"]
+    },
+    "analysis": {
+        "title": "AI Spending Analysis Report",
+        "groups": ["ai_spending_analysis"]
+    }
+}
 
 # Same slate blue as the app
 ACCENT = colors.HexColor("#4A6580")
@@ -255,6 +270,65 @@ def _spending_by_category_elements(user_id, month_list):
         [85 * mm, 40 * mm, 46 * mm],
         align_right_from=1
     ))
+
+    return elements
+
+
+def _budget_elements(user_id, month_list):
+
+    elements = [Paragraph("Budget vs Actual", STYLE_SECTION)]
+    any_budget = False
+
+    for month in month_list:
+
+        budget_amounts = {
+            category: amount for category, amount in get_budgets(user_id, month).items() if amount > 0
+        }
+
+        if not budget_amounts:
+            continue
+
+        any_budget = True
+
+        spent = {}
+        for expense in list_expenses(user_id, month=month):
+            income_funded, _ = split_expense_by_funding_source(expense)
+            spent[expense["category"]] = spent.get(expense["category"], 0) + income_funded
+
+        if len(month_list) > 1:
+            elements.append(Paragraph(_month_label(month), STYLE_MONTH_HEADING))
+
+        table_data = [["Category", "Budget (RM)", "Spent (RM)", "Status"]]
+        over_rows = []
+
+        for row_index, category in enumerate(sorted(budget_amounts), start=1):
+
+            budget = budget_amounts[category]
+            actual = spent.get(category, 0)
+
+            if actual > budget:
+                status = f"Over by RM{actual - budget:,.0f}"
+                over_rows.append(row_index)
+            elif actual >= budget * 0.8:
+                status = f"{actual / budget * 100:.0f}% used"
+            else:
+                status = "Within budget"
+
+            table_data.append([category.replace("_", " "), f"{budget:,.2f}", f"{actual:,.2f}", status])
+
+        total_budget = sum(budget_amounts.values())
+        total_spent = sum(spent.get(category, 0) for category in budget_amounts)
+        table_data.append(["Total", f"{total_budget:,.2f}", f"{total_spent:,.2f}",
+                           f"{total_spent / total_budget * 100:.0f}% used" if total_budget else ""])
+
+        table = _table(table_data, [62 * mm, 36 * mm, 36 * mm, 40 * mm], align_right_cols=[1, 2])
+        extra = [("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")]
+        extra += [("TEXTCOLOR", (3, row), (3, row), colors.HexColor("#dc2626")) for row in over_rows]
+        table.setStyle(TableStyle(extra))
+        elements.append(table)
+
+    if not any_budget:
+        elements.append(Paragraph("No budgets were set for this period.", STYLE_BODY))
 
     return elements
 
@@ -674,7 +748,7 @@ def _ai_summary_elements(user_id, month_list):
 
     return elements
 
-def _build_pdf(user, groups, month_list):
+def _build_pdf(user, groups, month_list, title="Financial Report"):
 
     buffer = io.BytesIO()
 
@@ -684,11 +758,16 @@ def _build_pdf(user, groups, month_list):
         leftMargin=18 * mm, rightMargin=18 * mm
     )
 
-    period_label = f"{month_list[0]} to {month_list[-1]}" if month_list else "-"
+    if not month_list:
+        period_label = "-"
+    elif len(month_list) == 1:
+        period_label = _month_label(month_list[0])
+    else:
+        period_label = f"{_month_label(month_list[0])} to {_month_label(month_list[-1])}"
 
     story = [
         Paragraph("FINLYTICS", STYLE_BRAND),
-        Paragraph("Personal Finance Management - Financial Report", STYLE_SUBTITLE)
+        Paragraph(f"Personal Finance Management - {title}", STYLE_SUBTITLE)
     ]
 
     meta_table = Table([[
@@ -712,6 +791,9 @@ def _build_pdf(user, groups, month_list):
 
     if "spending_by_category" in groups:
         story.extend(_spending_by_category_elements(user["user_id"], month_list))
+
+    if "budget_vs_actual" in groups:
+        story.extend(_budget_elements(user["user_id"], month_list))
 
     # One compact block: result, why (SHAP) and top recommendations.
     # "shap_explanation" / "recommendations" are still accepted from
@@ -761,7 +843,16 @@ def export_report():
     if not user:
         return jsonify({"error": "User not found."}), 404
 
-    groups = [group for group in request.args.get("groups", "").split(",") if group]
+    # type=spending|analysis picks one of the two reports; groups= (a
+    # list of sections) is still accepted for older clients
+    report_type = REPORT_TYPES.get(request.args.get("type", ""))
+
+    if report_type:
+        groups = list(report_type["groups"])
+        if request.args.get("include_transactions") == "1":
+            groups.append("transaction_details")
+    else:
+        groups = [group for group in request.args.get("groups", "").split(",") if group]
 
     invalid_groups = [group for group in groups if group not in VALID_GROUPS]
 
@@ -797,7 +888,7 @@ def export_report():
 
     try:
 
-        buffer = _build_pdf(user, groups, month_list)
+        buffer = _build_pdf(user, groups, month_list, report_type["title"] if report_type else "Financial Report")
 
         return send_file(
             buffer,

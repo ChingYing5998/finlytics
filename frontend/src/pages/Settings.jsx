@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { apiRequest, API_BASE } from "../api";
+import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import ChangePasswordModal from "../components/ChangePasswordModal";
 import CategoryIcon from "../components/CategoryIcon";
@@ -18,38 +18,6 @@ const WEEKDAYS = [
   "Sunday", "Monday", "Tuesday", "Wednesday",
   "Thursday", "Friday", "Saturday"
 ];
-
-const IMPORTANT_EXPORT_GROUPS = [
-  {
-    key: "transactions",
-    label: "Transactions",
-    description: "Income and expense records, including date, amount, category and description."
-  },
-  {
-    key: "financial_analysis",
-    label: "Financial Analysis",
-    description: "Spending behaviour, financial indicators and AI prediction probabilities from your analysis history."
-  },
-  {
-    key: "recommendations",
-    label: "AI Recommendations",
-    description: "Personalised financial recommendations generated from your spending behaviour."
-  }
-];
-
-const ADDITIONAL_EXPORT_GROUPS = [
-  {
-    key: "budgets",
-    label: "Budgets",
-    description: "Monthly budget settings and budget performance."
-  },
-  {
-    key: "savings_goals",
-    label: "Savings Goals",
-    description: "Savings goals and contribution history."
-  }
-];
-
 
 const displayName = (name) => (name === "Eating_Out" ? "Eating Out" : name);
 
@@ -83,67 +51,7 @@ function Settings() {
   const [categoriesError, setCategoriesError] = useState("");
   const [savingCategoryId, setSavingCategoryId] = useState(null);
 
-  const [exportGroups, setExportGroups] = useState({
-    transactions: true,
-    financial_analysis: true,
-    recommendations: true,
-    budgets: false,
-    savings_goals: false
-  });
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState("");
 
-  const toggleExportGroup = (key) => {
-    setExportGroups((current) => ({ ...current, [key]: !current[key] }));
-  };
-
-  const selectedExportGroups = Object.keys(exportGroups).filter((key) => exportGroups[key]);
-
-  const handleExport = async () => {
-
-    if (selectedExportGroups.length === 0) return;
-
-    setExporting(true);
-    setExportError("");
-
-    try {
-
-      const response = await fetch(
-        `${API_BASE}/export/data?user_id=${user.user_id}&groups=${selectedExportGroups.join(",")}`
-      );
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Export failed.");
-      }
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `Finlytics_Export_${new Date().toISOString().slice(0, 10)}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      URL.revokeObjectURL(url);
-
-    }
-
-    catch (err) {
-
-      setExportError(err.message);
-
-    }
-
-    finally {
-
-      setExporting(false);
-
-    }
-
-  };
 
   const loadCategories = () => {
 
@@ -645,73 +553,6 @@ function Settings() {
           </form>
 
         )}
-
-      </section>
-
-      <section className="card">
-
-        <h2>
-          <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">lock</span></span>
-          Data &amp; Privacy
-        </h2>
-
-        <p className="section-description">
-          Export your data as CSV files you can keep, back up, or open in a
-          spreadsheet. Select the information you'd like to include.
-        </p>
-
-        <p className="export-data-group-label">Important Data</p>
-
-        {IMPORTANT_EXPORT_GROUPS.map((group) => (
-
-          <label className="export-data-checkbox-row" key={group.key}>
-
-            <input
-              type="checkbox"
-              checked={exportGroups[group.key]}
-              onChange={() => toggleExportGroup(group.key)}
-            />
-
-            <span>
-              <span className="export-data-checkbox-title">{group.label}</span>
-              <p className="export-data-checkbox-desc">{group.description}</p>
-            </span>
-
-          </label>
-
-        ))}
-
-        <p className="export-data-group-label">Additional Data</p>
-
-        {ADDITIONAL_EXPORT_GROUPS.map((group) => (
-
-          <label className="export-data-checkbox-row" key={group.key}>
-
-            <input
-              type="checkbox"
-              checked={exportGroups[group.key]}
-              onChange={() => toggleExportGroup(group.key)}
-            />
-
-            <span>
-              <span className="export-data-checkbox-title">{group.label}</span>
-              <p className="export-data-checkbox-desc">{group.description}</p>
-            </span>
-
-          </label>
-
-        ))}
-
-        {exportError && <p className="form-error">{exportError}</p>}
-
-        <button
-          type="button"
-          className="predict-button export-data-button"
-          disabled={exporting || selectedExportGroups.length === 0}
-          onClick={handleExport}
-        >
-          {exporting ? "Preparing export..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export Selected Data</>}
-        </button>
 
       </section>
 

@@ -27,6 +27,15 @@ const REPORT_GROUPS = [
   }
 ];
 
+// Raw data for Excel / backup (one CSV file per choice, in a ZIP)
+const CSV_GROUPS = [
+  { key: "transactions", label: "Transactions", description: "Every income and expense record: date, type, category, amount and description." },
+  { key: "financial_analysis", label: "AI Analyses", description: "Every analysis: behaviour, ratios and prediction probabilities." },
+  { key: "recommendations", label: "Recommendations", description: "The recommendations from each analysis." },
+  { key: "budgets", label: "Budgets", description: "Monthly budget limits and how much was spent." },
+  { key: "savings_goals", label: "Savings Goals", description: "Your goals and every contribution." }
+];
+
 const todayMonthStr = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -55,6 +64,17 @@ function ExportReportModal({ userId, onClose }) {
     ai_spending_analysis: true,
     transaction_details: false
   });
+  // "pdf" (report) or "csv" (raw data) - one export pop-up for both
+  const [format, setFormat] = useState("pdf");
+  const [csvGroups, setCsvGroups] = useState({
+    transactions: true,
+    financial_analysis: true,
+    recommendations: true,
+    budgets: false,
+    savings_goals: false
+  });
+  const selectedCsvGroups = Object.keys(csvGroups).filter((key) => csvGroups[key]);
+
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
 
@@ -67,7 +87,62 @@ function ExportReportModal({ userId, onClose }) {
   const customRangeInvalid = periodMode === "custom" &&
     (!customFrom || !customTo || customFrom > customTo);
 
+  const periodQuery = () => (periodMode === "custom"
+    ? `from_month=${customFrom}&to_month=${customTo}`
+    : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`);
+
+  const downloadBlob = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCsvExport = async () => {
+
+    setGenerating(true);
+    setError("");
+
+    try {
+
+      const response = await fetch(
+        `${API_BASE}/export/data?user_id=${userId}&groups=${selectedCsvGroups.join(",")}&${periodQuery()}`
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Export failed.");
+      }
+
+      downloadBlob(await response.blob(), `Finlytics_Data_${new Date().toISOString().slice(0, 10)}.zip`);
+      onClose();
+
+    }
+
+    catch (err) {
+
+      setError(err.message);
+
+    }
+
+    finally {
+
+      setGenerating(false);
+
+    }
+
+  };
+
   const handleGenerate = async () => {
+
+    if (format === "csv") {
+      handleCsvExport();
+      return;
+    }
 
     if (selectedGroups.length === 0 || customRangeInvalid) return;
 
@@ -129,15 +204,36 @@ function ExportReportModal({ userId, onClose }) {
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">description</span>
           </span>
-          Export Report
+          Export
         </h3>
 
         <p className="section-description">
-          Generate a PDF of your financial records to save or share. Select a
-          report period and the sections you'd like to include.
+          {format === "pdf"
+            ? "A ready-made report to read, print or share."
+            : "Your raw records as spreadsheet files - to open in Excel or keep as a backup."}
         </p>
 
-        <p className="export-report-subheading">Report Period</p>
+        <div className="transaction-type-tabs export-format-tabs">
+
+          <button
+            type="button"
+            className={`transaction-type-tab ${format === "pdf" ? "transaction-type-tab-active" : ""}`}
+            onClick={() => setFormat("pdf")}
+          >
+            PDF Report
+          </button>
+
+          <button
+            type="button"
+            className={`transaction-type-tab ${format === "csv" ? "transaction-type-tab-active" : ""}`}
+            onClick={() => setFormat("csv")}
+          >
+            Excel (CSV) Data
+          </button>
+
+        </div>
+
+        <p className="export-report-subheading">Period</p>
 
         <div className="export-report-period-options">
 
@@ -196,6 +292,10 @@ function ExportReportModal({ userId, onClose }) {
           <p className="form-error">Pick a "From" month that isn't after "To".</p>
         )}
 
+        {format === "pdf" ? (
+
+          <>
+
         <p className="export-report-subheading">Sections</p>
 
         {REPORT_GROUPS.map((group) => (
@@ -217,6 +317,43 @@ function ExportReportModal({ userId, onClose }) {
 
         ))}
 
+
+          </>
+
+        ) : (
+
+          <>
+
+        <p className="export-report-subheading">What to include</p>
+
+        <p className="form-hint export-csv-hint">
+          Only records in the period above are included. Each choice becomes its own CSV file
+          inside one ZIP download.
+        </p>
+
+        {CSV_GROUPS.map((group) => (
+
+          <label className="export-data-checkbox-row" key={group.key}>
+
+            <input
+              type="checkbox"
+              checked={csvGroups[group.key]}
+              onChange={() => setCsvGroups((current) => ({ ...current, [group.key]: !current[group.key] }))}
+            />
+
+            <span>
+              <span className="export-data-checkbox-title">{group.label}</span>
+              <p className="export-data-checkbox-desc">{group.description}</p>
+            </span>
+
+          </label>
+
+        ))}
+
+          </>
+
+        )}
+
         {error && <p className="form-error">{error}</p>}
 
         <div className="modal-actions">
@@ -234,9 +371,11 @@ function ExportReportModal({ userId, onClose }) {
             type="button"
             className="predict-button"
             onClick={handleGenerate}
-            disabled={generating || selectedGroups.length === 0 || customRangeInvalid}
+            disabled={generating || (format === "pdf"
+              ? selectedGroups.length === 0 || customRangeInvalid
+              : selectedCsvGroups.length === 0 || customRangeInvalid)}
           >
-            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>Export PDF</>}
+            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "pdf" ? "Export PDF" : "Download CSV"}</>}
           </button>
 
         </div>

@@ -25,7 +25,7 @@ from reportlab.platypus import (
 
 from database import get_connection, get_user_by_id, get_assessment_detail
 from preprocessing import compute_financial_profile
-from history import _build_compare_period, _build_assessment_payload
+from history import _build_assessment_payload
 
 
 report_bp = Blueprint("report", __name__)
@@ -343,7 +343,6 @@ STYLE_SUBHEADING = ParagraphStyle(
     fontSize=10, leading=14, textColor=TEXT_HEAD, spaceBefore=10, spaceAfter=3
 )
 
-TOP_RECOMMENDATIONS = 3
 
 
 def _month_label(month):
@@ -367,55 +366,20 @@ def _shap_strength(value):
     return "slightly"
 
 
-def _analysis_row_by_id(user_id, prediction_id):
 
-    connection = get_connection()
-    cursor = connection.cursor()
+# ---- Shared by the period report and the single-analysis PDF ----
 
-    cursor.execute("""
-        SELECT
-            p.prediction_id, p.created_at, p.spending_behaviour,
-            p.Healthy_probability, p.Moderate_probability, p.Unhealthy_probability,
-            f.month AS analysed_month, f.Income, f.Desired_Savings, f.Rent,
-            f.Groceries, f.Transport, f.Utilities, f.Entertainment, f.Eating_Out,
-            f.Miscellaneous, f.Healthcare, f.Education, f.Insurance, f.Loan_Repayment
-        FROM predictions p
-        JOIN financial_data f ON f.financial_id = p.financial_id
-        WHERE p.prediction_id = ? AND p.user_id = ?
-    """, (prediction_id, user_id))
+def _result_elements(payload):
 
-    row = cursor.fetchone()
-
-    connection.close()
-
-    return dict(row) if row else None
-
-
-def _ai_summary_elements(user_id, month_list, prediction_id=None):
-
-    # The analysis the user picked in the export form; otherwise the
-    # latest monthly analysis in the period
-    if prediction_id:
-        latest = _analysis_row_by_id(user_id, prediction_id)
-    else:
-        rows = _analysis_rows(user_id, month_list)
-        latest = rows[-1] if rows else None
-
-    elements = [Paragraph("AI Spending Analysis", STYLE_SECTION)]
-
-    if not latest:
-        elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
-        return elements
-
-    behaviour = latest["spending_behaviour"]
-    confidence = latest.get(f"{behaviour}_probability") or 0
-    month = latest["analysed_month"]
-    run_on = (latest["created_at"] or "")[:16].replace("T", " ")
-    which = f"Monthly - {_month_label(month)}" if month else "Quick Analysis"
+    behaviour = payload["spending_behaviour"]
+    probabilities = payload.get("probabilities") or {}
 
     result_box = Table([[Paragraph(
-        f"{which} (run on {run_on}): <b>{behaviour}</b> "
-        f"&nbsp;·&nbsp; Confidence <b>{confidence * 100:.2f}%</b>",
+        f"Spending behaviour: <b>{behaviour}</b> &nbsp;·&nbsp; "
+        f"Confidence <b>{(probabilities.get(behaviour) or 0) * 100:.2f}%</b><br/>"
+        f"<font size=8.5 color='#5b7185'>"
+        + " &nbsp;·&nbsp; ".join(f"{name} {value * 100:.2f}%" for name, value in probabilities.items())
+        + "</font>",
         STYLE_RESULT
     )]], colWidths=[174 * mm])
     result_box.setStyle(TableStyle([
@@ -425,266 +389,292 @@ def _ai_summary_elements(user_id, month_list, prediction_id=None):
         ("TOPPADDING", (0, 0), (-1, -1), 8),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
     ]))
-    elements.append(result_box)
 
-    # Why - SHAP values in plain words, biggest effect first
-    connection = get_connection()
-    cursor = connection.cursor()
+    return [result_box]
 
-    cursor.execute("""
-        SELECT Savings_Rate, Expense_Ratio, Essential_Spending_Ratio
-        FROM shap_explanations WHERE prediction_id = ?
-    """, (latest["prediction_id"],))
-    shap_row = cursor.fetchone()
 
-    cursor.execute("""
-        SELECT recommendation FROM recommendations
-        WHERE prediction_id = ? ORDER BY recommendation_id ASC
-    """, (latest["prediction_id"],))
-    recommendations = [row["recommendation"] for row in cursor.fetchall()]
+# ---- "Your Top Recommendations", the same cards as the AI Analysis
+# page (RecommendationsBody.jsx): one card per flagged category plus a
+# card for each model feature no flagged category covers, ranked (the
+# top SHAP factor first, then the categories furthest above their
+# usual range) and cut to the top 3.
 
-    connection.close()
+CATEGORY_LABELS = {"Eating_Out": "Eating Out", "Loan_Repayment": "Loan Repayment"}
 
-    if shap_row:
+CATEGORY_TIPS = {
+    "Entertainment": "Set a monthly limit for fun spending, cancel subscriptions you rarely use, and choose free activities sometimes.",
+    "Eating_Out": "Eat at home more often and bring food from home instead of buying meals outside.",
+    "Groceries": "Make a shopping list, compare prices and avoid buying things you don't need.",
+    "Transport": "Walk, take public transport or share rides when you can, and plan trips to avoid extra travel.",
+    "Utilities": "Switch off lights and devices when not in use, and check if there's a cheaper phone or internet plan.",
+    "Rent": "Rent is usually fixed - when you can, compare cheaper options or share the cost.",
+    "Healthcare": "Check if insurance, a family plan or a government clinic can cover some of these costs.",
+    "Education": "Look for scholarships, discounts or lower-cost options.",
+    "Insurance": "Compare plans and check that you're not paying twice for the same cover.",
+    "Loan_Repayment": "Avoid borrowing more, and pay off the most expensive debt first.",
+    "Miscellaneous": "Write down small purchases for a month to see where the money goes."
+}
 
-        try:
-            profile = compute_financial_profile(latest)
-        except (ValueError, KeyError, TypeError):
-            profile = {}
+FEATURE_CARDS = {
+    "Savings_Rate": {
+        "title": "Maintain Your Savings Target", "label": "desired savings rate", "concern": "Low",
+        "text": "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent.",
+        "concern_title": "Increase Your Savings Target",
+        "concern_text": "Try to raise your monthly savings target towards the typical range - even a small increase builds a stronger financial buffer."
+    },
+    "Expense_Ratio": {
+        "title": "Monitor Your Expense Ratio", "label": "expense ratio", "concern": "High",
+        "text": "Continue monitoring your discretionary spending to stay within a healthy range.",
+        "concern_title": "Reduce Your Expense Ratio",
+        "concern_text": "Your total spending is high for your income. Review your spending across categories to find where you can cut back."
+    },
+    "Essential_Spending_Ratio": {
+        "title": "Keep Monitoring Essential Expenses", "label": "essential spending ratio", "concern": "High",
+        "text": "Continue monitoring your essential expenses (e.g., rent, groceries, transport) and keep enough income available for your savings goals.",
+        "concern_title": "Review Your Essential Expenses",
+        "concern_text": "A large share of your income goes to essential costs. Review recurring commitments such as housing and utilities where practical."
+    }
+}
 
-        elements.append(Paragraph("Why (SHAP explanation)", STYLE_SUBHEADING))
+LEVEL_WORDING = {
+    "Low": ("Below Your Usual Range", "below the typical range"),
+    "High": ("Above Your Usual Range", "above the typical range"),
+    "Typical": ("Within Your Usual Range", "within your usual range")
+}
 
-        for feature, value in sorted(dict(shap_row).items(), key=lambda item: abs(item[1]), reverse=True):
+CARD_LIMIT = 3
 
-            ratio = profile.get(feature)
-            ratio_text = f" ({round(ratio * 100, 2):.2f}%)" if ratio is not None else ""
+
+def _rm(amount):
+    return f"RM{amount:,.0f}"
+
+
+def _pct(ratio):
+    return f"{ratio * 100:.1f}%"
+
+
+def _category_driver(item):
+    if not item.get("has_reference_range"):
+        return None
+    return "Essential_Spending_Ratio" if item.get("is_essential") else "Expense_Ratio"
+
+
+def _recommendation_cards(payload):
+
+    features = payload.get("features") or {}
+    income = features.get("Income") or 0
+    levels = payload.get("feature_levels") or {}
+    top_feature = payload.get("top_shap_feature")
+    behaviour = payload["spending_behaviour"]
+    categories = (payload.get("spending_plan") or {}).get("categories") or []
+    flagged = [item for item in categories if item.get("status") in ("Reduce", "Review")]
+
+    cards = []
+
+    for item in flagged:
+
+        label = CATEGORY_LABELS.get(item["category"], item["category"].replace("_", " "))
+        has_range = item.get("has_reference_range")
+        ref = item.get("reference_range") or {}
+        usual_max = (ref.get("q75") or 0) * income
+        more = max(item["amount"] - usual_max, 0)
+
+        if has_range:
+            why = (
+                f"You spent {_rm(item['amount'])} ({_pct(item['percent_of_income'])} of your income) on {label} "
+                f"this month. People with the same monthly money (income or allowance) as you usually spend "
+                f"{_rm(ref['q25'] * income)} – {_rm(usual_max)} ({_pct(ref['q25'])} – {_pct(ref['q75'])}), "
+                f"so you spend about <b>{_rm(more)} more</b> than usual."
+            )
+        else:
+            why = (
+                f"You spend {_rm(item['amount'])}/month on {label} ({_pct(item['percent_of_income'])} of your "
+                f"income) - a large enough share to flag, though there's no usual range to compare this category against."
+            )
+
+        goal = item.get("linked_goal")
+
+        if not has_range:
+            what = (
+                f"{label} spending is associated with your {goal['name']} goal. Review your remaining goal balance "
+                f"({_rm(goal['remaining_amount'])} left to save) before changing this spending."
+                if goal else
+                "Review whether this is a one-time or recurring expense - there's no usual range to suggest a target amount from."
+            )
+        elif item.get("is_essential"):
+            what = CATEGORY_TIPS.get(item["category"], "Look for cheaper options for this cost where practical.")
+            if item["category"] != "Rent":
+                what += (
+                    f" This is a need, so the app won't tell you to cut it - but bringing it down to the usual "
+                    f"{_rm(usual_max)} would free up {_rm(more)} a month."
+                )
+        else:
+            what = CATEGORY_TIPS.get(item["category"], f"Consider setting a lower monthly budget for {label.lower()}.")
+            what += " The suggested amount below is a first step (25% less), not a requirement."
+
+        footer = None
+        if item.get("status") == "Reduce":
+            footer = (
+                f"Suggested amount: <b>{_rm(item.get('suggested_amount') or 0)}/month</b> &nbsp;·&nbsp; "
+                f"Potential amount redirected: <b>{_rm(item.get('redirected_amount') or 0)}/month</b>"
+            )
+
+        driver = _category_driver(item)
+
+        cards.append({
+            "title": f"Review {label} Spending",
+            "badge": "Above Your Usual Range" if has_range else "Worth Reviewing",
+            "flagged": True,
+            "top": bool(driver) and driver == top_feature,
+            "excess": (item["percent_of_income"] - ref.get("q75", 0)) if has_range else item["percent_of_income"],
+            "why": why, "what": what, "footer": footer
+        })
+
+    covered = {_category_driver(item) for item in flagged}
+
+    for feature, meta in FEATURE_CARDS.items():
+
+        if feature in covered:
+            continue
+
+        level = levels.get(feature) or "Typical"
+        concern = level == meta["concern"]
+        badge, phrase = LEVEL_WORDING.get(level, LEVEL_WORDING["Typical"])
+        is_top = feature == top_feature
+        value = features.get(feature) or 0
+
+        cards.append({
+            "title": meta["concern_title"] if concern else meta["title"],
+            "badge": badge,
+            "flagged": concern,
+            "top": is_top and concern,
+            "excess": 0,
+            "why": (
+                f"Your {meta['label']} is {_pct(value)}, which is {phrase}"
+                + (f" and was the strongest factor in your {behaviour} classification." if is_top else ".")
+            ),
+            "what": meta["concern_text"] if concern else meta["text"],
+            "footer": None
+        })
+
+    cards.sort(key=lambda card: (0 if card["top"] else 1 if card["flagged"] else 2, -card["excess"]))
+
+    return cards[:CARD_LIMIT]
+
+
+STYLE_CARD_TITLE = ParagraphStyle(
+    "CardTitle", parent=styles["Normal"], fontName="Helvetica-Bold",
+    fontSize=10.5, leading=14, textColor=TEXT_HEAD
+)
+STYLE_CARD_LABEL = ParagraphStyle(
+    "CardLabel", parent=styles["Normal"], fontName="Helvetica-Bold",
+    fontSize=7.5, leading=11, textColor=TEXT_MUTED, spaceBefore=5
+)
+
+
+def _recommendation_card_elements(payload):
+
+    elements = []
+
+    for card in _recommendation_cards(payload):
+
+        badge_colour = "#dc2626" if card["flagged"] else "#059669"
+        body = [
+            Paragraph(f"{card['title']} &nbsp;<font size=8 color='{badge_colour}'>{card['badge']}</font>", STYLE_CARD_TITLE),
+            Paragraph("WHY THIS RECOMMENDATION?", STYLE_CARD_LABEL),
+            Paragraph(card["why"], STYLE_BODY),
+            Paragraph("RECOMMENDATION", STYLE_CARD_LABEL),
+            Paragraph(card["what"], STYLE_BODY)
+        ]
+        if card["footer"]:
+            body.append(Spacer(1, 4))
+            body.append(Paragraph(card["footer"], STYLE_BODY))
+
+        box = Table([[body]], colWidths=[174 * mm])
+        box.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.75, BORDER),
+            ("LINEBEFORE", (0, 0), (0, -1), 3, colors.HexColor("#d97706" if card["flagged"] else "#4A6580")),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
+        ]))
+        elements.append(box)
+        elements.append(Spacer(1, 6))
+
+    return elements
+
+
+def _why_and_what_elements(payload, heading_style):
+
+    elements = []
+    behaviour = payload["spending_behaviour"]
+    shap_explanation = payload.get("shap_explanation") or {}
+    plotted = payload.get("shap_feature_values") or {}
+
+    if shap_explanation:
+
+        elements.append(Paragraph("Why (SHAP Explanation)", heading_style))
+
+        if payload.get("shap_waterfall_png"):
+            image = Image(io.BytesIO(base64.b64decode(payload["shap_waterfall_png"])))
+            ratio = image.imageHeight / image.imageWidth
+            image.drawWidth = 150 * mm
+            image.drawHeight = 150 * mm * ratio
+            elements.append(image)
+            elements.append(Spacer(1, 6))
+
+        for feature, value in sorted(shap_explanation.items(), key=lambda item: abs(item[1]), reverse=True):
+            ratio_value = plotted.get(feature)
+            ratio_text = f" ({ratio_value:.2f}%)" if ratio_value is not None else ""
             direction = "raised" if value >= 0 else "lowered"
-
             elements.append(Paragraph(
                 f"&bull;&nbsp; {SHAP_LABELS.get(feature, feature)}{ratio_text} {direction} the chance of "
                 f"being {behaviour} {_shap_strength(value)} ({value:+.2f})",
                 STYLE_BODY
             ))
 
-    if recommendations:
-
-        elements.append(Paragraph("What to do (top recommendations)", STYLE_SUBHEADING))
-
-        for text in recommendations[:TOP_RECOMMENDATIONS]:
-            elements.append(Paragraph(f"&bull;&nbsp; {text}", STYLE_BODY))
+    elements.append(Paragraph("Your Top Recommendations", heading_style))
+    elements.extend(_recommendation_card_elements(payload))
 
     return elements
 
 
-# ==========================================================
-# Comparison Report (PDF) - Financial History -> Compare Periods
-# ==========================================================
-# The one export path that isn't scoped by "Last N Months" - it takes
-# the exact two periods the user is already looking at on the Compare
-# Periods card, so the PDF matches what's on screen rather than a
-# separately-chosen range.
+# The AI part of the period report: a full section for each month in
+# the period - the latest analysis of that month, the same one the app
+# marks "Latest" - with its result, SHAP plot and plain words, and its
+# recommendations.
+def _ai_summary_elements(user_id, month_list):
 
-def _comparison_row(label, value1, value2, fmt, higher_is_better=None):
+    rows = _analysis_rows(user_id, month_list)
 
-    delta = value2 - value1
+    elements = [Paragraph("AI Spending Analysis", STYLE_SECTION)]
 
-    if abs(delta) < 1e-9:
-        change = "No change"
-
-    else:
-
-        arrow = "+" if delta > 0 else "-"
-
-        if higher_is_better is None:
-            change = f"{arrow}{fmt(abs(delta))}"
-        else:
-            good = (delta > 0) == higher_is_better
-            change = f"{'↑' if delta > 0 else '↓'} {fmt(abs(delta))} ({'better' if good else 'worse'})"
-
-    return [label, fmt(value1), fmt(value2), change]
-
-
-def _comparison_elements(period1, period2):
-
-    elements = [Paragraph("Financial Comparison", STYLE_SECTION)]
-
-    if not period1["found"] or not period2["found"]:
-
-        missing = [
-            p["month"] for p in (period1, period2) if not p["found"]
-        ]
-
-        elements.append(Paragraph(
-            f"No AI spending analysis was found for {' and '.join(missing)} - "
-            "run one from AI Analysis first, then export this comparison again.",
-            STYLE_BODY
-        ))
-
+    if not rows:
+        elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
         return elements
 
-    money = lambda v: f"RM{v:,.2f}"
-    pct = lambda v: f"{v * 100:.1f}%"
+    for row in rows:
 
-    table_data = [
-        ["Indicator", period1["month"], period2["month"], "Change"],
-        _comparison_row("Income", period1["income"], period2["income"], money, higher_is_better=True),
-        _comparison_row("Expenses", period1["total_expenses"], period2["total_expenses"], money, higher_is_better=False),
-        _comparison_row("Savings Rate", period1["savings_rate"], period2["savings_rate"], pct, higher_is_better=True),
-        _comparison_row("Expense Ratio", period1["expense_ratio"], period2["expense_ratio"], pct, higher_is_better=False),
-        _comparison_row("Essential Spending Ratio", period1["essential_spending_ratio"], period2["essential_spending_ratio"], pct, higher_is_better=None),
-        ["Behaviour", period1["spending_behaviour"], period2["spending_behaviour"],
-         "Same" if period1["spending_behaviour"] == period2["spending_behaviour"] else "Changed"]
-    ]
+        detail = get_assessment_detail(user_id, row["prediction_id"])
 
-    elements.append(_table(
-        table_data,
-        [55 * mm, 35 * mm, 35 * mm, 45 * mm],
-        align_right_from=1
-    ))
+        if not detail:
+            continue
 
-    elements.append(Paragraph("Key Changes", STYLE_MONTH_HEADING))
+        payload = _build_assessment_payload(user_id, detail)
+        run_on = (row["created_at"] or "")[:16].replace("T", " ")
 
-    income_delta = period2["income"] - period1["income"]
-    expense_delta = period2["total_expenses"] - period1["total_expenses"]
-    savings_rate_delta = period2["savings_rate"] - period1["savings_rate"]
-
-    key_changes = []
-
-    if abs(income_delta) >= 0.01:
-        key_changes.append(
-            f"Income {'increased' if income_delta > 0 else 'decreased'} by "
-            f"{money(abs(income_delta))} compared with {period1['month']}."
-        )
-
-    if abs(expense_delta) >= 0.01:
-        key_changes.append(
-            f"Expenses {'increased' if expense_delta > 0 else 'decreased'} by "
-            f"{money(abs(expense_delta))} compared with {period1['month']}."
-        )
-
-    if abs(savings_rate_delta) >= 0.001:
-        key_changes.append(
-            f"Savings Rate {'increased' if savings_rate_delta > 0 else 'decreased'} from "
-            f"{pct(period1['savings_rate'])} to {pct(period2['savings_rate'])}."
-        )
-
-    if period1["spending_behaviour"] != period2["spending_behaviour"]:
-        key_changes.append(
-            f"Spending behaviour changed from {period1['spending_behaviour']} "
-            f"to {period2['spending_behaviour']}."
-        )
-    else:
-        key_changes.append(
-            f"Spending behaviour stayed {period1['spending_behaviour']} across both periods."
-        )
-
-    if not key_changes:
-        key_changes.append("No meaningful change between these two periods.")
-
-    for sentence in key_changes:
-        elements.append(Paragraph(f"&bull;&nbsp; {sentence}", STYLE_BODY))
+        elements.append(Paragraph(
+            f"{_month_label(row['analysed_month'])} &nbsp;<font size=8.5 color='#5b7185'>(latest analysis, run on {run_on})</font>",
+            STYLE_MONTH_HEADING
+        ))
+        elements.extend(_result_elements(payload))
+        elements.extend(_why_and_what_elements(payload, STYLE_SUBHEADING))
+        elements.append(Spacer(1, 8))
 
     return elements
 
-
-def _build_comparison_pdf(user, month1, month2):
-
-    buffer = io.BytesIO()
-
-    doc = SimpleDocTemplate(
-        buffer, pagesize=A4,
-        topMargin=18 * mm, bottomMargin=18 * mm,
-        leftMargin=18 * mm, rightMargin=18 * mm
-    )
-
-    period1 = _build_compare_period(user["user_id"], month1)
-    period2 = _build_compare_period(user["user_id"], month2)
-
-    story = [
-        Paragraph("FINLYTICS", STYLE_BRAND),
-        Paragraph("Personal Finance Management - Financial Comparison Report", STYLE_SUBTITLE)
-    ]
-
-    meta_table = Table([[
-        Paragraph(f"<b>Report For:</b> {user['name']}<br/>{user['email']}", STYLE_META),
-        Paragraph(f"<b>Periods:</b> {month1} vs {month2}<br/><b>Currency:</b> MYR", STYLE_META),
-        Paragraph(f"<b>Generated:</b> {date.today().strftime('%d %B %Y')}", STYLE_META)
-    ]], colWidths=[65 * mm, 55 * mm, 51 * mm])
-    meta_table.setStyle(TableStyle([
-        ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, -1), 0.75, BORDER),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 10)
-    ]))
-
-    story.append(meta_table)
-
-    story.extend(_comparison_elements(period1, period2))
-
-    def _footer(canvas, doc_):
-
-        canvas.saveState()
-
-        canvas.setFont("Helvetica", 7.5)
-        canvas.setFillColor(TEXT_MUTED)
-
-        canvas.drawString(
-            18 * mm, 12 * mm,
-            "Generated by Finlytics - this report is generated based on the "
-            "financial information recorded in the system."
-        )
-
-        canvas.drawRightString(
-            A4[0] - 18 * mm, 12 * mm, f"Page {doc_.page}"
-        )
-
-        canvas.restoreState()
-
-    doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
-
-    buffer.seek(0)
-
-    return buffer
-
-
-@report_bp.route("/export/comparison", methods=["GET"])
-def export_comparison():
-
-    user_id = request.args.get("user_id", type=int)
-
-    if not user_id:
-        return jsonify({"error": "user_id is required."}), 400
-
-    user = get_user_by_id(user_id)
-
-    if not user:
-        return jsonify({"error": "User not found."}), 404
-
-    month1 = request.args.get("month1")
-    month2 = request.args.get("month2")
-
-    if not month1 or not month2:
-        return jsonify({"error": "month1 and month2 are required."}), 400
-
-    try:
-
-        buffer = _build_comparison_pdf(user, month1, month2)
-
-        return send_file(
-            buffer,
-            mimetype="application/pdf",
-            as_attachment=True,
-            download_name=f"Finlytics_Comparison_{month1}_vs_{month2}.pdf"
-        )
-
-    except Exception as error:
-
-        traceback.print_exc()
-
-        return jsonify({"error": f"Comparison report generation failed: {error}"}), 500
-
-
-def _build_pdf(user, groups, month_list, prediction_id=None):
+def _build_pdf(user, groups, month_list):
 
     buffer = io.BytesIO()
 
@@ -727,7 +717,7 @@ def _build_pdf(user, groups, month_list, prediction_id=None):
     # "shap_explanation" / "recommendations" are still accepted from
     # older requests, but are part of this same block.
     if any(group in groups for group in ("ai_spending_analysis", "shap_explanation", "recommendations")):
-        story.extend(_ai_summary_elements(user["user_id"], month_list, prediction_id))
+        story.extend(_ai_summary_elements(user["user_id"], month_list))
 
     if "transaction_details" in groups:
         story.extend(_transaction_details_elements(user["user_id"], month_list))
@@ -805,11 +795,9 @@ def export_report():
 
         month_list = _month_range(months)
 
-    prediction_id = request.args.get("prediction_id", type=int)
-
     try:
 
-        buffer = _build_pdf(user, groups, month_list, prediction_id)
+        buffer = _build_pdf(user, groups, month_list)
 
         return send_file(
             buffer,
@@ -877,28 +865,8 @@ def _build_prediction_pdf(user, payload):
     ]))
     story.append(meta_table)
 
-    # ---- Result ----
-    behaviour = payload["spending_behaviour"]
-    probabilities = payload.get("probabilities") or {}
-
     story.append(Paragraph("Result", STYLE_SECTION))
-
-    result_box = Table([[Paragraph(
-        f"Spending behaviour: <b>{behaviour}</b> &nbsp;·&nbsp; "
-        f"Confidence <b>{(probabilities.get(behaviour) or 0) * 100:.2f}%</b><br/>"
-        f"<font size=8.5 color='#5b7185'>"
-        + " &nbsp;·&nbsp; ".join(f"{name} {value * 100:.2f}%" for name, value in probabilities.items())
-        + "</font>",
-        STYLE_RESULT
-    )]], colWidths=[174 * mm])
-    result_box.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#EEF3F8")),
-        ("BOX", (0, 0), (-1, -1), 0.75, BORDER),
-        ("LEFTPADDING", (0, 0), (-1, -1), 10),
-        ("TOPPADDING", (0, 0), (-1, -1), 8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
-    ]))
-    story.append(result_box)
+    story.extend(_result_elements(payload))
 
     # ---- Amounts used ----
     features = payload.get("features") or {}
@@ -927,41 +895,7 @@ def _build_prediction_pdf(user, payload):
         table_data, [52 * mm, 35 * mm, 52 * mm, 35 * mm], align_right_cols=[1, 3]
     ))
 
-    # ---- Why (SHAP) ----
-    shap_explanation = payload.get("shap_explanation") or {}
-    plotted = payload.get("shap_feature_values") or {}
-
-    if shap_explanation:
-
-        story.append(Paragraph("Why (SHAP Explanation)", STYLE_SECTION))
-
-        if payload.get("shap_waterfall_png"):
-            image = Image(io.BytesIO(base64.b64decode(payload["shap_waterfall_png"])))
-            ratio = image.imageHeight / image.imageWidth
-            image.drawWidth = 150 * mm
-            image.drawHeight = 150 * mm * ratio
-            story.append(image)
-            story.append(Spacer(1, 6))
-
-        for feature, value in sorted(shap_explanation.items(), key=lambda item: abs(item[1]), reverse=True):
-            ratio_value = plotted.get(feature)
-            ratio_text = f" ({ratio_value:.2f}%)" if ratio_value is not None else ""
-            direction = "raised" if value >= 0 else "lowered"
-            story.append(Paragraph(
-                f"&bull;&nbsp; {SHAP_LABELS.get(feature, feature)}{ratio_text} {direction} the chance of "
-                f"being {behaviour} {_shap_strength(value)} ({value:+.2f})",
-                STYLE_BODY
-            ))
-
-    # ---- What to do ----
-    recommendations = payload.get("recommendations") or []
-
-    if recommendations:
-
-        story.append(Paragraph("What To Do (Top Recommendations)", STYLE_SECTION))
-
-        for text in recommendations[:TOP_RECOMMENDATIONS]:
-            story.append(Paragraph(f"&bull;&nbsp; {text}", STYLE_BODY))
+    story.extend(_why_and_what_elements(payload, STYLE_SECTION))
 
     doc.build(story, onFirstPage=_pdf_footer, onLaterPages=_pdf_footer)
 

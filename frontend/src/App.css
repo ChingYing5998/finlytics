@@ -4126,10 +4126,6 @@ select option {
   font-weight: 600;
 }
 
-.compare-export-button {
-  margin-top: 14px;
-}
-
 .financial-history-view-full-button {
   width: 100%;
   margin-top: 16px;
@@ -7879,11 +7875,3 @@ button.card-header-link {
   }
 }
 
-/* Export report: choose which AI analysis goes in the PDF */
-.export-analysis-picker {
-  margin-top: 12px;
-
-  select {
-    width: 100%;
-  }
-}

@@ -1,3 +1,0 @@
-Feature Set,Test Accuracy,Test Macro F1,Fit + Predict Time (s)
-Feature Set C,0.9978,0.9974,5.93
-Feature Set E,0.9985,0.9982,5.96

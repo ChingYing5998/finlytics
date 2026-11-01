@@ -595,9 +595,9 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
     # ======================================================
     # Custom / non-mapped categories (e.g. Travel, Transfer)
     #
-    # These are included in Total_Expenses (Miscellaneous) but
-    # not in Expense_Ratio (same as the notebook), and have no dataset
-    # reference range, so they're never classified as
+    # These are included in Total_Expenses and Expense_Ratio
+    # (Miscellaneous, same as the notebook), but have no dataset
+    # reference range of their own, so they're never classified as
     # above/below/within a range and never given an invented
     # suggested reduction.
     #

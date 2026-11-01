@@ -88,10 +88,9 @@ def compute_financial_profile(data):
     # ------------------------------------------------------
     # Essential / Lifestyle / Total spending amounts
     # ------------------------------------------------------
-    # Model_Expenses uses the same ten categories as the training data
-    # (Feature Set E). Miscellaneous (custom categories, transfers,
-    # ...) is not part of the model - same as the notebook - and is
-    # only added to Total_Expenses for display.
+    # Model_Expenses uses all eleven categories of the training data
+    # (Feature Set E + Miscellaneous). Miscellaneous covers personal
+    # care, gifts, transfers to other people and user-created categories.
 
     commitments = (
         healthcare +
@@ -115,13 +114,11 @@ def compute_financial_profile(data):
 
     model_expenses = (
         essential_spending +
-        lifestyle_spending
-    )
-
-    total_expenses = (
-        model_expenses +
+        lifestyle_spending +
         miscellaneous
     )
+
+    total_expenses = model_expenses
 
 
     # ------------------------------------------------------

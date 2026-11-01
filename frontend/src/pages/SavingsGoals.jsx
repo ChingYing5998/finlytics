@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
@@ -51,7 +52,10 @@ function SavingsGoals() {
   const [savedTarget, setSavedTarget] = useState(0);
   const [savedThisMonth, setSavedThisMonth] = useState(0);
 
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  // "?new=1" (e.g. from the Dashboard's leftover reminder) opens the
+  // New Savings Goal form straight away
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showCreateModal, setShowCreateModal] = useState(searchParams.get("new") === "1");
   const [editingGoal, setEditingGoal] = useState(null);
   const [contributingGoal, setContributingGoal] = useState(null);
   const [viewingGoal, setViewingGoal] = useState(null);
@@ -692,9 +696,13 @@ function SavingsGoals() {
           userId={user.user_id}
           monthlyTarget={savedTarget}
           unassignedTarget={unassignedTarget}
-          onClose={() => setShowCreateModal(false)}
+          onClose={() => {
+            setShowCreateModal(false);
+            setSearchParams({});
+          }}
           onSaved={() => {
             setShowCreateModal(false);
+            setSearchParams({});
             loadGoals();
           }}
         />

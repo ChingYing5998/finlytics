@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
@@ -7,8 +7,9 @@ import CurrencyField from "./CurrencyField";
 import { keptKey, laterKey, leftoverReminderActive, todayStr, writeStorage } from "./leftoverReminder";
 
 
+// Exact amount with cents, e.g. RM5,999.51
 const formatCurrency = (amount) =>
-  `RM${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Last day of a "YYYY-MM" month, e.g. "2026-10" -> "2026-10-31"
 const lastDayOf = (month) => {
@@ -26,12 +27,13 @@ const lastDayOf = (month) => {
 function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }) {
 
   const activeGoals = goals.filter((goal) => goal.status === "Active");
+  const navigate = useNavigate();
 
   const [hidden, setHidden] = useState(
     () => !leftoverReminderActive(userId, currentMonth, leftover)
   );
   const [goalId, setGoalId] = useState(activeGoals[0]?.goal_id || "");
-  const [amount, setAmount] = useState(String(Math.round(leftover)));
+  const [amount, setAmount] = useState(Number(leftover).toFixed(2));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -72,7 +74,8 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }
       return;
     }
 
-    if (value > leftover) {
+    // Small tolerance for rounding to cents
+    if (value > leftover + 0.005) {
       setError(`You can move up to ${formatCurrency(leftover)}.`);
       return;
     }
@@ -155,18 +158,38 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }
               >
                 {saving ? "Moving..." : "Move to Goal"}
               </button>
+
+              {/* Opens the New Savings Goal form on the Savings Goals
+                  page, for money meant for a goal that doesn't exist yet */}
+              <button
+                type="button"
+                className="secondary-button leftover-keep"
+                onClick={() => navigate("/savings-goals?new=1")}
+              >
+                New Goal
+              </button>
             </>
           ) : (
-            <Link to="/savings-goals" className="predict-button predict-button--compact">
+            <Link to="/savings-goals?new=1" className="predict-button predict-button--compact">
               Create a Savings Goal
             </Link>
           )}
 
-          <button type="button" className="secondary-button leftover-keep" onClick={remindLater}>
-            Remind Me Later
+          <button
+            type="button"
+            className="secondary-button leftover-keep"
+            onClick={remindLater}
+            title="Hide this until tomorrow"
+          >
+            Remind Me Tomorrow
           </button>
 
-          <button type="button" className="secondary-button leftover-keep" onClick={keepAsBalance}>
+          <button
+            type="button"
+            className="secondary-button leftover-keep"
+            onClick={keepAsBalance}
+            title="Leave the money as your balance and hide this until next month"
+          >
             Keep as Balance
           </button>
 

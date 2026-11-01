@@ -7,7 +7,7 @@ export const todayStr = () => {
 };
 
 // "Keep as Balance" hides the reminder for the rest of the month;
-// "Remind Me Later" hides it until tomorrow.
+// "Remind Me Tomorrow" hides it until tomorrow.
 export const keptKey = (userId, month) => `fyp_leftover_kept_${userId}_${month}`;
 export const laterKey = (userId) => `fyp_leftover_later_${userId}`;
 

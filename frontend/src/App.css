@@ -5717,6 +5717,10 @@ select option {
   color: var(--warning);
 }
 
+.analysis-plan-warning {
+  margin: 0 0 16px;
+}
+
 /* ---- Monthly Budget card ---- */
 
 .budget-monthly-header {

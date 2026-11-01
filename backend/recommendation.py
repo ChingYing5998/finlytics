@@ -221,10 +221,31 @@ def generate_recommendations(
     savings_ref = recommendation_reference["Savings_Rate"]
     savings_level = determine_level("Savings_Rate", savings_rate)
 
+    # When the savings plan and spending add up to more than income,
+    # the model uses only the savings the user can afford (see
+    # preprocessing.py), so say so first
+    savings_label = "desired savings rate"
+
+    if profile.get("Savings_Capped"):
+
+        savings_label = "affordable savings rate"
+
+        add_recommendation(
+            f"Your planned savings ({format_currency(profile['Desired_Savings'])}) "
+            f"and spending ({format_currency(profile['Total_Expenses'])}) add up to "
+            f"{format_currency(profile['Desired_Savings'] + profile['Total_Expenses'])}, "
+            f"which is {format_currency(profile['Plan_Shortfall'])} more than your "
+            f"income ({format_currency(income)}). The analysis therefore uses the "
+            f"{format_currency(profile['Affordable_Savings'])} you can actually save. "
+            f"Reduce your spending or lower your savings target so that your plan "
+            f"fits within your income.",
+            driver="Savings_Rate"
+        )
+
     if savings_level == "High":
 
         add_recommendation(
-            f"Your desired savings rate of {format_percent(savings_rate)} is "
+            f"Your {savings_label} of {format_percent(savings_rate)} is "
             f"above {format_reference(savings_ref)}. Maintaining this "
             f"savings target may support your current savings objective.",
             driver="Savings_Rate"
@@ -238,7 +259,7 @@ def generate_recommendations(
         )
 
         add_recommendation(
-            f"Your desired savings rate of {format_percent(savings_rate)} is "
+            f"Your {savings_label} of {format_percent(savings_rate)} is "
             f"below {format_reference(savings_ref)}. Increasing your monthly "
             f"savings by about {format_currency(shortfall)} would bring "
             f"you into that range.",
@@ -248,7 +269,7 @@ def generate_recommendations(
     else:
 
         add_recommendation(
-            f"Your desired savings rate of {format_percent(savings_rate)} "
+            f"Your {savings_label} of {format_percent(savings_rate)} "
             f"sits within {format_reference(savings_ref)}. Nudging it a "
             f"little higher would build an even stronger financial buffer.",
             driver="Savings_Rate"

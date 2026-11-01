@@ -7,6 +7,7 @@ import BehaviourIcon from "./BehaviourIcon";
 import {
   BEHAVIOUR_META,
   featureDisplayName,
+  formatCurrency,
   formatPercent,
   formatMonthLabel
 } from "../pages/aiAnalysisShared";
@@ -310,6 +311,17 @@ function AnalysisSummary({ result, month }) {
           ================================================= */}
 
       {predictionId && <ExportPredictionButton predictionId={predictionId} />}
+
+      {result.plan_warning && (
+        <p className="budget-plan-message budget-plan-message-warning analysis-plan-warning">
+          ⚠️ Your planned savings ({formatCurrency(result.plan_warning.desired_savings)}) and
+          spending ({formatCurrency(result.plan_warning.total_expenses)}) add up to{" "}
+          {formatCurrency(result.plan_warning.desired_savings + result.plan_warning.total_expenses)},
+          which is {formatCurrency(result.plan_warning.shortfall)} more than your income
+          ({formatCurrency(result.plan_warning.income)}). This analysis uses the{" "}
+          {formatCurrency(result.plan_warning.affordable_savings)} you can actually save.
+        </p>
+      )}
 
       <div className="analysis-header-row analysis-header-row-3col">
 

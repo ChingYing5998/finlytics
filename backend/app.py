@@ -610,6 +610,14 @@ def run_prediction_pipeline(data):
             "features":
                 user_features,
 
+            "plan_warning": {
+                "desired_savings": profile["Desired_Savings"],
+                "affordable_savings": profile["Affordable_Savings"],
+                "total_expenses": profile["Total_Expenses"],
+                "income": profile["Income"],
+                "shortfall": profile["Plan_Shortfall"]
+            } if profile["Savings_Capped"] else None,
+
             "shap_explanation":
                 shap_explanation,
 

@@ -122,10 +122,28 @@ def compute_financial_profile(data):
 
 
     # ------------------------------------------------------
+    # Savings the user can actually afford
+    # ------------------------------------------------------
+    # In the training data, savings and spending never add up to more
+    # than income - every user who spends more than their income has
+    # zero savings. So the model uses the savings left after spending,
+    # capped at the desired savings. For example, planning to save
+    # RM1,000 while spending RM3,780 of a RM3,000 income is treated as
+    # saving RM0 instead of 33% of income.
+
+    affordable_savings = min(
+        desired_savings,
+        max(income - total_expenses, 0)
+    )
+
+    plan_shortfall = max(desired_savings + total_expenses - income, 0)
+
+
+    # ------------------------------------------------------
     # Ratios
     # ------------------------------------------------------
 
-    savings_rate = desired_savings / income
+    savings_rate = affordable_savings / income
 
     # CHANGED: uses model_expenses instead of total_expenses
     expense_ratio = model_expenses / income
@@ -145,6 +163,9 @@ def compute_financial_profile(data):
 
         "Income": income,
         "Desired_Savings": desired_savings,
+        "Affordable_Savings": affordable_savings,
+        "Savings_Capped": affordable_savings < desired_savings,
+        "Plan_Shortfall": plan_shortfall,
         "Rent": rent,
         "Groceries": groceries,
         "Transport": transport,

@@ -4,7 +4,7 @@ import BehaviourIcon from "./BehaviourIcon";
 const BEHAVIOUR_DESCRIPTIONS = {
   Healthy: "You are generally managing your spending well. Keep up your good financial habits!",
   Moderate: "Your spending is reasonable, but there's room to tighten a few areas.",
-  Unhealthy: "Your spending pattern may need attention - see the recommendations below."
+  Unhealthy: "Your spending pattern may need attention. See the recommendations below."
 };
 
 const formatGeneratedAt = (isoString) => {

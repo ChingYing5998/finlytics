@@ -573,11 +573,11 @@ function Dashboard() {
   const focusAction = focusOver
     ? <>{getCategoryMeta(focusOver.category).label} is <strong>{roundedRM(focusOver.actual_amount - focusOver.budget_amount)} over</strong> its budget, so try to hold back on it for the rest of the month.</>
     : focusNear
-      ? <>{getCategoryMeta(focusNear.category).label} has used <strong>{Math.round(focusNear.used * 100)}%</strong> of its budget - keep an eye on it.</>
+      ? <>{getCategoryMeta(focusNear.category).label} has used <strong>{Math.round(focusNear.used * 100)}%</strong> of its budget. Keep an eye on it.</>
       : focusGoal
         ? <>Add <strong>{roundedRM(focusGoal.period_remaining)}</strong> to your {focusGoal.name} goal {GOAL_PERIOD_PHRASE[focusGoal.contribution_frequency] || "this month"}.</>
         : focusBudgets.length > 0
-          ? <>You&apos;re within all your budgets - keep it up.</>
+          ? <>You&apos;re within all your budgets. Keep it up.</>
           : <>Set a budget to get a spending target here.</>;
 
   const showFocus = Boolean(behaviour) || focusTotal > 0;
@@ -1258,7 +1258,7 @@ function Dashboard() {
         <div className="card">
 
           <div className="card-header-row">
-            <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>AI Spending Behaviour</h3>
+            <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span>Spending Behaviour</h3>
             {summary.ai_insight && (
               <Link to="/ai-analysis" className="card-header-link">View Analysis</Link>
             )}
@@ -1312,7 +1312,7 @@ function Dashboard() {
           ) : (
 
             <div className="dashboard-empty-state">
-              <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>
+              <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span>
               <p>No analysis yet. Add enough data to see your spending behaviour.</p>
               <Link to="/ai-analysis" className="predict-button dashboard-link-button">
                 Analyse My Spending

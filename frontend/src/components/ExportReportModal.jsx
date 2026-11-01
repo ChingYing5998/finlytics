@@ -14,8 +14,8 @@ const REPORT_TYPES = [
   },
   {
     key: "analysis",
-    icon: "psychology",
-    label: "AI Spending Analysis Report",
+    icon: "analytics",
+    label: "Spending Analysis Report",
     useFor: "Keep a record of your analysis results",
     includes: "For each month: your spending behaviour and confidence, why (SHAP plot and plain words), and your top recommendations."
   }
@@ -24,7 +24,7 @@ const REPORT_TYPES = [
 // Raw data for Excel / backup (one CSV file per choice, in a ZIP)
 const CSV_GROUPS = [
   { key: "transactions", label: "Transactions", description: "Every income and expense record: date, type, category, amount and description." },
-  { key: "financial_analysis", label: "AI Analyses", description: "Every analysis: behaviour, ratios and prediction probabilities." },
+  { key: "financial_analysis", label: "Spending Analyses", description: "Every analysis: behaviour, ratios and prediction probabilities." },
   { key: "recommendations", label: "Recommendations", description: "The recommendations from each analysis." },
   { key: "budgets", label: "Budgets", description: "Monthly budget limits and how much was spent." },
   { key: "savings_goals", label: "Savings Goals", description: "Your goals and every contribution." }
@@ -154,7 +154,7 @@ function ExportReportModal({ userId, onClose }) {
 
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Finlytics_${reportType === "analysis" ? "AI_Analysis" : "Spending_Budget"}_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
+      link.download = `Finlytics_${reportType === "analysis" ? "Spending_Analysis" : "Spending_Budget"}_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -195,7 +195,7 @@ function ExportReportModal({ userId, onClose }) {
         <p className="section-description">
           {format === "pdf"
             ? "A ready-made report to read, print or share."
-            : "Your raw records as spreadsheet files - to open in Excel or keep as a backup."}
+            : "Your raw records as spreadsheet files, to open in Excel or keep as a backup."}
         </p>
 
         <div className="transaction-type-tabs export-format-tabs">

@@ -446,7 +446,7 @@ function AddExpenseModal({
 
           {activeType === "Expense" && hasLockedGoals && !selectedGoal && (
             <p className="form-hint">
-              💡 Other goals still in progress aren't listed here - their savings
+              💡 Other goals still in progress aren't listed here, as their savings
               become spendable once each one is fully funded.
             </p>
           )}

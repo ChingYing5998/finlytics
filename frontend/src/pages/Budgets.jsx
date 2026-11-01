@@ -424,7 +424,7 @@ function Budgets() {
               </div>
 
               <p className="budget-plan-explain">
-                Your savings target is kept aside first. AI Analysis also uses it to work out
+                Your savings target is kept aside first. Monthly Analysis also uses it to work out
                 your savings rate.
               </p>
 
@@ -438,7 +438,7 @@ function Budgets() {
                 </p>
               ) : totalBudget === 0 ? (
                 <p className="budget-plan-message budget-plan-message-neutral">
-                  No category budgets set. That&apos;s fine - budgets are optional limits you can
+                  No category budgets set. That&apos;s fine, as budgets are optional limits you can
                   add if you want help controlling a category.
                 </p>
               ) : unbudgetedAmount >= 0 ? (
@@ -809,7 +809,7 @@ function Budgets() {
 
           {insights.length === 0 ? (
 
-            <p className="section-description">No insights yet - set a budget to get started.</p>
+            <p className="section-description">No insights yet. Set a budget to get started.</p>
 
           ) : (
 

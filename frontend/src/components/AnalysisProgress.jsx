@@ -18,7 +18,7 @@ const DEFAULT_STAGES = [
 const LONG_WAIT_STAGES = [
   "Still working…",
   "This can take longer than usual on a slow connection or a cold server…",
-  "Still running the model - thanks for your patience…"
+  "Still running the model. Thanks for your patience…"
 ];
 
 const STAGE_INTERVAL_MS = 900;

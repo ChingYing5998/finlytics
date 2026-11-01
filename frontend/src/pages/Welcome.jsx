@@ -29,8 +29,8 @@ function Welcome() {
 
         <p className="welcome-tagline">
           Manage your spending, build better financial habits, and
-          work towards your financial goals — with an AI assistant
-          that explains every recommendation it makes.
+          work towards your financial goals, with a clear explanation
+          for every recommendation.
         </p>
 
         <div className="welcome-actions">

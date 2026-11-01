@@ -102,8 +102,8 @@ function HowItWorks() {
         </div>
 
         <p className="section-description how-it-works-note">
-          The gap between Expense Ratio and Essential Spending Ratio is your spending on wants -
-          the main source of unnecessary spending.
+          The gap between Expense Ratio and Essential Spending Ratio is your spending on wants
+          (eating out, entertainment and other spending), the main source of unnecessary spending.
         </p>
 
       </section>
@@ -213,7 +213,7 @@ function HowItWorks() {
 
         <ul className="how-it-works-list">
           <li>
-            Each of your ratios is compared with the typical range in the dataset - the middle 50%
+            Each of your ratios is compared with the typical range in the dataset, which is the middle 50%
             of people (25th to 75th percentile). Below the range is "Low", above it is "High".
           </li>
           <li>
@@ -223,7 +223,7 @@ function HowItWorks() {
           <li>
             Needs and commitments (rent, groceries, transport, utilities, healthcare, education,
             insurance, loan repayments) that are above the range are flagged for
-            review only - they are never automatically cut.
+            review only and are never automatically cut.
           </li>
           <li>
             The recommendation linked to your strongest SHAP feature is shown first, so the advice

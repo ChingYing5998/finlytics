@@ -19,10 +19,10 @@ function Recommendations() {
         <h2>💡 Personalised Financial Recommendations</h2>
 
         <p className="section-description">
-          Run an AI Spending Analysis first to see your personalised
+          Run a Monthly Analysis first to see your personalised
           recommendations and suggested plan.{" "}
           <Link to="/ai-analysis">
-            Go to AI Spending Analysis →
+            Go to Monthly Analysis →
           </Link>
         </p>
       </section>
@@ -44,7 +44,7 @@ function Recommendations() {
         </div>
 
         <Link to="/ai-analysis" className="predict-button secondary-button recommendations-back-button">
-          ← Back to AI Analysis
+          ← Back to Monthly Analysis
         </Link>
 
       </div>

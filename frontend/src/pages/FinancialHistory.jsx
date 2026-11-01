@@ -181,7 +181,7 @@ function CompareMonths({ period1, period2 }) {
         {period2.unnecessary_spending > period1.unnecessary_spending + 0.5 && <> - up {formatCurrency(period2.unnecessary_spending - period1.unnecessary_spending)}.</>}
       </p>
 
-      <p className="section-description how-it-works-note">Based on your AI Analysis for each month.</p>
+      <p className="section-description how-it-works-note">Based on your Monthly Analysis for each month.</p>
 
     </div>
 
@@ -339,7 +339,7 @@ function FinancialHistory() {
 
           <div>
             <h1 className="dashboard-title">Financial History</h1>
-            <p className="dashboard-header-sub">View your past financial activity and AI spending analyses.</p>
+            <p className="dashboard-header-sub">View your past financial activity and spending analyses.</p>
           </div>
 
           <div className="dashboard-header-controls">
@@ -409,7 +409,7 @@ function FinancialHistory() {
 
           <p className="section-description">
             Need at least two analysed months to compare.{" "}
-            <Link to="/ai-analysis">Run an AI Spending Analysis →</Link>
+            <Link to="/ai-analysis">Run a Monthly Analysis →</Link>
           </p>
 
         ) : (
@@ -470,11 +470,11 @@ function FinancialHistory() {
               (!compareResult.period1.found || !compareResult.period2.found) ? (
 
                 <p className="section-description">
-                  No AI spending analysis was found for{" "}
+                  No spending analysis was found for{" "}
                   {!compareResult.period1.found && formatMonthLabel(compareResult.period1.month)}
                   {!compareResult.period1.found && !compareResult.period2.found && " or "}
                   {!compareResult.period2.found && formatMonthLabel(compareResult.period2.month)}
-                  . Run one from AI Analysis first.
+                  . Run one from Monthly Analysis first.
                 </p>
 
               ) : (
@@ -498,10 +498,10 @@ function FinancialHistory() {
 
       <section className="card">
 
-        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span> AI Spending Analysis History</h2>
+        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span> Spending Analysis History</h2>
 
           <p className="section-description">
-            View all the AI analyses you&apos;ve run, most recent first. <strong>Monthly</strong> uses that
+            View all the analyses you&apos;ve run, most recent first. <strong>Monthly</strong> uses that
             month&apos;s recorded expenses; <strong>Quick Analysis</strong> uses amounts you typed in. Click a
             row to see the full analysis.
           </p>

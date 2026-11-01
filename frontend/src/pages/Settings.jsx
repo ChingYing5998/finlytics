@@ -347,7 +347,7 @@ function Settings() {
             <p className="google-account-note-title">Google Account</p>
 
             <p className="section-description">
-              Your password is managed by Google, not Finlytics - there's
+              Your password is managed by Google, not Finlytics, so there's
               nothing to change here.
             </p>
 
@@ -455,7 +455,7 @@ function Settings() {
         </h2>
 
         <p className="section-description">
-          Get a reminder to log your spending, so your budgets and AI spending
+          Get a reminder to log your spending, so your budgets and spending
           analysis stay accurate.
         </p>
 

@@ -141,8 +141,8 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
               </div>
 
               <p className="form-hint">
-                Every expense in this category will automatically be tagged this way -
-                you can change it later in Settings.
+                Every expense in this category will automatically be tagged this way.
+                You can change it later in Settings.
               </p>
 
               <div className="budget-modal-tip category-modal-tip">

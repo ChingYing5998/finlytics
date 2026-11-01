@@ -141,7 +141,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null }) {
       });
 
       setAppliedMessage(
-        `✅ Plan saved - your ${formatMonthLabel(applyMonth)} budgets and monthly savings target have been updated.`
+        `✅ Plan saved. Your ${formatMonthLabel(applyMonth)} budgets and monthly savings target have been updated.`
       );
       setConfirming(false);
 
@@ -213,7 +213,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null }) {
         <ChangeBox
           icon="home" label="On needs"
           before={before.features[keys.essential]} after={after.features[keys.essential]}
-          betterWhenHigher={false} sameNote="no change - needs aren't cut"
+          betterWhenHigher={false} sameNote="no change, as needs aren't cut"
         />
       </div>
 
@@ -240,7 +240,7 @@ function PlanComparison({ before, after, featureSet = "C", userId = null }) {
       )}
 
       <p className="section-description how-it-works-note">
-        Predicting is a what-if only - nothing changes until you press Use This Plan.
+        Predicting is a preview only. Nothing changes until you press Use This Plan.
       </p>
 
       {confirming && (

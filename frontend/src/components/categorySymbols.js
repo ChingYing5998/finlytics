@@ -38,7 +38,7 @@ export const isIncomeCategory = (category) => category in INCOME_SYMBOLS;
 // What each built-in expense category covers, shown under the category
 // picker so the same spending is always recorded in the same place.
 // Anything outside the model's categories (Transfer, Others and the
-// user's own categories) counts as other spending in the AI analysis.
+// user's own categories) counts as other spending in the spending analysis.
 export const CATEGORY_HINTS = {
   Rent: "Rent or housing instalments.",
   Groceries: "Food and household items, including toiletries.",
@@ -55,7 +55,7 @@ export const CATEGORY_HINTS = {
 };
 
 export const categoryHint = (category) =>
-  CATEGORY_HINTS[category] || "Counted as other spending in the AI analysis.";
+  CATEGORY_HINTS[category] || "Counted as other spending in the spending analysis.";
 
 // "Loan_Repayment" -> "Loan Repayment"
 export const categoryLabel = (name) => name.replace(/_/g, " ");

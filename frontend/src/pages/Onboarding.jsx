@@ -131,7 +131,7 @@ function Onboarding() {
             </div>
 
             <p className="onboarding-subtitle">
-              Let's personalise your experience — this will only take a minute.
+              Let's personalise your experience. This will only take a minute.
             </p>
 
           </>

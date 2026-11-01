@@ -3432,12 +3432,34 @@ select option {
 }
 
 .goal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13.5px;
   font-weight: 700;
   padding: 7px 14px;
   border-radius: 999px;
   background: var(--accent-bg);
   color: var(--accent);
+
+  .material-symbols-outlined {
+    font-size: 17px;
+  }
+}
+
+.goal-chip-button {
+  border: 1px dashed var(--accent-border);
+  cursor: pointer;
+  font-family: inherit;
+
+  &:hover {
+    background: var(--accent-border);
+  }
+}
+
+.goal-chip-created {
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 

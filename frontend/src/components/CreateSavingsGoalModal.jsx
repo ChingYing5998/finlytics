@@ -62,10 +62,15 @@ const monthsUntil = (targetDateStr) => {
 };
 
 
-function CreateSavingsGoalModal({ userId, initialGoal, onClose, onSaved }) {
+function CreateSavingsGoalModal({ userId, initialGoal, initialName, onClose, onSaved }) {
 
-  const [name, setName] = useState(initialGoal?.name || "");
-  const [icon, setIcon] = useState(initialGoal?.icon || ICON_CHOICES[0]);
+  // initialName comes from a goal type picked during onboarding (e.g.
+  // "Emergency Fund"), so the new goal starts with that name and icon
+  const suggestedIcon = GOAL_NAME_SUGGESTIONS.find(
+    (suggestion) => suggestion.name.toLowerCase() === (initialName || "").toLowerCase()
+  )?.icon;
+  const [name, setName] = useState(initialGoal?.name || initialName || "");
+  const [icon, setIcon] = useState(initialGoal?.icon || suggestedIcon || ICON_CHOICES[0]);
   const [targetAmount, setTargetAmount] = useState(
     initialGoal ? String(initialGoal.target_amount) : ""
   );

@@ -148,43 +148,6 @@
   }
 }
 
-.theme-toggle {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin-top: 10px;
-  background: var(--bg);
-  border-radius: 10px;
-  border: 1px solid var(--border);
-
-  @media (max-width: 900px) {
-    display: none;
-  }
-}
-
-.theme-toggle-option {
-  flex: 1;
-  font-size: 14px;
-  line-height: 1;
-  padding: 7px 0;
-  border-radius: 7px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  opacity: 0.55;
-  transition: background 0.15s, opacity 0.15s;
-
-  &:hover {
-    opacity: 0.85;
-  }
-}
-
-.theme-toggle-option-active {
-  background: var(--surface);
-  opacity: 1;
-  box-shadow: var(--shadow);
-}
-
 .sidebar-user-avatar {
   width: 34px;
   height: 34px;

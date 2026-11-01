@@ -2,7 +2,6 @@ import { NavLink, Navigate, Outlet } from "react-router-dom";
 
 import { useAuth } from "../context/useAuth";
 import BrandMark from "./BrandMark";
-import ThemeToggle from "./ThemeToggle";
 import Toast from "./Toast";
 
 
@@ -67,8 +66,6 @@ function Layout() {
           ))}
 
         </nav>
-
-        <ThemeToggle />
 
         <div className="sidebar-user">
 

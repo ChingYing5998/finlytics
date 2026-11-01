@@ -20,7 +20,10 @@ matplotlib>=3.8
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.14.0
 
-tabpfn==9.1.0
+# Must match the versions the notebook used to save the model files,
+# or the saved TabPFN model cannot be loaded
+scikit-learn==1.6.1
+tabpfn==8.1.0
 
 # PDF generation (Financial History -> Export Report)
 reportlab==5.0.1

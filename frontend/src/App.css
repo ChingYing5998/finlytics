@@ -3424,6 +3424,90 @@ select option {
    Goal Chips
    ========================================================== */
 
+.leftover-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--accent-border);
+  border-radius: 16px;
+  background: var(--accent-bg);
+}
+
+.leftover-card-done {
+  align-items: center;
+  border-color: var(--success);
+  background: var(--success-bg);
+
+  .leftover-icon {
+    color: var(--success);
+  }
+}
+
+.leftover-icon {
+  font-size: 26px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.leftover-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.leftover-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.leftover-text {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.leftover-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
+  select {
+    min-width: 180px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text-h);
+    font: inherit;
+  }
+
+  .form-group {
+    margin: 0;
+    width: 160px;
+  }
+}
+
+.leftover-form .predict-button,
+.leftover-card .leftover-keep {
+  width: auto;
+  margin: 0;
+  padding: 10px 20px;
+  white-space: nowrap;
+}
+
+.leftover-card .leftover-keep {
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-h);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .goal-target-hint {
   margin: 0 0 14px;
   padding: 10px 12px;

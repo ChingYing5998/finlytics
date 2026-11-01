@@ -11,6 +11,7 @@ import { BudgetProgressCard, SavingsGoalsCard } from "../components/DashboardPro
 import { getCategoryMeta, splitFundingSource } from "../components/CategoryDonutCard";
 import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
+import LeftoverPrompt from "../components/LeftoverPrompt";
 import "../App.css";
 
 
@@ -843,6 +844,18 @@ function Dashboard() {
           RM0. <Link to="/expenses">Log your income →</Link>
         </p>
 
+      )}
+
+      {/* Start of the month: offer to move last month's leftover
+          money into a savings goal */}
+      {selectedMonth === getCurrentMonthStr() && summary.previous_month && (
+        <LeftoverPrompt
+          key={summary.previous_month}
+          userId={user.user_id}
+          previousMonth={summary.previous_month}
+          leftover={summary.previous_month_leftover || 0}
+          goals={savingsGoals}
+        />
       )}
 
       {showBudgetNudge && (

@@ -3581,8 +3581,9 @@ select option {
 
 .leftover-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
@@ -3591,17 +3592,20 @@ select option {
 }
 
 .leftover-link {
-  padding: 0;
-  border: none;
-  background: none;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
   font: inherit;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-h);
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
 
   &:hover {
-    color: var(--accent);
-    text-decoration: underline;
+    border-color: var(--accent-border);
+    background: var(--accent-bg);
   }
 }
 

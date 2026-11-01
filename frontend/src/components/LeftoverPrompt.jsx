@@ -221,7 +221,6 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }
         <button type="button" className="leftover-link" onClick={remindLater} title="Hide this until tomorrow">
           Remind me tomorrow
         </button>
-        <span aria-hidden="true">·</span>
         <button
           type="button"
           className="leftover-link"

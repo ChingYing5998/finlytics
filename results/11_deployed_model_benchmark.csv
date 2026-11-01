@@ -1,0 +1,2 @@
+Model,Configuration,Reference Profiles,Train Accuracy,Train Macro F1,Train Users,Test Accuracy,Test Macro F1,Test Users,Measured On
+TabPFN v3 (pre-trained),"4000 context rows, n_estimators = 1",4000,0.99875,0.9985258969144839,16000,0.99925,0.9991212958294188,4000,"CPU: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel"

@@ -45,6 +45,11 @@ function SavingsGoals() {
   const [monthlyTargetSaving, setMonthlyTargetSaving] = useState(false);
   const [monthlyTargetSaved, setMonthlyTargetSaved] = useState(false);
   const [monthlyTargetError, setMonthlyTargetError] = useState("");
+
+  // The saved target (not the text box) and what was put into goals
+  // this month, for the progress line under the target
+  const [savedTarget, setSavedTarget] = useState(0);
+  const [savedThisMonth, setSavedThisMonth] = useState(0);
   const [onboardingGoalTags, setOnboardingGoalTags] = useState([]);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -115,6 +120,12 @@ function SavingsGoals() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
 
+    // Refresh this month's saved amount too, as contributing to a goal
+    // changes it
+    apiRequest(`/preferences?user_id=${user.user_id}`)
+      .then((data) => setSavedThisMonth(data.saved_this_month || 0))
+      .catch(() => {});
+
   };
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount pattern
@@ -126,6 +137,8 @@ function SavingsGoals() {
     apiRequest(`/preferences?user_id=${user.user_id}`)
       .then((data) => {
         setMonthlyTarget(data.savings_goal > 0 ? String(data.savings_goal) : "");
+        setSavedTarget(data.savings_goal || 0);
+        setSavedThisMonth(data.saved_this_month || 0);
         setOnboardingGoalTags(data.goals);
       })
       .catch(() => {
@@ -154,6 +167,7 @@ function SavingsGoals() {
       });
 
       setMonthlyTargetSaved(true);
+      setSavedTarget(Number(monthlyTarget) || 0);
 
     }
 
@@ -267,6 +281,30 @@ function SavingsGoals() {
           </button>
 
         </form>
+
+        {savedTarget > 0 && (
+
+          <div className="savings-target-progress">
+
+            <p className="savings-target-progress-text">
+              <strong>This month:</strong> saved {formatCurrency(savedThisMonth)} of
+              your {formatCurrency(savedTarget)} target
+              ({Math.min(Math.round((savedThisMonth / savedTarget) * 100), 100)}%).{" "}
+              {savedThisMonth >= savedTarget
+                ? "Target reached ✅"
+                : `${formatCurrency(savedTarget - savedThisMonth)} to go. Use Contribute on a goal below to save it.`}
+            </p>
+
+            <div className="budget-monthly-progress-track-inner">
+              <div
+                className="budget-monthly-progress-fill badge-healthy"
+                style={{ width: `${Math.min((savedThisMonth / savedTarget) * 100, 100)}%` }}
+              />
+            </div>
+
+          </div>
+
+        )}
 
         {onboardingGoalTags.length > 0 && (
 

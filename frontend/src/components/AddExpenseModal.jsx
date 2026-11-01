@@ -5,7 +5,7 @@ import CurrencyField from "./CurrencyField";
 import CreateCategoryModal from "./CreateCategoryModal";
 import CategoryIcon from "./CategoryIcon";
 import { showToast } from "./toastEvents";
-import { categoryLabel } from "./categorySymbols";
+import { categoryHint, categoryLabel } from "./categorySymbols";
 
 // Date/toISOString converts to UTC, which silently shifts the
 // calendar date by a day in any timezone ahead or behind UTC.
@@ -362,6 +362,10 @@ function AddExpenseModal({
             </select>
 
             </div>
+
+            {formData.category && (
+              <p className="form-hint">{categoryHint(formData.category)}</p>
+            )}
 
           </div>
 

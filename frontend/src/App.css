@@ -5717,6 +5717,16 @@ select option {
   color: var(--warning);
 }
 
+.savings-target-progress {
+  margin-top: 18px;
+}
+
+.savings-target-progress-text {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
 .analysis-plan-warning {
   margin: 0 0 16px;
 }

@@ -14,6 +14,7 @@ from database import (
     save_preferences,
     get_goals,
     get_savings_goal,
+    get_goal_contributions_saved_total,
     update_savings_target,
     get_user_by_id,
     update_user_password,
@@ -52,7 +53,11 @@ def view_preferences():
         "success": True,
         "preferences": preferences,
         "goals": get_goals(user_id),
-        "savings_goal": get_savings_goal(user_id)
+        "savings_goal": get_savings_goal(user_id),
+        "saved_this_month": get_goal_contributions_saved_total(
+            user_id,
+            date.today().strftime("%Y-%m")
+        )
     })
 
 

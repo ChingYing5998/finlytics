@@ -3373,6 +3373,12 @@ def save_goals(user_id, goal_types, monthly_savings_target):
         DELETE FROM financial_goals WHERE user_id = ?
     """, (user_id,))
 
+    # With no goal type picked, the monthly savings target is still kept
+    # under 'General Savings' - otherwise it would be lost and every
+    # analysis would treat the user as saving nothing
+    if not goal_types and monthly_savings_target is not None:
+        goal_types = ["General Savings"]
+
     for goal_type in goal_types:
 
         cursor.execute("""

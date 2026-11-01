@@ -190,7 +190,7 @@ function RecommendationsBody({
       key: item.category,
       flagged: true,
       icon: <CategoryIcon category={item.category} size={32} />,
-      title: `Review ${meta.label} Spending`,
+      title: meta.label.endsWith("Spending") ? `Review ${meta.label}` : `Review ${meta.label} Spending`,
       badgeLabel: item.has_reference_range ? "Above Your Usual Range" : "Worth Reviewing",
       isTopShapDriver: shapDriver && shapDriver === result.top_shap_feature,
       // How far over its usual range this category is, in percentage

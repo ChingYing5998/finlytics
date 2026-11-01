@@ -13,14 +13,10 @@ export const CATEGORY_META = {
   Miscellaneous: { label: "Other Spending", icon: "🛍️" }
 };
 
-// Savings_Rate is Desired_Savings / Income - what the user planned to
-// save, not what actually landed in a goal this month (that's the
-// Dashboard's separate "Saved to Goals" figure). Calling it plainly
-// "Savings Rate" everywhere it's shown to the user invites exactly
-// that mix-up, so it gets a clearer display name; every other
-// feature's underscore-replaced name is already unambiguous.
+// Savings_Rate is the savings the user can afford (the planned savings,
+// capped at what is left after spending) divided by income.
 const FEATURE_DISPLAY_NAMES = {
-  Savings_Rate: "Desired Savings Rate",
+  Savings_Rate: "Savings Rate",
   Expense_Ratio_All: "Expense Ratio (all expenses)",
   Essential_Spending_Ratio_All: "Essential Spending Ratio (needs + commitments)"
 };

@@ -121,7 +121,7 @@ _plot_lock = threading.Lock()
 # Feature labels on the plot, in the model's feature order (Feature
 # Set E); the user's ratios are shown as percentages
 WATERFALL_FEATURE_NAMES = [
-    "Desired Savings Rate (%)",
+    "Savings Rate (%)",
     "Expense Ratio (%)",
     "Essential Spending Ratio (%)"
 ]

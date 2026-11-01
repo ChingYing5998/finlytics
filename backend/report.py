@@ -403,7 +403,7 @@ def _analysis_rows(user_id, month_list):
 # ==========================================================
 
 SHAP_LABELS = {
-    "Savings_Rate": "Desired Savings Rate",
+    "Savings_Rate": "Savings Rate",
     "Expense_Ratio": "Expense Ratio",
     "Essential_Spending_Ratio": "Essential Spending Ratio"
 }
@@ -608,7 +608,8 @@ def _recommendation_cards(payload):
         driver = _category_driver(item)
 
         cards.append({
-            "title": f"Review {label} Spending",
+            # "Other Spending" already ends in "Spending"
+            "title": f"Review {label}" if label.endswith("Spending") else f"Review {label} Spending",
             "badge": "Above Your Usual Range" if has_range else "Worth Reviewing",
             "flagged": True,
             "top": bool(driver) and driver == top_feature,
@@ -997,6 +998,24 @@ def _build_prediction_pdf(user, payload):
     story.append(_table(
         table_data, [52 * mm, 35 * mm, 52 * mm, 35 * mm], align_right_cols=[1, 3]
     ))
+
+    # Same warning as the app: when the savings plan and spending add up
+    # to more than income, the analysis uses the savings left over
+    income = features.get("Income") or 0
+    desired_savings = features.get("Desired_Savings") or 0
+    total_spending = sum(item.get("amount") or 0 for item in categories)
+    shortfall = desired_savings + total_spending - income
+
+    if income > 0 and desired_savings > 0 and shortfall > 0:
+        affordable = max(min(desired_savings, income - total_spending), 0)
+        story.append(Spacer(1, 6))
+        story.append(Paragraph(
+            f"<b>Note:</b> Your planned savings ({_rm(desired_savings)}) and spending "
+            f"({_rm(total_spending)}) add up to {_rm(desired_savings + total_spending)}, which is "
+            f"{_rm(shortfall)} more than your income ({_rm(income)}). This analysis uses the "
+            f"{_rm(affordable)} you can actually save.",
+            STYLE_BODY
+        ))
 
     story.extend(_why_and_what_elements(payload, STYLE_SECTION))
 

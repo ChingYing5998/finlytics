@@ -1,4 +1,0 @@
-,Random Forest (GridSearchCV),XGBoost (Optuna),CatBoost (GridSearchCV)
-Savings_Rate,37.84,34.56,44.74
-Expense_Ratio_All,34.22,27.74,27.68
-Essential_Spending_Ratio_All,27.94,37.7,27.57

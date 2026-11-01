@@ -5728,7 +5728,16 @@ select option {
 }
 
 .analysis-plan-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   margin: 0 0 16px;
+}
+
+.analysis-plan-warning-icon {
+  flex-shrink: 0;
+  font-size: 20px;
+  line-height: 1.4;
 }
 
 /* ---- Monthly Budget card ---- */

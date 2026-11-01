@@ -313,14 +313,17 @@ function AnalysisSummary({ result, month }) {
       {predictionId && <ExportPredictionButton predictionId={predictionId} />}
 
       {result.plan_warning && (
-        <p className="budget-plan-message budget-plan-message-warning analysis-plan-warning">
-          ⚠️ Your planned savings ({formatCurrency(result.plan_warning.desired_savings)}) and
-          spending ({formatCurrency(result.plan_warning.total_expenses)}) add up to{" "}
-          {formatCurrency(result.plan_warning.desired_savings + result.plan_warning.total_expenses)},
-          which is {formatCurrency(result.plan_warning.shortfall)} more than your income
-          ({formatCurrency(result.plan_warning.income)}). This analysis uses the{" "}
-          {formatCurrency(result.plan_warning.affordable_savings)} you can actually save.
-        </p>
+        <div className="budget-plan-message budget-plan-message-warning analysis-plan-warning">
+          <span className="material-symbols-outlined analysis-plan-warning-icon" aria-hidden="true">error</span>
+          <span>
+            Your planned savings ({formatCurrency(result.plan_warning.desired_savings)}) and
+            spending ({formatCurrency(result.plan_warning.total_expenses)}) add up to{" "}
+            {formatCurrency(result.plan_warning.desired_savings + result.plan_warning.total_expenses)},
+            which is {formatCurrency(result.plan_warning.shortfall)} more than your income
+            ({formatCurrency(result.plan_warning.income)}). This analysis uses the{" "}
+            {formatCurrency(result.plan_warning.affordable_savings)} you can actually save.
+          </span>
+        </div>
       )}
 
       <div className="analysis-header-row analysis-header-row-3col">

@@ -35,3 +35,16 @@ export const leftoverReminderActive = (userId, currentMonth, amount) =>
   amount >= 1 &&
   readStorage(keptKey(userId, currentMonth)) !== "1" &&
   readStorage(laterKey(userId)) !== todayStr();
+
+// Shows the reminder again (the Available Balance card's "Move to a
+// savings goal" button, after "Keep it as balance" or "Remind me
+// tomorrow")
+export const clearLeftoverReminder = (userId, currentMonth) => {
+  try {
+    localStorage.removeItem(keptKey(userId, currentMonth));
+    localStorage.removeItem(laterKey(userId));
+  }
+  catch {
+    // Storage unavailable - nothing was saved to clear
+  }
+};

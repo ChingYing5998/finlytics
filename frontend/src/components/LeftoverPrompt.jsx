@@ -25,7 +25,7 @@ const lastDayOf = (month) => {
 // the last day of last month, because it was earned before this month
 // - this month's analysis and savings progress only use this month's
 // income.
-function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }) {
+function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, onHide, onMoved }) {
 
   const activeGoals = goals.filter((goal) => goal.status === "Active");
   const navigate = useNavigate();
@@ -39,14 +39,19 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  const hide = () => {
+    setHidden(true);
+    onHide?.();
+  };
+
   const keepAsBalance = () => {
     writeStorage(keptKey(userId, currentMonth), "1");
-    setHidden(true);
+    hide();
   };
 
   const remindLater = () => {
     writeStorage(laterKey(userId), todayStr());
-    setHidden(true);
+    hide();
   };
 
   if (hidden) return null;
@@ -59,7 +64,7 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }
           <p className="leftover-title">{message}</p>
           <p className="leftover-text">It is counted as saved up to {formatMonthLabel(previousMonth)}.</p>
         </div>
-        <button type="button" className="secondary-button leftover-keep" onClick={() => setHidden(true)}>
+        <button type="button" className="secondary-button leftover-keep" onClick={hide}>
           Close
         </button>
       </div>
@@ -100,6 +105,7 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }
       // The rest (if any) is kept as balance for this month
       writeStorage(keptKey(userId, currentMonth), "1");
       setMessage(`${formatCurrency(value)} moved to ${goal?.name || "your goal"}.`);
+      onMoved?.();
 
     }
     catch (err) {

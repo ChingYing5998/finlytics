@@ -12,7 +12,7 @@ import { getCategoryMeta, splitFundingSource } from "../components/CategoryDonut
 import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import LeftoverPrompt from "../components/LeftoverPrompt";
-import { leftoverReminderActive } from "../components/leftoverReminder";
+import { clearLeftoverReminder, leftoverReminderActive } from "../components/leftoverReminder";
 import "../App.css";
 
 
@@ -364,6 +364,20 @@ function Dashboard() {
       notifications.filter((item) => !item.notificationId).map((item) => item.signature)
     );
 
+  };
+
+  // Leftover reminder: bumped to show the card again, and to re-check
+  // whether the Available Balance card's button should show
+  const [leftoverVersion, setLeftoverVersion] = useState(0);
+
+  // Updates the figures without the loading screen (after money is
+  // moved into a goal from the leftover reminder)
+  const refreshSummary = () => {
+    apiRequest(`/dashboard?user_id=${user.user_id}&month=${selectedMonth}`)
+      .then(setSummary)
+      .catch(() => {
+        // The figures update on the next visit instead
+      });
   };
 
   const loadDashboard = () => {
@@ -866,12 +880,14 @@ function Dashboard() {
           money into a savings goal */}
       {selectedMonth === getCurrentMonthStr() && summary.previous_month && (
         <LeftoverPrompt
-          key={summary.previous_month}
+          key={`${summary.previous_month}-${leftoverVersion}`}
           userId={user.user_id}
           currentMonth={selectedMonth}
           previousMonth={summary.previous_month}
           leftover={summary.carried_over_balance || 0}
           goals={savingsGoals}
+          onHide={() => setLeftoverVersion((version) => version + 0.5)}
+          onMoved={refreshSummary}
         />
       )}
 
@@ -1046,6 +1062,24 @@ function Dashboard() {
           <span className="stat-card-count">
             From previous months: {formatCurrency(summary.opening_balance)}
           </span>
+          {/* After "Keep it as balance" or "Remind me tomorrow", this
+              brings the leftover reminder back */}
+          {selectedMonth === getCurrentMonthStr() &&
+            (summary.carried_over_balance || 0) >= 1 &&
+            !leftoverReminderActive(user.user_id, selectedMonth, summary.carried_over_balance) && (
+            <button
+              type="button"
+              className="stat-card-action"
+              onClick={() => {
+                clearLeftoverReminder(user.user_id, selectedMonth);
+                setLeftoverVersion((version) => Math.floor(version) + 1);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+              Move to a savings goal
+            </button>
+          )}
           {summary.remaining !== 0 && (
             <span className="stat-card-count">
               This month: {summary.remaining > 0 ? "+" : "-"}{formatCurrency(Math.abs(summary.remaining))}

@@ -1,0 +1,4 @@
+Background,One User Time GPU (s),One User Time CPU (s),Correlation with Reference,Mean Abs Difference,Same Top Feature (%)
+Reference: random sample (100),0.906,2.06,1.0,0.0,100.0
+Random sample (20),0.625,1.551,0.982,0.0347,88.0
+K-means (15),0.625,1.359,0.992,0.0198,76.0

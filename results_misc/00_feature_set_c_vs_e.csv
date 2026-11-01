@@ -1,0 +1,7 @@
+,Feature Set C,Feature Set E
+Expense categories counted,6,11
+Silhouette (Train),0.4461,0.4108
+Silhouette (Test),0.4482,0.4139
+Stability ARI (lowest - highest),0.9998 - 1.0000,0.9926 - 0.9987
+Max Expense Ratio,0.6952,1.0624
+Healthy / Moderate / Unhealthy (%),20.1 / 50.2 / 29.7,19.7 / 42.9 / 37.4

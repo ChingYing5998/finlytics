@@ -1,6 +1,0 @@
-,Test Accuracy,Test Accuracy,Test Macro F1,Test Macro F1,Training Time (s),Training Time (s)
-Feature Set,Feature Set C,Feature Set E,Feature Set C,Feature Set E,Feature Set C,Feature Set E
-Model,,,,,,
-CatBoost,0.997,0.9958,0.9962,0.9952,4.93,4.82
-Random Forest,0.9958,0.9945,0.9948,0.9933,1.21,1.22
-XGBoost,0.9962,0.9938,0.9955,0.9927,0.44,0.24

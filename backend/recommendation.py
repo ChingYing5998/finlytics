@@ -66,6 +66,23 @@ def commitment_references():
     if _commitment_references is not None:
         return _commitment_references
 
+    # The notebook saves all eleven category ranges in
+    # recommendation_reference.pkl (e.g. "Healthcare_Ratio"), so they
+    # are used when present. Older reference files only have the six
+    # original categories, so the ranges are then calculated from the
+    # training data in the same way as the notebook.
+    saved = {
+        category: recommendation_reference.get(f"{category}_Ratio")
+        for category in COMMITMENT_CATEGORIES + ["Miscellaneous"]
+    }
+
+    if all(saved.values()):
+        _commitment_references = {
+            category: {"q25": float(values["q25"]), "q75": float(values["q75"])}
+            for category, values in saved.items()
+        }
+        return _commitment_references
+
     import pandas as pd
     from sklearn.model_selection import train_test_split
 

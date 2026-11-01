@@ -55,7 +55,7 @@ const formatGeneratedAt = (isoString) => {
 // so the notebook's results are used there.
 const DEFAULT_BENCHMARK = {
   reference_profiles: 2000,
-  test_macro_f1: 0.9981,
+  test_macro_f1: 0.9980,
   test_accuracy: 0.9982,
   test_users: 4000
 };

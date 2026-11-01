@@ -78,7 +78,10 @@ const GOAL_SYMBOLS = {
   "🐾": "pets",
   "🏖": "beach_access",
   "🎁": "redeem",
-  "📦": "inventory_2"
+  "📦": "inventory_2",
+  // Goals created at sign-up (onboarding goal types)
+  "🛟": "shield",
+  "💰": "savings"
 };
 
 // The emoji variation selector (U+FE0F) is dropped so "✈️" and "✈" match

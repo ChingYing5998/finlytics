@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CurrencyField from "./CurrencyField";
+import { goalSymbol } from "./categorySymbols";
 import { keptKey, laterKey, leftoverReminderActive, todayStr, writeStorage } from "./leftoverReminder";
 
 
@@ -114,89 +115,121 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }
 
     <div className="leftover-card">
 
-      <span className="leftover-icon material-symbols-outlined" aria-hidden="true">savings</span>
+      <div className="leftover-header">
 
-      <div className="leftover-body">
+        <span className="leftover-header-icon">
+          <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+        </span>
 
-        <p className="leftover-title">
-          You have {formatCurrency(leftover)} left over from previous months
-        </p>
-
-        <p className="leftover-text">
-          This is your available balance up to {formatMonthLabel(previousMonth)} that is not in a
-          savings goal. Move it into a goal so it counts as saved, or keep it as your balance. It
-          does not change this month&apos;s analysis.
-        </p>
-
-        <div className="leftover-form">
-
-          {activeGoals.length > 0 ? (
-            <>
-              <select
-                value={goalId}
-                onChange={(event) => setGoalId(event.target.value)}
-                aria-label="Savings goal"
-              >
-                {activeGoals.map((goal) => (
-                  <option key={goal.goal_id} value={goal.goal_id}>
-                    {goal.icon} {goal.name}
-                  </option>
-                ))}
-              </select>
-
-              <CurrencyField
-                id="leftoverAmount"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
-
-              <button
-                type="button"
-                className="predict-button predict-button--compact"
-                onClick={handleMove}
-                disabled={saving}
-              >
-                {saving ? "Moving..." : "Move to Goal"}
-              </button>
-
-              {/* Opens the New Savings Goal form on the Savings Goals
-                  page, for money meant for a goal that doesn't exist yet */}
-              <button
-                type="button"
-                className="secondary-button leftover-keep"
-                onClick={() => navigate("/savings-goals?new=1")}
-              >
-                New Goal
-              </button>
-            </>
-          ) : (
-            <Link to="/savings-goals?new=1" className="predict-button predict-button--compact">
-              Create a Savings Goal
-            </Link>
-          )}
-
-          <button
-            type="button"
-            className="secondary-button leftover-keep"
-            onClick={remindLater}
-            title="Hide this until tomorrow"
-          >
-            Remind Me Tomorrow
-          </button>
-
-          <button
-            type="button"
-            className="secondary-button leftover-keep"
-            onClick={keepAsBalance}
-            title="Leave the money as your balance and hide this until next month"
-          >
-            Keep as Balance
-          </button>
-
+        <div className="leftover-header-text">
+          <p className="leftover-title">Money left over from previous months</p>
+          <p className="leftover-text">
+            Your available balance up to {formatMonthLabel(previousMonth)} is not in a savings
+            goal yet. Move it into a goal so it counts as saved. This does not change this
+            month&apos;s analysis.
+          </p>
         </div>
 
-        {error && <p className="form-error">{error}</p>}
+        <p className="leftover-amount">{formatCurrency(leftover)}</p>
 
+      </div>
+
+      {activeGoals.length > 0 ? (
+
+        <>
+
+          <p className="leftover-step">Choose a goal</p>
+
+          <div className="leftover-goal-grid" role="radiogroup" aria-label="Savings goal">
+
+            {activeGoals.map((goal) => {
+
+              const selected = Number(goalId) === goal.goal_id;
+
+              return (
+                <button
+                  type="button"
+                  key={goal.goal_id}
+                  role="radio"
+                  aria-checked={selected}
+                  className={`leftover-goal ${selected ? "leftover-goal-selected" : ""}`}
+                  onClick={() => setGoalId(goal.goal_id)}
+                >
+                  <span className="savings-goal-icon-badge">
+                    <span className="material-symbols-outlined" aria-hidden="true">{goalSymbol(goal.icon)}</span>
+                  </span>
+                  <span className="leftover-goal-text">
+                    <span className="leftover-goal-name">{goal.name}</span>
+                    <span className="leftover-goal-sub">
+                      {formatCurrency(goal.saved_amount || 0)} saved
+                    </span>
+                  </span>
+                  {selected && (
+                    <span className="material-symbols-outlined leftover-goal-check" aria-hidden="true">check_circle</span>
+                  )}
+                </button>
+              );
+
+            })}
+
+            <button
+              type="button"
+              className="leftover-goal leftover-goal-new"
+              onClick={() => navigate("/savings-goals?new=1")}
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">add</span>
+              <span className="leftover-goal-name">New goal</span>
+            </button>
+
+          </div>
+
+          <div className="leftover-move-row">
+
+            <CurrencyField
+              id="leftoverAmount"
+              label="Amount to move"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+
+            <button
+              type="button"
+              className="predict-button leftover-move-button"
+              onClick={handleMove}
+              disabled={saving}
+            >
+              {saving ? "Moving..." : "Move to Goal"}
+            </button>
+
+          </div>
+
+        </>
+
+      ) : (
+
+        <div className="leftover-move-row">
+          <Link to="/savings-goals?new=1" className="predict-button leftover-move-button">
+            Create a Savings Goal
+          </Link>
+        </div>
+
+      )}
+
+      {error && <p className="form-error">{error}</p>}
+
+      <div className="leftover-footer">
+        <button type="button" className="leftover-link" onClick={remindLater} title="Hide this until tomorrow">
+          Remind me tomorrow
+        </button>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          className="leftover-link"
+          onClick={keepAsBalance}
+          title="Leave the money as your balance and hide this until next month"
+        >
+          Keep it as balance
+        </button>
       </div>
 
     </div>

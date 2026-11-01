@@ -126,7 +126,7 @@ function AIAnalysis() {
 
             <p className="section-description">
               <Link to="/expenses">
-                Log some income for {formatMonthLabel(month)} →
+                Log some income for {formatMonthLabel(month)}
               </Link>
             </p>
 

@@ -385,7 +385,7 @@ function FinancialHistory() {
 
           <p className="section-description">
             No income or expenses logged yet.{" "}
-            <Link to="/expenses">Add a transaction →</Link>
+            <Link to="/expenses">Add a transaction</Link>
           </p>
 
         ) : (
@@ -409,7 +409,7 @@ function FinancialHistory() {
 
           <p className="section-description">
             Need at least two analysed months to compare.{" "}
-            <Link to="/ai-analysis">Run a Monthly Analysis →</Link>
+            <Link to="/ai-analysis">Run a Monthly Analysis</Link>
           </p>
 
         ) : (
@@ -549,7 +549,7 @@ function FinancialHistory() {
 
             <p className="section-description">
               {history && history.length === 0 ? (
-                <>No analyses yet. <Link to="/ai-analysis">Run your first AI Spending Analysis →</Link></>
+                <>No analyses yet. <Link to="/ai-analysis">Run your first Monthly Analysis</Link></>
               ) : (
                 <>No analyses match this filter.</>
               )}

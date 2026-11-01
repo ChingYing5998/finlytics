@@ -857,7 +857,7 @@ function Dashboard() {
 
         <p className="section-description dashboard-notice">
           No income logged for {monthLabel} yet, so figures below show as
-          RM0. <Link to="/expenses">Log your income →</Link>
+          RM0. <Link to="/expenses">Log your income</Link>
         </p>
 
       )}
@@ -1051,6 +1051,18 @@ function Dashboard() {
               This month: {summary.remaining > 0 ? "+" : "-"}{formatCurrency(Math.abs(summary.remaining))}
               {" "}(income left after spending and savings)
             </span>
+          )}
+          {/* A past month with money left: the reminder to move it into a
+              savings goal is on this month's Dashboard, where all money
+              carried over is shown together */}
+          {selectedMonth < getCurrentMonthStr() && summary.closing_balance >= 1 && (
+            <button
+              type="button"
+              className="stat-card-link"
+              onClick={() => setSelectedMonth(getCurrentMonthStr())}
+            >
+              Not in a savings goal yet. Move it to a goal
+            </button>
           )}
         </div>
 

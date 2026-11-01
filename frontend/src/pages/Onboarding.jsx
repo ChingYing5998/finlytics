@@ -266,7 +266,7 @@ function Onboarding() {
                 disabled={loading}
                 onClick={handleFinish}
               >
-                {loading ? "Saving..." : "Get Started →"}
+                {loading ? "Saving..." : "Get Started"}
               </button>
 
             </div>

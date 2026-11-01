@@ -79,7 +79,7 @@ function FinancialHistoryDetail() {
           <p className="form-error">{error || "No matching record was found."}</p>
 
           <Link to="/financial-history" className="view-button">
-            ← Back to Financial History
+            Back to Financial History
           </Link>
 
         </section>
@@ -101,7 +101,7 @@ function FinancialHistoryDetail() {
       <section className="card">
 
         <Link to="/financial-history" className="view-button">
-          ← Back to Financial History
+          Back to Financial History
         </Link>
 
         <h2>Spending Analysis: {formatDate(detail.created_at)}</h2>

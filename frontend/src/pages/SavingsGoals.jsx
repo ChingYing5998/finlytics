@@ -246,6 +246,13 @@ function SavingsGoals() {
   };
 
 
+  // Goals still being saved for (not paused or completed), and how
+  // much of the monthly savings target they don't cover yet
+  const activeGoals = goals.filter((goal) => goal.status === "Active");
+  const unassignedTarget = savedTarget - activeGoals.reduce(
+    (sum, goal) => sum + (goal.monthly_contribution || 0), 0
+  );
+
   return (
 
     <div className="savings-goals-page">
@@ -283,6 +290,40 @@ function SavingsGoals() {
 
         </form>
 
+        {savedTarget > 0 && activeGoals.length > 0 && (
+
+          <div className="savings-target-split">
+
+            <p className="savings-target-split-title">How your target is split</p>
+
+            {activeGoals.map((goal) => (
+              <div className="savings-target-split-row" key={goal.goal_id}>
+                <span>{goal.icon} {goal.name}</span>
+                <span>{formatCurrency(goal.monthly_contribution || 0)}</span>
+              </div>
+            ))}
+
+            {unassignedTarget >= 0 ? (
+              <div className="savings-target-split-row">
+                <span>Not assigned to a goal</span>
+                <span>{formatCurrency(unassignedTarget)}</span>
+              </div>
+            ) : (
+              <p className="savings-target-split-note">
+                Your goals plan {formatCurrency(-unassignedTarget)} a month more than your
+                target. Raise your target or lower a goal&apos;s monthly amount.
+              </p>
+            )}
+
+            <div className="savings-target-split-row savings-target-split-total">
+              <span>Monthly savings target</span>
+              <span>{formatCurrency(savedTarget)}</span>
+            </div>
+
+          </div>
+
+        )}
+
         {savedTarget > 0 && (
 
           <div className="savings-target-progress">
@@ -293,7 +334,7 @@ function SavingsGoals() {
               ({Math.min(Math.round((savedThisMonth / savedTarget) * 100), 100)}%).{" "}
               {savedThisMonth >= savedTarget
                 ? "Target reached ✅"
-                : `${formatCurrency(savedTarget - savedThisMonth)} to go. Use Contribute on a goal below to save it.`}
+                : `${formatCurrency(savedTarget - savedThisMonth)} to go. Use Add Money on a goal below to save it.`}
             </p>
 
             <div className="budget-monthly-progress-track-inner">

@@ -50,10 +50,8 @@ function SavingsGoals() {
   // this month, for the progress line under the target
   const [savedTarget, setSavedTarget] = useState(0);
   const [savedThisMonth, setSavedThisMonth] = useState(0);
-  const [onboardingGoalTags, setOnboardingGoalTags] = useState([]);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [createGoalName, setCreateGoalName] = useState("");
   const [editingGoal, setEditingGoal] = useState(null);
   const [contributingGoal, setContributingGoal] = useState(null);
   const [viewingGoal, setViewingGoal] = useState(null);
@@ -140,7 +138,6 @@ function SavingsGoals() {
         setMonthlyTarget(data.savings_goal > 0 ? String(data.savings_goal) : "");
         setSavedTarget(data.savings_goal || 0);
         setSavedThisMonth(data.saved_this_month || 0);
-        setOnboardingGoalTags(data.goals);
       })
       .catch(() => {
         // Non-critical for this page - the rest of it still works
@@ -348,53 +345,6 @@ function SavingsGoals() {
 
         )}
 
-        {onboardingGoalTags.length > 0 && (
-
-          <div className="result-section">
-
-            <p className="section-description">
-              What you're saving towards (from your sign-up). Tap one to create its
-              savings goal, then use Add Money on the goal to save towards it.
-            </p>
-
-            <div className="goal-chip-row">
-
-              {onboardingGoalTags.map((goal) => {
-
-                // A savings goal with the same name already exists, so
-                // money can already be added to it below
-                const created = goals.some(
-                  (savingsGoal) => savingsGoal.name.trim().toLowerCase() === goal.goal_type.trim().toLowerCase()
-                );
-
-                return created ? (
-                  <span className="goal-chip goal-chip-created" key={goal.goal_id}>
-                    <span className="material-symbols-outlined" aria-hidden="true">check</span>
-                    {goal.goal_type}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="goal-chip goal-chip-button"
-                    key={goal.goal_id}
-                    onClick={() => {
-                      setCreateGoalName(goal.goal_type);
-                      setShowCreateModal(true);
-                    }}
-                  >
-                    <span className="material-symbols-outlined" aria-hidden="true">add</span>
-                    {goal.goal_type}
-                  </button>
-                );
-
-              })}
-
-            </div>
-
-          </div>
-
-        )}
-
       </section>
 
       <section className="card">
@@ -417,10 +367,7 @@ function SavingsGoals() {
           <button
             type="button"
             className="predict-button savings-goal-add-button"
-            onClick={() => {
-              setCreateGoalName("");
-              setShowCreateModal(true);
-            }}
+            onClick={() => setShowCreateModal(true)}
           >
             ＋ New Savings Goal
           </button>
@@ -743,7 +690,8 @@ function SavingsGoals() {
 
         <CreateSavingsGoalModal
           userId={user.user_id}
-          initialName={createGoalName}
+          monthlyTarget={savedTarget}
+          unassignedTarget={unassignedTarget}
           onClose={() => setShowCreateModal(false)}
           onSaved={() => {
             setShowCreateModal(false);

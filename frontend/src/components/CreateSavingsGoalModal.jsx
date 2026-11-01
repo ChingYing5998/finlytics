@@ -62,7 +62,7 @@ const monthsUntil = (targetDateStr) => {
 };
 
 
-function CreateSavingsGoalModal({ userId, initialGoal, initialName, onClose, onSaved }) {
+function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarget = 0, unassignedTarget = 0, onClose, onSaved }) {
 
   // initialName comes from a goal type picked during onboarding (e.g.
   // "Emergency Fund"), so the new goal starts with that name and icon
@@ -240,6 +240,16 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, onClose, onS
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
 
         <h3>{isEditing ? "Edit Savings Goal" : "New Savings Goal"}</h3>
+
+        {/* How much of the monthly savings target is still free for a
+            new goal, so goals don't add up to more than the target */}
+        {!isEditing && monthlyTarget > 0 && (
+          <p className={`goal-target-hint ${unassignedTarget > 0 ? "" : "goal-target-hint-full"}`}>
+            {unassignedTarget > 0
+              ? <>{formatCurrency(unassignedTarget)} of your {formatCurrency(monthlyTarget)} monthly savings target is not assigned to a goal yet.</>
+              : <>Your {formatCurrency(monthlyTarget)} monthly savings target is already fully assigned to your goals. To add this goal, raise your target or lower another goal&apos;s amount.</>}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit}>
 

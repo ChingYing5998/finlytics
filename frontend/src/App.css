@@ -3424,6 +3424,21 @@ select option {
    Goal Chips
    ========================================================== */
 
+.goal-target-hint {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.goal-target-hint-full {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
 .savings-target-split {
   margin-top: 16px;
   padding: 14px 16px;

@@ -729,7 +729,8 @@ def predict():
 # Transactions in the Healthcare, Education, Insurance and
 # Loan_Repayment categories are Feature Set E inputs. Everything else
 # in the Miscellaneous bucket (Transfer, Others, custom categories)
-# stays outside the model, as in the notebook.
+# is passed on as Miscellaneous, which is also a model input
+# (Feature Set E + Miscellaneous, as in the notebook).
 
 COMMITMENT_CATEGORY_NAMES = {
     "healthcare": "Healthcare",

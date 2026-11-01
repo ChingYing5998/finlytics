@@ -1,0 +1,6 @@
+Model,Configuration,Test Macro F1,One User Prediction (s),One User Prediction + SHAP (s)
+Random Forest,Optuna,0.993,0.0361,0.042
+XGBoost,Optuna,0.9932,0.0008,0.0029
+CatBoost,Optuna,0.9954,0.0004,0.002
+TabPFN v3 (evaluation),Pre-trained TabPFN,0.999,225.4456,227.0468
+TabPFN v3 (deployed),"Pre-trained TabPFN, 2000 rows, n_estimators=1",0.9972,1.2913,1.3126

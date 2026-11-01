@@ -1052,18 +1052,6 @@ function Dashboard() {
               {" "}(income left after spending and savings)
             </span>
           )}
-          {/* A past month with money left: the reminder to move it into a
-              savings goal is on this month's Dashboard, where all money
-              carried over is shown together */}
-          {selectedMonth < getCurrentMonthStr() && summary.closing_balance >= 1 && (
-            <button
-              type="button"
-              className="stat-card-link"
-              onClick={() => setSelectedMonth(getCurrentMonthStr())}
-            >
-              Not in a savings goal yet. Move it to a goal
-            </button>
-          )}
         </div>
 
       </div>

@@ -12,6 +12,7 @@ import { getCategoryMeta, splitFundingSource } from "../components/CategoryDonut
 import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import LeftoverPrompt from "../components/LeftoverPrompt";
+import { leftoverReminderActive } from "../components/leftoverReminder";
 import "../App.css";
 
 
@@ -679,6 +680,21 @@ function Dashboard() {
       });
     });
 
+  // Leftover reminder: money carried over from earlier months that is
+  // not in a savings goal yet (same rule as the Dashboard card)
+  if (
+    selectedMonth === getCurrentMonthStr() &&
+    leftoverReminderActive(user.user_id, selectedMonth, summary.carried_over_balance || 0)
+  ) {
+    pushLiveNotification({
+      id: `leftover-reminder-${selectedMonth}`,
+      icon: "savings",
+      tone: "accent",
+      text: `You have ${formatCurrency(summary.carried_over_balance)} left over from previous months. Move it into a savings goal so it counts as saved.`,
+      link: "/dashboard"
+    });
+  }
+
   // Expense-logging reminder: same rule as the reminder emails
   // (reminders.py) - once the user's reminder time has passed, if
   // nothing was logged today / in the last 3 days / this week. Works on
@@ -852,8 +868,9 @@ function Dashboard() {
         <LeftoverPrompt
           key={summary.previous_month}
           userId={user.user_id}
+          currentMonth={selectedMonth}
           previousMonth={summary.previous_month}
-          leftover={summary.previous_month_leftover || 0}
+          leftover={summary.carried_over_balance || 0}
           goals={savingsGoals}
         />
       )}

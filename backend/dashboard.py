@@ -171,10 +171,11 @@ def dashboard():
         "goal_contributions": goal_contributions,
         "saved_to_goals": saved_to_goals,
         "remaining": remaining,
-        # Money left from last month (income - spending - goal savings),
-        # used by the Dashboard to ask whether to move it into a goal
+        # Money carried in from all earlier months that is not in a
+        # savings goal (the opening balance). The Dashboard reminds the
+        # user to move it into a goal so it counts as saved.
         "previous_month": previous_month,
-        "previous_month_leftover": max(previous_remaining, 0),
+        "carried_over_balance": max(opening_balance, 0),
         "opening_balance": opening_balance,
         "closing_balance": closing_balance,
         "savings_rate": savings_rate,

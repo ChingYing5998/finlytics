@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CurrencyField from "./CurrencyField";
+import { keptKey, laterKey, leftoverReminderActive, todayStr, writeStorage } from "./leftoverReminder";
 
 
 const formatCurrency = (amount) =>
@@ -16,46 +17,32 @@ const lastDayOf = (month) => {
   return `${month}-${String(day).padStart(2, "0")}`;
 };
 
-const dismissKey = (userId, month) => `fyp_leftover_dismissed_${userId}_${month}`;
-
-const isDismissed = (userId, month) => {
-  try {
-    return localStorage.getItem(dismissKey(userId, month)) === "1";
-  }
-  catch {
-    return false;
-  }
-};
-
-
-// Shown at the start of a month when money was left over last month
-// (income - spending - goal savings). The user can move it into a
-// savings goal, so it counts as saved, or keep it as their balance.
-// The money is recorded as saved on the last day of last month,
-// because it is last month's money - this month's analysis and
-// savings progress only look at this month's income.
-function LeftoverPrompt({ userId, previousMonth, leftover, goals }) {
+// Reminds the user about money left over from earlier months (their
+// available balance at the start of this month) and lets them move it
+// into a savings goal, so it counts as saved. The money is recorded on
+// the last day of last month, because it was earned before this month
+// - this month's analysis and savings progress only use this month's
+// income.
+function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals }) {
 
   const activeGoals = goals.filter((goal) => goal.status === "Active");
 
-  const [hidden, setHidden] = useState(() => isDismissed(userId, previousMonth));
+  const [hidden, setHidden] = useState(
+    () => !leftoverReminderActive(userId, currentMonth, leftover)
+  );
   const [goalId, setGoalId] = useState(activeGoals[0]?.goal_id || "");
   const [amount, setAmount] = useState(String(Math.round(leftover)));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const remember = () => {
-    try {
-      localStorage.setItem(dismissKey(userId, previousMonth), "1");
-    }
-    catch {
-      // Storage unavailable - the prompt just shows again next time
-    }
+  const keepAsBalance = () => {
+    writeStorage(keptKey(userId, currentMonth), "1");
+    setHidden(true);
   };
 
-  const dismiss = () => {
-    remember();
+  const remindLater = () => {
+    writeStorage(laterKey(userId), todayStr());
     setHidden(true);
   };
 
@@ -67,7 +54,7 @@ function LeftoverPrompt({ userId, previousMonth, leftover, goals }) {
         <span className="leftover-icon material-symbols-outlined" aria-hidden="true">check_circle</span>
         <div className="leftover-body">
           <p className="leftover-title">{message}</p>
-          <p className="leftover-text">It is counted as saved in {formatMonthLabel(previousMonth)}.</p>
+          <p className="leftover-text">It is counted as saved up to {formatMonthLabel(previousMonth)}.</p>
         </div>
         <button type="button" className="secondary-button leftover-keep" onClick={() => setHidden(true)}>
           Close
@@ -75,8 +62,6 @@ function LeftoverPrompt({ userId, previousMonth, leftover, goals }) {
       </div>
     );
   }
-
-  if (leftover < 1) return null;
 
   const handleMove = async () => {
 
@@ -107,7 +92,9 @@ function LeftoverPrompt({ userId, previousMonth, leftover, goals }) {
       });
 
       const goal = activeGoals.find((item) => item.goal_id === Number(goalId));
-      remember();
+
+      // The rest (if any) is kept as balance for this month
+      writeStorage(keptKey(userId, currentMonth), "1");
       setMessage(`${formatCurrency(value)} moved to ${goal?.name || "your goal"}.`);
 
     }
@@ -129,63 +116,61 @@ function LeftoverPrompt({ userId, previousMonth, leftover, goals }) {
       <div className="leftover-body">
 
         <p className="leftover-title">
-          You had {formatCurrency(leftover)} left from {formatMonthLabel(previousMonth)}
+          You have {formatCurrency(leftover)} left over from previous months
         </p>
 
         <p className="leftover-text">
-          Move it into a savings goal so it counts as saved, or keep it as your balance.
-          It is last month&apos;s money, so it does not change this month&apos;s analysis.
+          This is your available balance up to {formatMonthLabel(previousMonth)} that is not in a
+          savings goal. Move it into a goal so it counts as saved, or keep it as your balance. It
+          does not change this month&apos;s analysis.
         </p>
 
-        {activeGoals.length > 0 ? (
+        <div className="leftover-form">
 
-          <div className="leftover-form">
+          {activeGoals.length > 0 ? (
+            <>
+              <select
+                value={goalId}
+                onChange={(event) => setGoalId(event.target.value)}
+                aria-label="Savings goal"
+              >
+                {activeGoals.map((goal) => (
+                  <option key={goal.goal_id} value={goal.goal_id}>
+                    {goal.icon} {goal.name}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              value={goalId}
-              onChange={(event) => setGoalId(event.target.value)}
-              aria-label="Savings goal"
-            >
-              {activeGoals.map((goal) => (
-                <option key={goal.goal_id} value={goal.goal_id}>
-                  {goal.icon} {goal.name}
-                </option>
-              ))}
-            </select>
+              <CurrencyField
+                id="leftoverAmount"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+              />
 
-            <CurrencyField
-              id="leftoverAmount"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-            />
-
-            <button
-              type="button"
-              className="predict-button predict-button--compact"
-              onClick={handleMove}
-              disabled={saving}
-            >
-              {saving ? "Moving..." : "Move to Goal"}
-            </button>
-
-            <button type="button" className="secondary-button leftover-keep" onClick={dismiss}>
-              Keep It
-            </button>
-
-          </div>
-
-        ) : (
-
-          <div className="leftover-form">
+              <button
+                type="button"
+                className="predict-button predict-button--compact"
+                onClick={handleMove}
+                disabled={saving}
+              >
+                {saving ? "Moving..." : "Move to Goal"}
+              </button>
+            </>
+          ) : (
             <Link to="/savings-goals" className="predict-button predict-button--compact">
               Create a Savings Goal
             </Link>
-            <button type="button" className="secondary-button leftover-keep" onClick={dismiss}>
-              Keep It
-            </button>
-          </div>
+          )}
 
-        )}
+          <button type="button" className="secondary-button leftover-keep" onClick={remindLater}>
+            Remind Me Later
+          </button>
+
+          <button type="button" className="secondary-button leftover-keep" onClick={keepAsBalance}>
+            Keep as Balance
+          </button>
+
+        </div>
 
         {error && <p className="form-error">{error}</p>}
 

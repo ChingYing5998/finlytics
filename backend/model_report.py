@@ -160,7 +160,6 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
         f"  Test accuracy  : {performance['test_accuracy']:.2%}"
         f"  (Macro F1 {performance['test_macro_f1']:.4f}, {performance['test_users']:,} users)\n"
         f"  Difference     : {performance['accuracy_gap'] * 100:+.2f} percentage points\n"
-        f"  Verdict        : {performance['verdict']}\n"
         f"  Test groups    : {TEST_GROUPS} random groups of {TEST_GROUP_SIZE:,} test users -> "
         f"average {group_accuracies.mean():.2%}, lowest {group_accuracies.min():.2%}, "
         f"highest {group_accuracies.max():.2%} (std {group_accuracies.std() * 100:.2f} points)",
@@ -249,8 +248,7 @@ def load_deployed_benchmark(results_dir):
         f"  Train accuracy : {performance['train_accuracy']:.2%}"
         f"  (Macro F1 {performance['train_macro_f1']:.4f}, {performance['train_users']:,} users)\n"
         f"  Test accuracy  : {performance['test_accuracy']:.2%}"
-        f"  (Macro F1 {performance['test_macro_f1']:.4f}, {performance['test_users']:,} users)\n"
-        f"  Verdict        : {performance['verdict']}",
+        f"  (Macro F1 {performance['test_macro_f1']:.4f}, {performance['test_users']:,} users)",
         flush=True
     )
 

@@ -299,7 +299,12 @@ function SavingsGoals() {
 
             {activeGoals.map((goal) => (
               <div className="savings-target-split-row" key={goal.goal_id}>
-                <span>{goal.icon} {goal.name}</span>
+                <span className="savings-target-split-goal">
+                  <span className="savings-target-split-icon">
+                    <span className="material-symbols-outlined" aria-hidden="true">{goalSymbol(goal.icon)}</span>
+                  </span>
+                  {goal.name}
+                </span>
                 <span>{formatCurrency(goal.monthly_contribution || 0)}</span>
               </div>
             ))}
@@ -334,13 +339,13 @@ function SavingsGoals() {
               your {formatCurrency(savedTarget)} target
               ({Math.min(Math.round((savedThisMonth / savedTarget) * 100), 100)}%).{" "}
               {savedThisMonth >= savedTarget
-                ? "Target reached ✅"
+                ? "Target reached. Well done!"
                 : `${formatCurrency(savedTarget - savedThisMonth)} to go. Use Add Money on a goal below to save it.`}
             </p>
 
             <div className="budget-monthly-progress-track-inner">
               <div
-                className="budget-monthly-progress-fill badge-healthy"
+                className="budget-monthly-progress-fill savings-target-progress-fill"
                 style={{ width: `${Math.min((savedThisMonth / savedTarget) * 100, 100)}%` }}
               />
             </div>

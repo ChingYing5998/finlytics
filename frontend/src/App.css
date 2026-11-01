@@ -3073,6 +3073,12 @@ select option {
   font-size: 14px;
 }
 
+/* Income notice uses the same layout as the budget reminder, with the
+   income (green) icon colour */
+.income-nudge-card .budget-nudge-icon {
+  color: var(--success);
+}
+
 .budget-nudge-actions {
   display: flex;
   gap: 10px;

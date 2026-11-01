@@ -869,10 +869,26 @@ function Dashboard() {
 
       {!hasIncome && (
 
-        <p className="section-description dashboard-notice">
-          No income logged for {monthLabel} yet, so figures below show as
-          RM0. <Link to="/expenses">Log your income</Link>
-        </p>
+        <div className="budget-nudge-card income-nudge-card">
+
+          <span className="budget-nudge-icon">
+            <span className="material-symbols-outlined" aria-hidden="true">payments</span>
+          </span>
+
+          <div className="budget-nudge-body">
+            <p className="budget-nudge-title">No income logged for {monthLabel} yet</p>
+            <p className="budget-nudge-text">
+              The figures below show RM0 until you add this month&apos;s income.
+            </p>
+          </div>
+
+          <div className="budget-nudge-actions">
+            <Link to="/expenses" className="predict-button predict-button--compact">
+              Log Income
+            </Link>
+          </div>
+
+        </div>
 
       )}
 

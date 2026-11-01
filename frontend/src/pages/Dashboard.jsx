@@ -879,7 +879,7 @@ function Dashboard() {
 
         <div className="budget-nudge-card">
 
-          <span className="budget-nudge-icon">📊</span>
+          <span className="budget-nudge-icon"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span>
 
           <div className="budget-nudge-body">
             {budgetNudgeKind === "partial" ? (
@@ -986,7 +986,7 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">payments</span>
             </span>
             <span className="stat-label">Monthly Income</span>
-            {Number.isFinite(summary.trends?.income) && (
+            {Number.isFinite(summary.trends?.income) && summary.income > 0 && (
               <div className="stat-card-trend">
                 <TrendBadge percent={summary.trends.income} />
                 <span className="stat-card-trend-sub">vs last month</span>
@@ -1003,7 +1003,7 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>
             </span>
             <span className="stat-label">Total Expenses</span>
-            {Number.isFinite(summary.trends?.total_expenses) && (
+            {Number.isFinite(summary.trends?.total_expenses) && totalSpending > 0 && (
               <div className="stat-card-trend">
                 <TrendBadge percent={summary.trends.total_expenses} />
                 <span className="stat-card-trend-sub">vs last month</span>
@@ -1020,7 +1020,7 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">savings</span>
             </span>
             <span className="stat-label">Saved to Goals</span>
-            {Number.isFinite(summary.trends?.saved_to_goals) && (
+            {Number.isFinite(summary.trends?.saved_to_goals) && summary.saved_to_goals > 0 && (
               <div className="stat-card-trend">
                 <TrendBadge percent={summary.trends.saved_to_goals} />
                 <span className="stat-card-trend-sub">vs last month</span>
@@ -1039,23 +1039,19 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
             </span>
             <span className="stat-label">Available Balance</span>
-            {Number.isFinite(summary.trends?.remaining) && (
-              <div className="stat-card-trend">
-                <TrendBadge percent={summary.trends.remaining} />
-                <span className="stat-card-trend-sub">vs last month</span>
-              </div>
-            )}
           </div>
           <span className="stat-value">{formatCurrency(summary.closing_balance)}</span>
+          {/* Available Balance = money carried over from earlier months
+              plus what is left this month after spending and saving */}
           <span className="stat-card-count">
-            Opening Balance: {formatCurrency(summary.opening_balance)}
-            {summary.goal_contributions !== 0 && (
-              <>
-                {" "}· Saved to Goals: {summary.goal_contributions > 0 ? "-" : "+"}
-                {formatCurrency(Math.abs(summary.goal_contributions))}
-              </>
-            )}
+            From previous months: {formatCurrency(summary.opening_balance)}
           </span>
+          {summary.remaining !== 0 && (
+            <span className="stat-card-count">
+              This month: {summary.remaining > 0 ? "+" : "-"}{formatCurrency(Math.abs(summary.remaining))}
+              {" "}(income left after spending and savings)
+            </span>
+          )}
         </div>
 
       </div>

@@ -3025,7 +3025,7 @@ select option {
 .budget-nudge-icon {
   font-size: 28px;
   flex-shrink: 0;
-  color: var(--warning);
+  color: var(--accent);
 
   .material-symbols-outlined {
     font-size: 28px;

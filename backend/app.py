@@ -528,13 +528,10 @@ def run_prediction_pipeline(data):
         spending_plan = (
             build_spending_plan(
                 profile,
-                # Quick Analysis sends one "Other spending" amount
-                # instead of a per-category breakdown
+                # AI Analysis sends the custom categories behind
+                # Miscellaneous; Quick Analysis sends one "Other
+                # spending" amount, so there's no breakdown
                 data.get("miscellaneous_breakdown")
-                if "miscellaneous_breakdown" in data
-                else [{"category": "Miscellaneous", "amount": profile["Miscellaneous"]}]
-                if profile["Miscellaneous"] > 0
-                else []
             )
         )
 

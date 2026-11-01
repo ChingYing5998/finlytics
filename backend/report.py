@@ -473,7 +473,7 @@ def _result_elements(payload):
 # top SHAP factor first, then the categories furthest above their
 # usual range) and cut to the top 3.
 
-CATEGORY_LABELS = {"Eating_Out": "Eating Out", "Loan_Repayment": "Loan Repayment"}
+CATEGORY_LABELS = {"Eating_Out": "Eating Out", "Loan_Repayment": "Loan Repayment", "Miscellaneous": "Other Spending"}
 
 CATEGORY_TIPS = {
     "Entertainment": "Set a monthly limit for fun spending, cancel subscriptions you rarely use, and choose free activities sometimes.",
@@ -560,6 +560,13 @@ def _recommendation_cards(payload):
                 f"{_rm(ref['q25'] * income)} – {_rm(usual_max)} ({_pct(ref['q25'])} – {_pct(ref['q75'])}), "
                 f"so you spend about <b>{_rm(more)} more</b> than usual."
             )
+            parts = [
+                f"{part['category'].replace('_', ' ')} ({_rm(part['amount'])})"
+                for part in item.get("breakdown") or []
+                if part["category"] != "Miscellaneous"
+            ]
+            if parts:
+                why += f" This is made up of {', '.join(parts)}."
         else:
             why = (
                 f"You spend {_rm(item['amount'])}/month on {label} ({_pct(item['percent_of_income'])} of your "
@@ -585,6 +592,11 @@ def _recommendation_cards(payload):
         else:
             what = CATEGORY_TIPS.get(item["category"], f"Consider setting a lower monthly budget for {label.lower()}.")
             what += " The suggested amount below is a first step (25% less), not a requirement."
+            if goal:
+                what += (
+                    f" Part of this is linked to your {goal['name']} goal ({_rm(goal['remaining_amount'])} "
+                    f"left to save), so check that goal before cutting it."
+                )
 
         footer = None
         if item.get("status") == "Reduce":
@@ -967,7 +979,7 @@ def _build_prediction_pdf(user, payload):
 
     amount_rows = [("Income", features.get("Income") or 0), ("Desired Savings", features.get("Desired_Savings") or 0)]
     amount_rows += [
-        (item["category"].replace("_", " "), item["amount"])
+        (CATEGORY_LABELS.get(item["category"], item["category"].replace("_", " ")), item["amount"])
         for item in categories if (item.get("amount") or 0) > 0
     ]
 

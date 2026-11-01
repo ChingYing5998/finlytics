@@ -42,9 +42,9 @@ const CATEGORY_TIPS = {
   Miscellaneous: "Write down small purchases for a month to see where the money goes."
 };
 
-// The two discretionary ("wants") categories - the main source of
+// The discretionary ("wants") categories - the main source of
 // unnecessary spending.
-const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
+const WANT_CATEGORIES = ["Entertainment", "Eating_Out", "Miscellaneous"];
 
 /*
  * Which SHAP feature a flagged category's recommendation addresses -
@@ -54,6 +54,22 @@ const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
  * dataset reference range (a custom category) isn't tied to either -
  * it's flagged on its own share-of-income rule instead.
  */
+// The Miscellaneous row adds up the user's custom categories (e.g.
+// Travel, Gifts) in AI Analysis, so budgets are set on those real
+// categories. Quick Analysis has no breakdown, so the row is used as is.
+const budgetItems = (items) => items.flatMap((item) =>
+  item.breakdown && item.breakdown.some((part) => part.category !== "Miscellaneous")
+    ? item.breakdown
+    : [item]
+);
+
+// "Travel (RM600), Gifts (RM300)" for the Miscellaneous row
+const describeBreakdown = (item) =>
+  (item.breakdown || [])
+    .filter((part) => part.category !== "Miscellaneous")
+    .map((part) => `${part.category.replace(/_/g, " ")} (${formatCurrency(part.amount)})`)
+    .join(", ");
+
 const categoryShapDriver = (item) => {
   if (!item.has_reference_range) return null;
   return item.is_essential ? "Essential_Spending_Ratio" : "Expense_Ratio";
@@ -147,6 +163,12 @@ function RecommendationsBody({
     )
   );
 
+  // The Miscellaneous row is made of custom categories, so look
+  // those up too
+  const savingsFundedFor = (item) =>
+    savingsFundedByCategory[item.category]
+    || (item.breakdown || []).map((part) => savingsFundedByCategory[part.category]).find(Boolean);
+
   // One compact recommendation card per flagged category (actionable -
   // tinted), plus one generic reassurance card for each of the 3 SHAP
   // features that has no flagged category under it (e.g. Savings_Rate
@@ -160,8 +182,9 @@ function RecommendationsBody({
 
     const meta = categoryDisplay(item.category);
     const goal = item.linked_goal;
-    const savingsFunded = savingsFundedByCategory[item.category];
+    const savingsFunded = savingsFundedFor(item);
     const shapDriver = categoryShapDriver(item);
+    const breakdownText = describeBreakdown(item);
 
     return {
       key: item.category,
@@ -189,6 +212,7 @@ function RecommendationsBody({
           spend about{" "}
           <strong>{formatCurrency(Math.max(item.amount - item.reference_range.q75 * income, 0))} more</strong>{" "}
           than usual.
+          {breakdownText && <> This is made up of {breakdownText}.</>}
         </>
       ) : (
         <>
@@ -232,6 +256,10 @@ function RecommendationsBody({
         <>
           {CATEGORY_TIPS[item.category] || `Consider setting a lower monthly budget for ${meta.label.toLowerCase()}.`}{" "}
           The suggested amount below is a first step (25% less), not a requirement.
+          {goal && (
+            <> Part of this is linked to your {goal.name} goal ({formatCurrency(goal.remaining_amount)}{" "}
+            left to save), so check that goal before cutting it.</>
+          )}
         </>
       ),
       footer: item.status === "Reduce" ? {
@@ -412,7 +440,7 @@ function RecommendationsBody({
 
     try {
 
-      await Promise.all(reducibleCategories.map((item) =>
+      await Promise.all(budgetItems(reducibleCategories).map((item) =>
         apiRequest("/budgets", {
           method: "POST",
           body: JSON.stringify({
@@ -545,7 +573,7 @@ function RecommendationsBody({
                 <p>You could save up to</p>
                 <p className="unnecessary-hero-amount">{formatCurrency(wantsExcess)} a month</p>
                 <p>
-                  if you spent on eating out and entertainment like most people with the same
+                  if you spent on eating out, entertainment and other spending like most people with the same
                   monthly money (income or allowance) as you.
                 </p>
               </div>
@@ -617,7 +645,7 @@ function RecommendationsBody({
                 Your spending on wants is normal
               </p>
               <p>
-                You spend {formatCurrency(wantsTotal)} a month on eating out and entertainment, which is
+                You spend {formatCurrency(wantsTotal)} a month on eating out, entertainment and other spending, which is
                 normal for people with the same monthly money as you.
               </p>
             </div>
@@ -823,7 +851,7 @@ function RecommendationsBody({
           {visibleCategories.map((item) => {
 
             const meta = categoryDisplay(item.category);
-            const savingsFunded = savingsFundedByCategory[item.category];
+            const savingsFunded = savingsFundedFor(item);
             const badge = categoryTileBadge(item);
 
             return (

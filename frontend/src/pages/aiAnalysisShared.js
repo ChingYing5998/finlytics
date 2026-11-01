@@ -10,7 +10,7 @@ export const CATEGORY_META = {
   Education: { label: "Education", icon: "🎓" },
   Insurance: { label: "Insurance", icon: "🛡️" },
   Loan_Repayment: { label: "Loan Repayment", icon: "🏦" },
-  Miscellaneous: { label: "Miscellaneous", icon: "🛍️" }
+  Miscellaneous: { label: "Other Spending", icon: "🛍️" }
 };
 
 // Savings_Rate is Desired_Savings / Income - what the user planned to

@@ -112,7 +112,15 @@ function PlanComparison({ before, after, featureSet = "C", userId = null }) {
 
     try {
 
-      await Promise.all(reducedCategories.map((item) =>
+      // The Miscellaneous row adds up the user's custom categories
+      // in AI Analysis, so the budgets go on those real categories
+      const budgetItems = reducedCategories.flatMap((item) =>
+        item.breakdown && item.breakdown.some((part) => part.category !== "Miscellaneous")
+          ? item.breakdown
+          : [item]
+      );
+
+      await Promise.all(budgetItems.map((item) =>
         apiRequest("/budgets", {
           method: "POST",
           body: JSON.stringify({

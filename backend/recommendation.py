@@ -91,6 +91,16 @@ def commitment_references():
             "q75": float(ratios.quantile(0.75))
         }
 
+    # Miscellaneous (Other spending) gets its own Q25-Q75 range from
+    # the same training split. Every user in the dataset has some, so
+    # all users are used.
+    misc_ratios = train_df["Miscellaneous"] / train_df["Income"]
+
+    _commitment_references["Miscellaneous"] = {
+        "q25": float(misc_ratios.quantile(0.25)),
+        "q75": float(misc_ratios.quantile(0.75))
+    }
+
     return _commitment_references
 
 
@@ -478,12 +488,6 @@ def generate_recommendations(
 
 REDUCTION_FACTOR = 0.75
 
-# A custom category (no dataset reference range) taking up at
-# least this share of income is flagged "Review" rather than
-# left in "No Reference Range" - see build_spending_plan().
-
-CUSTOM_CATEGORY_REVIEW_THRESHOLD = 0.10
-
 # (category, amount_key, reference_feature, is_essential)
 # is_essential marks Rent/Groceries/Transport/Utilities, which are
 # necessary costs rather than discretionary lifestyle spending - the
@@ -614,46 +618,72 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
         })
 
     # ======================================================
-    # Custom / non-mapped categories (e.g. Travel, Transfer)
+    # Miscellaneous (Other spending)
     #
-    # These are included in Total_Expenses and Expense_Ratio
-    # (Miscellaneous, same as the notebook), but have no dataset
-    # reference range of their own, so they're never classified as
-    # above/below/within a range and never given an invented
-    # suggested reduction.
-    #
-    # A category taking up a large share of income is still
-    # worth surfacing though, so one at or above
-    # CUSTOM_CATEGORY_REVIEW_THRESHOLD of income is flagged
-    # "Review" (shown in Spending Areas Identified) instead of
-    # "No Reference Range" (shown only in Other Categories).
-    # This threshold is a flat, documented heuristic - not a
-    # dataset-derived statistic like the six reference ranges
-    # above.
+    # Quick Analysis and AI Analysis are treated the same way:
+    # all other spending (one "Other spending" amount in Quick
+    # Analysis, or the user's custom categories such as Travel
+    # in AI Analysis) is added up into one Miscellaneous row and
+    # compared with the dataset's Miscellaneous Q25-Q75 range.
+    # It is a want, not a need, so when it is above the range it
+    # gets the same 25% suggested cut as Eating Out and
+    # Entertainment. The custom categories it is made of are kept
+    # in "breakdown", each cut by the same 25%.
     # ======================================================
 
-    for entry in (miscellaneous_breakdown or []):
+    miscellaneous_amount = profile.get("Miscellaneous", 0)
 
-        amount = entry["amount"]
-        percent_of_income = amount / income if income else 0
+    if miscellaneous_amount > 0:
 
-        status = (
-            "Review"
-            if percent_of_income >= CUSTOM_CATEGORY_REVIEW_THRESHOLD
-            else "No Reference Range"
-        )
+        parts = [
+            entry for entry in (miscellaneous_breakdown or [])
+            if entry["amount"] > 0
+        ] or [{"category": "Miscellaneous", "amount": miscellaneous_amount}]
+
+        percent_of_income = miscellaneous_amount / income
+        reference_range = commitment_ranges["Miscellaneous"]
+
+        if percent_of_income > reference_range["q75"]:
+            level = "High"
+        elif percent_of_income < reference_range["q25"]:
+            level = "Low"
+        else:
+            level = "Typical"
+
+        status = "Maintain"
+        suggested_amount = miscellaneous_amount
+        redirected_amount = 0
+
+        if level == "High":
+            status = "Reduce"
+            suggested_amount = miscellaneous_amount * REDUCTION_FACTOR
+            redirected_amount = miscellaneous_amount - suggested_amount
+
+        total_redirected += redirected_amount
+        total_suggested_expenses += suggested_amount
 
         categories.append({
-            "category": entry["category"],
-            "amount": amount,
+            "category": "Miscellaneous",
+            "amount": miscellaneous_amount,
             "percent_of_income": percent_of_income,
             "status": status,
-            "level": None,
+            "level": level,
             "is_essential": False,
-            "has_reference_range": False,
-            "reference_range": None,
-            "suggested_amount": amount,
-            "redirected_amount": 0
+            "has_reference_range": True,
+            "reference_range": reference_range,
+            "suggested_amount": suggested_amount,
+            "redirected_amount": redirected_amount,
+            "breakdown": [
+                {
+                    "category": part["category"],
+                    "amount": part["amount"],
+                    "suggested_amount": (
+                        part["amount"] * REDUCTION_FACTOR
+                        if status == "Reduce" else part["amount"]
+                    )
+                }
+                for part in parts
+            ]
         })
 
     current_savings = profile["Desired_Savings"]
@@ -696,6 +726,12 @@ def attach_savings_goals(categories, savings_goals):
     for item in categories:
 
         goal = goals_by_category.get(item["category"])
+
+        # The Miscellaneous row is made of the user's custom
+        # categories, so a goal linked to one of them (e.g. Travel)
+        # is shown on it
+        for part in item.get("breakdown") or []:
+            goal = goal or goals_by_category.get(part["category"])
 
         item["linked_goal"] = {
             "goal_id": goal["goal_id"],

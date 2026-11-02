@@ -379,7 +379,7 @@ function ExportReportModal({ userId, onClose }) {
               ? customRangeInvalid
               : customRangeInvalid)}
           >
-            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "pdf" ? "Export PDF" : "Download for Excel"}</>}
+            {generating ? "Generating..." : format === "pdf" ? "Export PDF" : "Download for Excel"}
           </button>
 
         </div>

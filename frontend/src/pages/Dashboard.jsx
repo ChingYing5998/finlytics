@@ -12,6 +12,7 @@ import { getCategoryMeta, splitFundingSource } from "../components/CategoryDonut
 import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import LeftoverPrompt from "../components/LeftoverPrompt";
+import ProgressSection from "../components/ProgressSection";
 import { clearLeftoverReminder, leftoverReminderActive } from "../components/leftoverReminder";
 import "../App.css";
 
@@ -1403,6 +1404,9 @@ function Dashboard() {
         </div>
 
       </div>
+
+
+      <ProgressSection userId={user.user_id} />
 
 
       <div className="dashboard-grid-row">

@@ -7524,6 +7524,27 @@ select option {
   color: var(--success);
 }
 
+.unnecessary-card-amount {
+  flex-shrink: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.unnecessary-card-amount-over {
+  color: var(--warning);
+}
+
+.unnecessary-card-compare {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--text);
+
+  strong {
+    color: var(--text-h);
+  }
+}
+
 /* Two side-by-side figures: what the user spent and what most people spend */
 .unnecessary-figures {
   display: grid;

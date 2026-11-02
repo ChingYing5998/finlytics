@@ -600,25 +600,18 @@ function RecommendationsBody({
 
                       <div className="unnecessary-card-header">
                         <h4 className="category-label-with-icon"><CategoryIcon category={item.category} size={28} />{meta.label}</h4>
-                        {above > 0 ? (
-                          <span className="unnecessary-pill unnecessary-pill-over">+{formatCurrency(above)} over</span>
-                        ) : (
-                          <span className="unnecessary-pill unnecessary-pill-ok">Normal</span>
-                        )}
+                        <span className={`unnecessary-card-amount ${above > 0 ? "unnecessary-card-amount-over" : ""}`}>
+                          {formatCurrency(item.amount)}
+                        </span>
                       </div>
 
-                      <div className="unnecessary-figures">
-                        <div>
-                          <span className="unnecessary-figure-label">You spent</span>
-                          <span className={`unnecessary-figure-value ${above > 0 ? "unnecessary-figure-over" : ""}`}>
-                            {formatCurrency(item.amount)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="unnecessary-figure-label">Most people spend</span>
-                          <span className="unnecessary-figure-value">{formatCurrency(usualMax)} or less</span>
-                        </div>
-                      </div>
+                      <p className="unnecessary-card-compare">
+                        {above > 0 ? (
+                          <>Usual for your income is <strong>{formatCurrency(usualMax)}</strong> or less.</>
+                        ) : (
+                          <>Within the usual <strong>{formatCurrency(usualMax)}</strong> or less for your income.</>
+                        )}
+                      </p>
 
                       {item.status === "Reduce" && (
                         <div className="unnecessary-card-tip">

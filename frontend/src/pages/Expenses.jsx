@@ -23,9 +23,6 @@ const formatCurrency2 = (amount) =>
     maximumFractionDigits: 2
   })}`;
 
-const formatPercent0 = (percent) =>
-  `${percent >= 0 ? "+" : ""}${percent.toFixed(0)}%`;
-
 const SORT_COMPARATORS = {
   date_desc: (a, b) => b.expense_date.localeCompare(a.expense_date),
   date_asc: (a, b) => a.expense_date.localeCompare(b.expense_date),
@@ -351,9 +348,25 @@ function Expenses() {
       ? `${savingsFundedExpenses.length} transactions across ${savingsFundedCategories.length} categories`
       : "";
 
-  const trendPercent = prevMonthExpenses !== null && prevMonthIncomeFundedTotal > 0
-    ? ((monthIncomeFundedTotal - prevMonthIncomeFundedTotal) / prevMonthIncomeFundedTotal) * 100
+  // For the current month, compare with last month up to the same day,
+  // so a half-finished month is not compared with a full one
+  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const [selYear, selMonthNum] = selectedMonth.split("-").map(Number);
+  const prevMonthDate = new Date(selYear, selMonthNum - 2, 1);
+  const thisMonthName = MONTH_NAMES[selMonthNum - 1];
+  const prevMonthName = MONTH_NAMES[prevMonthDate.getMonth()];
+  const today = new Date();
+  const isCurrentMonth = today.getFullYear() === selYear && today.getMonth() + 1 === selMonthNum;
+  const dayOfMonth = today.getDate();
+  const prevMonthToDateTotal = (prevMonthExpenses || [])
+    .filter((expense) => Number(expense.expense_date.slice(8, 10)) <= dayOfMonth)
+    .reduce((sum, expense) => sum + splitFundingSource(expense).incomeFunded, 0);
+  const comparePrevTotal = isCurrentMonth ? prevMonthToDateTotal : prevMonthIncomeFundedTotal;
+
+  const trendPercent = prevMonthExpenses !== null && comparePrevTotal > 0
+    ? ((monthIncomeFundedTotal - comparePrevTotal) / comparePrevTotal) * 100
     : null;
+  const onlyOneCategory = Object.keys(monthCategoryTotals).length === 1;
 
 
   const openAddModal = () => setModalState({ mode: "add", type: "Expense" });
@@ -752,15 +765,24 @@ function Expenses() {
 
               <ul className="expense-insights-list">
 
-                {topCategoryEntry && (
-                  <li className="expense-insight-row expense-insight-warning">
-                    <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">warning</span></span>
+                {topCategoryEntry && (onlyOneCategory ? (
+                  <li className="expense-insight-row expense-insight-info">
+                    <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">category</span></span>
                     <p>
-                      {displayName(topCategoryEntry[0])} is your highest spending category this month{" "}
-                      ({topCategoryShare.toFixed(1)}% of total expenses).
+                      All your spending in {thisMonthName}{isCurrentMonth ? " so far" : ""} is on{" "}
+                      {displayName(topCategoryEntry[0])} ({formatCurrency2(topCategoryEntry[1])}).
                     </p>
                   </li>
-                )}
+                ) : (
+                  <li className={`expense-insight-row ${topCategoryShare >= 50 ? "expense-insight-warning" : "expense-insight-info"}`}>
+                    <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">{topCategoryShare >= 50 ? "warning" : "category"}</span></span>
+                    <p>
+                      {displayName(topCategoryEntry[0])} is your biggest spending in {thisMonthName}:{" "}
+                      {formatCurrency2(topCategoryEntry[1])}, which is {topCategoryShare.toFixed(0)}% of your{" "}
+                      {formatCurrency2(monthIncomeFundedTotal)} total.
+                    </p>
+                  </li>
+                ))}
 
                 {savingsFundedExpenses.length > 0 && (
                   <li className="expense-insight-row expense-insight-success">
@@ -776,8 +798,13 @@ function Expenses() {
                   <li className="expense-insight-row expense-insight-info">
                     <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">info</span></span>
                     <p>
-                      Your spending is {trendPercent >= 0 ? "higher" : "lower"} than last month{" "}
-                      ({formatPercent0(trendPercent)}).
+                      {isCurrentMonth
+                        ? <>You have spent {formatCurrency2(monthIncomeFundedTotal)} by {dayOfMonth} {thisMonthName}.
+                            {" "}By {dayOfMonth} {prevMonthName} you had spent {formatCurrency2(comparePrevTotal)},
+                            {" "}so you are spending {Math.abs(trendPercent).toFixed(0)}% {trendPercent >= 0 ? "more" : "less"} than last month so far.</>
+                        : <>You spent {formatCurrency2(monthIncomeFundedTotal)} in {thisMonthName}, which is{" "}
+                            {Math.abs(trendPercent).toFixed(0)}% {trendPercent >= 0 ? "more" : "less"} than the{" "}
+                            {formatCurrency2(comparePrevTotal)} you spent in {prevMonthName}.</>}
                       {trendPercent >= 10 && " Consider reviewing your discretionary spending."}
                     </p>
                   </li>

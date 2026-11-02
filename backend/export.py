@@ -428,7 +428,7 @@ def _build_savings_goal_contributions_csv(user_id):
 # summaries and the contribution log have unrelated columns.
 _GROUP_FILES = {
     "transactions": [("Transactions.csv", _build_transactions_csv)],
-    "monthly_summary": [("Monthly_Summary.csv", _build_monthly_summary_csv)],
+    "monthly_summary": [("Monthly Summary.csv", _build_monthly_summary_csv)],
     "financial_analysis": [("financial_analysis.csv", _build_financial_analysis_csv)],
     "recommendations": [("recommendations.csv", _build_recommendations_csv)],
     "budgets": [("budgets.csv", _build_budgets_csv)],

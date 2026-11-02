@@ -57,6 +57,31 @@ const ChangeNote = ({ value1, value2, lowerIsBetter = false }) => {
 
 };
 
+// Change in a ratio, in percentage points
+const RatioNote = ({ value1, value2, lowerIsBetter = false }) => {
+
+  const delta = (value2 - value1) * 100;
+
+  if (Math.abs(delta) < 0.5) {
+    return <span className="compare-month-note">no change</span>;
+  }
+
+  const better = lowerIsBetter ? delta < 0 : delta > 0;
+
+  return (
+    <span className={`compare-month-note ${better ? "compare-month-note-good" : "compare-month-note-bad"}`}>
+      {delta > 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)} points {better ? "(better)" : "(worse)"}
+    </span>
+  );
+
+};
+
+const percent1 = (value) => `${(value * 100).toFixed(1)}%`;
+
+// "2026-09" -> "Sep", for the short "from ... in Sep" lines
+const shortMonth = (month) =>
+  ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(month.split("-")[1]) - 1];
+
 function CompareMonths({ period1, period2 }) {
 
   // Which part of the bars (Needs, Wants…) was tapped - shows that
@@ -79,7 +104,7 @@ function CompareMonths({ period1, period2 }) {
   const wantsLess = period1.wants - period2.wants;
 
   const boxes = [
-    { icon: "payments", label: "Money in", key: "income", lowerIsBetter: false },
+    { icon: "money_bag", label: "Money in", key: "income", lowerIsBetter: false },
     { icon: "savings", label: "You saved", key: "saving", lowerIsBetter: false },
     { icon: "shopping_bag", label: "Spent on wants", key: "wants", lowerIsBetter: true },
     { icon: "home", label: "Spent on needs", key: "needs", lowerIsBetter: true }
@@ -166,20 +191,62 @@ function CompareMonths({ period1, period2 }) {
         {boxes.map((box) => (
           <div className="compare-month-box" key={box.key}>
             <span className="compare-month-label"><span className="material-symbols-outlined inline-icon" aria-hidden="true">{box.icon}</span> {box.label}</span>
-            <span className="compare-month-value">
-              {formatCurrency(period1[box.key])} ➜ {formatCurrency(period2[box.key])}
-            </span>
+            <span className="compare-month-value">{formatCurrency(period2[box.key])}</span>
+            <span className="compare-month-from">from {formatCurrency(period1[box.key])} in {shortMonth(period1.month)}</span>
             <ChangeNote value1={period1[box.key]} value2={period2[box.key]} lowerIsBetter={box.lowerIsBetter} />
           </div>
         ))}
       </div>
 
-      <p className="compare-months-unnecessary">
-        <span className="material-symbols-outlined inline-icon" aria-hidden="true">shopping_bag</span> <strong>Unnecessary spending</strong> (wants above what&apos;s normal for your money):{" "}
-        <strong>{formatCurrency(period1.unnecessary_spending)} ➜ {formatCurrency(period2.unnecessary_spending)}</strong>
-        {period2.unnecessary_spending < period1.unnecessary_spending - 0.5 && <> - down {formatCurrency(period1.unnecessary_spending - period2.unnecessary_spending)}. Keep going! 👍</>}
-        {period2.unnecessary_spending > period1.unnecessary_spending + 0.5 && <> - up {formatCurrency(period2.unnecessary_spending - period1.unnecessary_spending)}.</>}
+      <p className="compare-months-title">What the model looked at</p>
+      <p className="compare-months-hint">
+        The three ratios used to decide Healthy, Moderate or Unhealthy.
       </p>
+
+      <div className="compare-months-grid">
+        {[
+          { icon: "savings", label: "Savings rate", key: "savings_rate", lowerIsBetter: false },
+          { icon: "receipt_long", label: "Expense ratio", key: "expense_ratio", lowerIsBetter: true },
+          { icon: "home", label: "Essential spending ratio", key: "essential_spending_ratio", lowerIsBetter: true }
+        ].filter((box) => typeof period1[box.key] === "number" && typeof period2[box.key] === "number").map((box) => (
+          <div className="compare-month-box" key={box.key}>
+            <span className="compare-month-label"><span className="material-symbols-outlined inline-icon" aria-hidden="true">{box.icon}</span> {box.label}</span>
+            <span className="compare-month-value">{percent1(period2[box.key])}</span>
+            <span className="compare-month-from">from {percent1(period1[box.key])} in {shortMonth(period1.month)}</span>
+            <RatioNote value1={period1[box.key]} value2={period2[box.key]} lowerIsBetter={box.lowerIsBetter} />
+          </div>
+        ))}
+      </div>
+
+      {(() => {
+
+        const before = period1.unnecessary_spending;
+        const after = period2.unnecessary_spending;
+        const tone = after < before - 0.5 ? "good" : after > before + 0.5 ? "bad" : before < 0.5 && after < 0.5 ? "good" : "same";
+
+        return (
+          <div className={`compare-months-unnecessary compare-months-unnecessary-${tone}`}>
+            <span className="material-symbols-outlined" aria-hidden="true">
+              {tone === "good" ? "check_circle" : tone === "bad" ? "warning" : "shopping_bag"}
+            </span>
+            <p>
+              <strong>Unnecessary spending</strong> (wants above what&apos;s normal for your income):{" "}
+              {before < 0.5 && after < 0.5 ? (
+                <>none in either month. Well done!</>
+              ) : (
+                <>
+                  <strong>{formatCurrency(before)}</strong> in {formatMonthLabel(period1.month)} and{" "}
+                  <strong>{formatCurrency(after)}</strong> in {formatMonthLabel(period2.month)}
+                  {after < before - 0.5 && <>, down {formatCurrency(before - after)}. Keep going!</>}
+                  {after > before + 0.5 && <>, up {formatCurrency(after - before)}.</>}
+                  {Math.abs(after - before) <= 0.5 && <>.</>}
+                </>
+              )}
+            </p>
+          </div>
+        );
+
+      })()}
 
       <p className="section-description how-it-works-note">Based on your Monthly Analysis for each month.</p>
 

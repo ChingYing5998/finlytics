@@ -7892,14 +7892,48 @@ select option {
 .compare-month-note-good { color: var(--success); }
 .compare-month-note-bad { color: var(--danger); }
 
+.compare-month-from {
+  font-size: 12px;
+  color: var(--text);
+}
+
 .compare-months-unnecessary {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--warning-bg);
+  background: var(--accent-bg);
   color: var(--text-h);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.6;
+
+  p {
+    margin: 0;
+  }
+
+  > .material-symbols-outlined {
+    font-size: 20px;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+}
+
+.compare-months-unnecessary-good {
+  background: var(--success-bg);
+
+  > .material-symbols-outlined {
+    color: var(--success);
+  }
+}
+
+.compare-months-unnecessary-bad {
+  background: var(--warning-bg);
+
+  > .material-symbols-outlined {
+    color: var(--warning);
+  }
 }
 
 @media (max-width: 640px) {
@@ -8349,8 +8383,8 @@ select option {
 
 .compare-months-part-detail {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
+  flex-direction: column;
+  gap: 4px;
   margin-top: 10px;
   padding: 10px 14px;
   border-radius: 10px;

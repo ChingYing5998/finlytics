@@ -403,13 +403,18 @@ def _build_compare_period(user_id, month):
     income = profile["Income"]
     wants = profile["Entertainment"] + profile["Eating_Out"]
 
-    # Unnecessary spending: wants above what's typical for this income
-    # (the dataset's Q75 for entertainment + eating out), the same
-    # measure the recommendations show
-    typical_wants_max = (
-        recommendation_reference["Entertainment_Ratio"]["q75"] +
-        recommendation_reference["EatingOut_Ratio"]["q75"]
-    ) * income
+    # Unnecessary spending: each want above what's typical for this
+    # income (the dataset's Q75 for entertainment, eating out and other
+    # spending), the same measure the recommendations show
+    from recommendation import commitment_references
+
+    misc_q75 = commitment_references()["Miscellaneous"]["q75"]
+
+    unnecessary = (
+        max(profile["Entertainment"] - recommendation_reference["Entertainment_Ratio"]["q75"] * income, 0)
+        + max(profile["Eating_Out"] - recommendation_reference["EatingOut_Ratio"]["q75"] * income, 0)
+        + max(profile["Miscellaneous"] - misc_q75 * income, 0)
+    )
 
     return {
         "month": month,
@@ -423,8 +428,10 @@ def _build_compare_period(user_id, month):
         "needs": profile["Essential_Spending"],
         "wants": wants,
         "other": profile["Miscellaneous"],
-        "saving": profile["Desired_Savings"],
-        "unnecessary_spending": max(wants - typical_wants_max, 0)
+        # What could actually be saved (the target, capped at what was
+        # left after spending), the same savings the analysis used
+        "saving": profile.get("Affordable_Savings", profile["Desired_Savings"]),
+        "unnecessary_spending": unnecessary
     }
 
 

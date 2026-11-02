@@ -530,6 +530,34 @@ select option {
   gap: 14px;
 }
 
+.behaviour-banner-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.behaviour-banner-confidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding-left: 16px;
+  border-left: 1px solid currentColor;
+  border-left-color: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.behaviour-banner-confidence-value {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.behaviour-banner-confidence-label {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .behaviour-banner-icon {
   width: 44px;
   height: 44px;

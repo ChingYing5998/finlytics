@@ -1351,10 +1351,20 @@ function Dashboard() {
                   <span className="material-symbols-outlined" aria-hidden="true">{behaviourMeta.face}</span>
                 </span>
 
-                <div>
+                <div className="behaviour-banner-text">
                   <p className="behaviour-banner-title">{behaviour}</p>
                   <p className="behaviour-banner-caption">{BEHAVIOUR_SHORT_CAPTIONS[behaviour]}</p>
                 </div>
+
+                {/* How sure the model is, on the right */}
+                {typeof summary.ai_insight[`${behaviour}_probability`] === "number" && (
+                  <div className="behaviour-banner-confidence">
+                    <span className="behaviour-banner-confidence-value">
+                      {formatPercent1(summary.ai_insight[`${behaviour}_probability`])}
+                    </span>
+                    <span className="behaviour-banner-confidence-label">Confidence</span>
+                  </div>
+                )}
 
               </div>
 
@@ -1374,15 +1384,8 @@ function Dashboard() {
 
 
               <p className="ai-card-meta">
-                {typeof summary.ai_insight[`${behaviour}_probability`] === "number" && (
-                  <>Confidence {formatPercent1(summary.ai_insight[`${behaviour}_probability`])} · </>
-                )}
                 Analysed for {monthLabel}
               </p>
-
-              <Link to="/quick-analysis" className="card-wide-button">
-                Try different amounts in Quick Analysis
-              </Link>
 
             </>
 

@@ -76,6 +76,20 @@ function ExportReportModal({ userId, onClose }) {
     ? `from_month=${customFrom}&to_month=${customTo}`
     : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`);
 
+  // "Jun 2026 to Nov 2026" (or "Nov 2026" for one month), the same
+  // period label the backend puts in the file names inside the ZIP
+  const periodLabel = () => {
+    const label = (monthStr) => {
+      const [year, month] = monthStr.split("-").map(Number);
+      return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1]} ${year}`;
+    };
+    const last = periodMode === "custom" ? customTo : todayMonthStr();
+    const first = periodMode === "custom"
+      ? customFrom
+      : shiftMonthStr(last, 1 - { this_month: 1, last_3: 3, last_6: 6 }[periodMode]);
+    return first === last ? label(last) : `${label(first)} to ${label(last)}`;
+  };
+
   const downloadBlob = (blob, filename) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -103,7 +117,7 @@ function ExportReportModal({ userId, onClose }) {
         throw new Error(data.error || "Export failed.");
       }
 
-      downloadBlob(await response.blob(), `Finlytics_Data_${new Date().toISOString().slice(0, 10)}.zip`);
+      downloadBlob(await response.blob(), `Finlytics Data ${periodLabel()}.zip`);
       onClose();
 
     }

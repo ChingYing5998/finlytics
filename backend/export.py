@@ -427,16 +427,34 @@ def _build_savings_goal_contributions_csv(user_id):
 # Savings Goals is the only group that spans two files, since goal
 # summaries and the contribution log have unrelated columns.
 _GROUP_FILES = {
-    "transactions": [("Transactions.csv", _build_transactions_csv)],
-    "monthly_summary": [("Monthly Summary.csv", _build_monthly_summary_csv)],
-    "financial_analysis": [("financial_analysis.csv", _build_financial_analysis_csv)],
-    "recommendations": [("recommendations.csv", _build_recommendations_csv)],
-    "budgets": [("budgets.csv", _build_budgets_csv)],
+    "transactions": [("Transactions", _build_transactions_csv)],
+    "monthly_summary": [("Monthly Summary", _build_monthly_summary_csv)],
+    "financial_analysis": [("financial_analysis", _build_financial_analysis_csv)],
+    "recommendations": [("recommendations", _build_recommendations_csv)],
+    "budgets": [("budgets", _build_budgets_csv)],
     "savings_goals": [
-        ("savings_goals.csv", _build_savings_goals_csv),
-        ("savings_goal_contributions.csv", _build_savings_goal_contributions_csv)
+        ("savings_goals", _build_savings_goals_csv),
+        ("savings_goal_contributions", _build_savings_goal_contributions_csv)
     ]
 }
+
+
+MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def _period_label(month_list):
+    """ "Jun 2026 to Nov 2026", "Nov 2026" for one month, or "All Months". """
+
+    if not month_list:
+        return "All Months"
+
+    def label(month):
+        year, number = month.split("-")
+        return f"{MONTH_SHORT[int(number) - 1]} {year}"
+
+    first, last = min(month_list), max(month_list)
+
+    return label(first) if first == last else f"{label(first)} to {label(last)}"
 
 
 # Keeps only the rows in the chosen period - by the file's "Date" or
@@ -511,6 +529,9 @@ def export_data():
     except ValueError:
         return jsonify({"error": "from_month and to_month must be in YYYY-MM format."}), 400
 
+    # The period in every file name, e.g. "Transactions Jun 2026 to Nov 2026.csv"
+    period_label = _period_label(month_list)
+
     try:
 
         buffer = io.BytesIO()
@@ -518,7 +539,9 @@ def export_data():
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
 
             for group in groups:
-                for filename, builder in _GROUP_FILES[group]:
+                for base_name, builder in _GROUP_FILES[group]:
+
+                    filename = f"{base_name} {period_label}.csv" if base_name[0].isupper() else f"{base_name}.csv"
 
                     try:
                         zip_file.writestr(filename, _filter_csv_to_months(builder(user_id), month_list))
@@ -541,7 +564,7 @@ def export_data():
             buffer,
             mimetype="application/zip",
             as_attachment=True,
-            download_name=f"Finlytics_Export_{date.today().isoformat()}.zip"
+            download_name=f"Finlytics Data {period_label}.zip"
         )
 
     except Exception as error:

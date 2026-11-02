@@ -1394,9 +1394,6 @@ function Dashboard() {
               <Link to="/ai-analysis" className="predict-button dashboard-link-button">
                 Analyse My Spending
               </Link>
-              <Link to="/quick-analysis" className="card-wide-button">
-                Or try Quick Analysis with your own amounts
-              </Link>
             </div>
 
           )}

@@ -57,7 +57,9 @@ function SavingsRateChart({ months, range }) {
 
   const [hovered, setHovered] = useState(null);
 
-  const maxRate = Math.max(0.25, range.q75 + 0.05, ...months.map((entry) => entry.savings_rate || 0));
+  // Top of the chart: the next 5% step above the highest value
+  const highest = Math.max(0.2, range.q75 + 0.05, ...months.map((entry) => entry.savings_rate || 0));
+  const maxRate = Math.ceil((highest + 0.001) / 0.05) * 0.05;
   const plotWidth = WIDTH - PAD.left - PAD.right;
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
   const step = months.length > 1 ? plotWidth / (months.length - 1) : 0;
@@ -65,7 +67,11 @@ function SavingsRateChart({ months, range }) {
   const x = (index) => PAD.left + (months.length > 1 ? index * step : plotWidth / 2);
   const y = (rate) => PAD.top + plotHeight - (rate / maxRate) * plotHeight;
 
-  const ticks = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4].filter((tick) => tick <= maxRate + 0.001);
+  const tickStep = maxRate > 0.5 ? 0.1 : 0.05;
+  const ticks = Array.from(
+    { length: Math.round(maxRate / tickStep) + 1 },
+    (_, index) => Math.round(index * tickStep * 100) / 100
+  );
 
   // Line segments only join months that both have a savings rate
   const segments = [];
@@ -143,10 +149,16 @@ function SavingsRateChart({ months, range }) {
         </div>
       )}
 
-      <p className="progress-legend">
-        <span className="progress-legend-line" /> Your savings rate
-        <span className="progress-legend-band" /> Healthy users usually save {percent1(range.q25)} to {percent1(range.q75)}
-      </p>
+      <div className="progress-legend">
+        <span className="progress-legend-item">
+          <span className="progress-legend-line" />
+          Your savings rate
+        </span>
+        <span className="progress-legend-item">
+          <span className="progress-legend-band" />
+          Healthy users usually save {percent1(range.q25)} to {percent1(range.q75)}
+        </span>
+      </div>
 
     </div>
 
@@ -207,7 +219,7 @@ function ProgressSection({ userId }) {
 
       </div>
 
-      <div className="dashboard-grid-row">
+      <div className="progress-cards">
 
         <div className="card">
           <h3>Savings rate by month</h3>

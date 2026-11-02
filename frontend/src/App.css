@@ -8439,6 +8439,21 @@ button.card-header-link {
   }
 }
 
+.progress-cards {
+  display: grid;
+  /* Side by side on wide screens, one under the other when there is
+     not enough room for both */
+  grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 520px) {
+  .progress-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
 .progress-chart {
   position: relative;
 
@@ -8507,7 +8522,7 @@ button.card-header-link {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 6px 18px;
   margin: 8px 0 0;
   font-size: 12px;
   color: var(--text);
@@ -8519,10 +8534,16 @@ button.card-header-link {
   background: var(--accent);
 }
 
+.progress-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
 .progress-legend-band {
   width: 16px;
   height: 10px;
-  margin-left: 10px;
   border-radius: 3px;
   background: var(--success);
   opacity: 0.25;
@@ -8530,7 +8551,7 @@ button.card-header-link {
 
 .progress-history {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 10px 6px;
   margin-top: 6px;
 }

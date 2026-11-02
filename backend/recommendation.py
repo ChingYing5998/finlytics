@@ -78,7 +78,11 @@ def commitment_references():
 
     if all(saved.values()):
         _commitment_references = {
-            category: {"q25": float(values["q25"]), "q75": float(values["q75"])}
+            category: {
+                "q25": float(values["q25"]),
+                "median": float(values.get("median", (values["q25"] + values["q75"]) / 2)),
+                "q75": float(values["q75"])
+            }
             for category, values in saved.items()
         }
         return _commitment_references
@@ -105,6 +109,7 @@ def commitment_references():
 
         _commitment_references[category] = {
             "q25": float(ratios.quantile(0.25)),
+            "median": float(ratios.quantile(0.5)),
             "q75": float(ratios.quantile(0.75))
         }
 
@@ -115,6 +120,7 @@ def commitment_references():
 
     _commitment_references["Miscellaneous"] = {
         "q25": float(misc_ratios.quantile(0.25)),
+        "median": float(misc_ratios.quantile(0.5)),
         "q75": float(misc_ratios.quantile(0.75))
     }
 

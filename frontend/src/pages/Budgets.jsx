@@ -908,6 +908,9 @@ function Budgets() {
           categories={categories}
           currentValues={currentValuesForModal()}
           recommendedAmounts={summary?.recommended_amounts || {}}
+          recommendedRanges={summary?.recommended_ranges || {}}
+          recommendationIncome={summary?.recommendation_income || 0}
+          recommendationIncomeMonth={summary?.recommendation_income_month || null}
           onClose={() => setModalState(null)}
           onSaved={() => { loadBudgets(); setModalState(null); }}
         />

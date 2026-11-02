@@ -10,7 +10,7 @@ const mondayIndex = (jsDay) => (jsDay + 6) % 7;
 const pad2 = (n) => String(n).padStart(2, "0");
 
 const formatCurrency = (amount) =>
-  `RM${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 
 // How much of one expense came out of this month's income vs money

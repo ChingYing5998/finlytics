@@ -15,6 +15,7 @@ const FREQUENCY_UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
 
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })}`;
 

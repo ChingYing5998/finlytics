@@ -16,6 +16,7 @@ const today = () => {
 
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })}`;
 
@@ -229,14 +230,14 @@ function AddExpenseModal({
         if (used > 1) {
           showToast({
             tone: "danger",
-            text: `Heads up! You're RM${Math.round(row.actual_amount - row.budget_amount).toLocaleString()} over your ${label} budget this month.`
+            text: `Heads up! You're ${formatCurrency(row.actual_amount - row.budget_amount)} over your ${label} budget this month.`
           });
         }
 
         else if (used >= 0.8) {
           showToast({
             tone: "warning",
-            text: `Heads up! You've used ${Math.round(used * 100)}% of your ${label} budget this month.`
+            text: `Heads up! You've used ${(used * 100).toFixed(1)}% of your ${label} budget this month.`
           });
         }
 

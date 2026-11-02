@@ -132,7 +132,7 @@ def commitment_references():
 # ==========================================================
 
 def format_currency(amount):
-    return f"RM{amount:,.0f}"
+    return f"RM{amount:,.2f}"
 
 
 def format_percent(ratio):

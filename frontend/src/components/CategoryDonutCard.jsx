@@ -63,7 +63,7 @@ function CategoryDonutCard({
   prevMonthLoading,
   donutRange,
   onDonutRangeChange,
-  decimals = 0
+  decimals = 2
 }) {
 
   const formatCurrency = (amount) =>

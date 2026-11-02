@@ -108,7 +108,7 @@ const TrendBadge = ({ percent }) => {
 
   return (
     <span className={`trend-badge ${isUp ? "trend-badge-up" : "trend-badge-down"}`}>
-      {isUp ? "▲" : "▼"} {Math.abs(percent).toFixed(0)}%
+      {isUp ? "▲" : "▼"} {Math.abs(percent).toFixed(1)}%
     </span>
   );
 
@@ -561,7 +561,6 @@ function Dashboard() {
   // already has - the latest AI result, the month's biggest category,
   // and the single most useful next step (an over-budget category
   // first, then one close to its limit, then a pending savings goal).
-  const roundedRM = (amount) => `RM${Math.round(amount).toLocaleString()}`;
 
   const focusTotals = {};
   monthExpenses.forEach((expense) => {
@@ -588,11 +587,11 @@ function Dashboard() {
   );
 
   const focusAction = focusOver
-    ? <>{getCategoryMeta(focusOver.category).label} is <strong>{roundedRM(focusOver.actual_amount - focusOver.budget_amount)} over</strong> its budget, so try to hold back on it for the rest of the month.</>
+    ? <>{getCategoryMeta(focusOver.category).label} is <strong>{formatCurrency(focusOver.actual_amount - focusOver.budget_amount)} over</strong> its budget, so try to hold back on it for the rest of the month.</>
     : focusNear
-      ? <>{getCategoryMeta(focusNear.category).label} has used <strong>{Math.round(focusNear.used * 100)}%</strong> of its budget. Keep an eye on it.</>
+      ? <>{getCategoryMeta(focusNear.category).label} has used <strong>{(focusNear.used * 100).toFixed(1)}%</strong> of its budget. Keep an eye on it.</>
       : focusGoal
-        ? <>Add <strong>{roundedRM(focusGoal.period_remaining)}</strong> to your {focusGoal.name} goal {GOAL_PERIOD_PHRASE[focusGoal.contribution_frequency] || "this month"}.</>
+        ? <>Add <strong>{formatCurrency(focusGoal.period_remaining)}</strong> to your {focusGoal.name} goal {GOAL_PERIOD_PHRASE[focusGoal.contribution_frequency] || "this month"}.</>
         : focusBudgets.length > 0
           ? <>You&apos;re within all your budgets. Keep it up.</>
           : <>Set a budget to get a spending target here.</>;
@@ -1001,7 +1000,7 @@ function Dashboard() {
               {behaviour && <>Your latest analysis says your spending is <strong>{behaviour}</strong>. </>}
               {focusTop && (
                 <>Your biggest spending this month is <strong>{getCategoryMeta(focusTop[0]).label}</strong>{" "}
-                ({Math.round((focusTop[1] / focusTotal) * 100)}%). </>
+                ({((focusTop[1] / focusTotal) * 100).toFixed(1)}%). </>
               )}
               {focusAction}
             </p>

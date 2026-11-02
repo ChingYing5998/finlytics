@@ -32,7 +32,8 @@ export const BEHAVIOUR_META = {
 
 export const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
-    maximumFractionDigits: 0
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   })}`;
 
 export const formatPercent = (ratio) =>

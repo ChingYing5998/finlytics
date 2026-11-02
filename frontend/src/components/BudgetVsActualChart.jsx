@@ -8,7 +8,7 @@ const shortLabel = (name) => {
 };
 
 const formatCurrency = (amount) =>
-  `RM${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 
 // Hover (desktop) / tap (touch) tooltip per bar, matching the pattern

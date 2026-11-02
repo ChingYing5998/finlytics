@@ -4,7 +4,7 @@ import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 
 const formatCurrency = (amount) =>
-  `RM${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 
 function BudgetHistoryModal({ userId, onClose }) {
@@ -65,7 +65,7 @@ function BudgetHistoryModal({ userId, onClose }) {
                       <span className={`status-badge ${
                         row.utilisation > 1 ? "badge-unhealthy" : row.utilisation >= 0.8 ? "badge-moderate" : "badge-healthy"
                       }`}>
-                        {Math.round(row.utilisation * 100)}%
+                        {(row.utilisation * 100).toFixed(1)}%
                       </span>
                     ) : "—"}
                   </td>

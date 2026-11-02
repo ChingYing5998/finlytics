@@ -28,7 +28,8 @@ const FREQUENCY_UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
 
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
-    maximumFractionDigits: 0
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   })}`;
 
 // Date/toISOString converts to UTC, which silently shifts the

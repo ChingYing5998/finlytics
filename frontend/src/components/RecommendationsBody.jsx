@@ -594,13 +594,6 @@ function RecommendationsBody({
                   const usualMax = item.reference_range.q75 * income;
                   const above = Math.max(item.amount - usualMax, 0);
 
-                  // Bar: the whole bar is the larger of spent and usual; the
-                  // usual part is blue-grey and anything above it is orange
-                  const scale = Math.max(item.amount, usualMax, 1);
-                  const usualWidth = (Math.min(item.amount, usualMax) / scale) * 100;
-                  const overWidth = (above / scale) * 100;
-                  const markerLeft = (usualMax / scale) * 100;
-
                   return (
 
                     <div className="unnecessary-card" key={item.category}>
@@ -614,17 +607,17 @@ function RecommendationsBody({
                         )}
                       </div>
 
-                      <div className="unnecessary-bar" aria-hidden="true">
-                        <span className="unnecessary-bar-usual" style={{ width: `${usualWidth}%` }} />
-                        {overWidth > 0 && (
-                          <span className="unnecessary-bar-over" style={{ width: `${overWidth}%` }} />
-                        )}
-                        <span className="unnecessary-bar-marker" style={{ left: `${markerLeft}%` }} />
-                      </div>
-
-                      <div className="unnecessary-bar-labels">
-                        <span>You spent <strong>{formatCurrency(item.amount)}</strong></span>
-                        <span>Usual: up to <strong>{formatCurrency(usualMax)}</strong></span>
+                      <div className="unnecessary-figures">
+                        <div>
+                          <span className="unnecessary-figure-label">You spent</span>
+                          <span className={`unnecessary-figure-value ${above > 0 ? "unnecessary-figure-over" : ""}`}>
+                            {formatCurrency(item.amount)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="unnecessary-figure-label">Most people spend</span>
+                          <span className="unnecessary-figure-value">{formatCurrency(usualMax)} or less</span>
+                        </div>
                       </div>
 
                       {item.status === "Reduce" && (

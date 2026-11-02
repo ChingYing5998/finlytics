@@ -85,7 +85,7 @@ function AIAnalysis() {
           <>
 
             <p className="section-description">
-              Your {formatMonthLabel(month)} spending data is ready for analysis.
+              When you&apos;re ready, analyse your {formatMonthLabel(month)} spending.
             </p>
 
             <button
@@ -112,27 +112,47 @@ function AIAnalysis() {
 
       {error && (
 
-        <section className="card error-card">
+        error.includes("No income has been logged") ? (
 
-          <h2>
-            Error
-          </h2>
+          // Missing income is something the user can fix, so it's shown
+          // as a friendly next step rather than an error
+          <section className="card analysis-notice">
 
-          <p>
-            {error}
-          </p>
+            <span className="analysis-notice-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">payments</span>
+            </span>
 
-          {error.includes("No income has been logged") && (
+            <div className="analysis-notice-body">
+              <p className="analysis-notice-title">No income logged for {formatMonthLabel(month)}</p>
+              <p className="analysis-notice-text">
+                The analysis compares your spending with your income, so add this month&apos;s
+                income first. You can also turn on Recurring Income in Settings so it&apos;s added
+                automatically every month.
+              </p>
+            </div>
 
-            <p className="section-description">
-              <Link to="/expenses">
-                Log some income for {formatMonthLabel(month)}
-              </Link>
-            </p>
+            <Link to="/expenses" className="predict-button predict-button--compact analysis-notice-button">
+              Log Income
+            </Link>
 
-          )}
+          </section>
 
-        </section>
+        ) : (
+
+          <section className="card analysis-notice analysis-notice-error">
+
+            <span className="analysis-notice-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">error</span>
+            </span>
+
+            <div className="analysis-notice-body">
+              <p className="analysis-notice-title">The analysis could not be completed</p>
+              <p className="analysis-notice-text">{error}</p>
+            </div>
+
+          </section>
+
+        )
 
       )}
 

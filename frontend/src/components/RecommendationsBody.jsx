@@ -569,13 +569,21 @@ function RecommendationsBody({
 
             <>
 
-              <div className="unnecessary-hero unnecessary-hero-high">
-                <p>You could save up to</p>
-                <p className="unnecessary-hero-amount">{formatCurrency(wantsExcess)} a month</p>
-                <p>
-                  if you spent on eating out, entertainment and other spending like most people with the same
-                  monthly money (income or allowance) as you.
-                </p>
+              <div className="unnecessary-summary">
+
+                <span className="unnecessary-summary-icon">
+                  <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+                </span>
+
+                <div className="unnecessary-summary-text">
+                  <p className="unnecessary-summary-label">You could save up to</p>
+                  <p className="unnecessary-summary-amount">{formatCurrency(wantsExcess)} <span>a month</span></p>
+                  <p className="unnecessary-summary-sub">
+                    if you spent on eating out, entertainment and other spending like most people with
+                    the same monthly money (income or allowance) as you.
+                  </p>
+                </div>
+
               </div>
 
               <div className="unnecessary-card-grid">
@@ -586,44 +594,57 @@ function RecommendationsBody({
                   const usualMax = item.reference_range.q75 * income;
                   const above = Math.max(item.amount - usualMax, 0);
 
+                  // Bar: the whole bar is the larger of spent and usual; the
+                  // usual part is blue-grey and anything above it is orange
+                  const scale = Math.max(item.amount, usualMax, 1);
+                  const usualWidth = (Math.min(item.amount, usualMax) / scale) * 100;
+                  const overWidth = (above / scale) * 100;
+                  const markerLeft = (usualMax / scale) * 100;
+
                   return (
 
                     <div className="unnecessary-card" key={item.category}>
 
-                      <h4 className="category-label-with-icon"><CategoryIcon category={item.category} size={28} />{meta.label}</h4>
+                      <div className="unnecessary-card-header">
+                        <h4 className="category-label-with-icon"><CategoryIcon category={item.category} size={28} />{meta.label}</h4>
+                        {above > 0 ? (
+                          <span className="unnecessary-pill unnecessary-pill-over">+{formatCurrency(above)} over</span>
+                        ) : (
+                          <span className="unnecessary-pill unnecessary-pill-ok">Normal</span>
+                        )}
+                      </div>
 
-                      <p>You spent <strong>{formatCurrency(item.amount)}</strong> this month.</p>
-                      <p>
-                        Most people with <strong>{formatCurrency(income)} a month</strong> spend{" "}
-                        <strong>{formatCurrency(usualMax)} or less</strong> on this.
-                      </p>
+                      <div className="unnecessary-bar" aria-hidden="true">
+                        <span className="unnecessary-bar-usual" style={{ width: `${usualWidth}%` }} />
+                        {overWidth > 0 && (
+                          <span className="unnecessary-bar-over" style={{ width: `${overWidth}%` }} />
+                        )}
+                        <span className="unnecessary-bar-marker" style={{ left: `${markerLeft}%` }} />
+                      </div>
 
-                      {above > 0 ? (
-                        <p className="unnecessary-card-more">➜ {formatCurrency(above)} more than usual</p>
-                      ) : (
-                        <p className="unnecessary-card-ok">✓ This is normal</p>
-                      )}
+                      <div className="unnecessary-bar-labels">
+                        <span>You spent <strong>{formatCurrency(item.amount)}</strong></span>
+                        <span>Usual: up to <strong>{formatCurrency(usualMax)}</strong></span>
+                      </div>
 
                       {item.status === "Reduce" && (
                         <div className="unnecessary-card-tip">
-                          {/* The plan cuts by 25% at a time, so a big gap is a
-                              first step rather than the whole way to usual */}
-                          {item.suggested_amount > usualMax ? (
-                            <>
-                              💡 <strong>First step:</strong> try spending{" "}
-                              <strong>{formatCurrency(item.suggested_amount)}</strong> next month (25% less) and you&apos;ll
-                              save <strong>{formatCurrency(item.redirected_amount)}</strong>. Keep going until you
-                              reach about <strong>{formatCurrency(usualMax)}</strong>.
-                            </>
-                          ) : (
-                            <>
-                              💡 Try spending <strong>{formatCurrency(item.suggested_amount)}</strong> next month
-                              (25% less), you&apos;ll save <strong>{formatCurrency(item.redirected_amount)}</strong> and
-                              be back in the usual range.
-                            </>
-                          )}
-                          <br />
-                          {CATEGORY_TIPS[item.category]}
+                          <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                          <div>
+                            {/* The plan cuts by 25% at a time, so a big gap is a
+                                first step rather than the whole way to usual */}
+                            <p className="unnecessary-card-tip-title">
+                              {item.suggested_amount > usualMax ? "First step next month" : "Next month"}
+                            </p>
+                            <p>
+                              Try spending <strong>{formatCurrency(item.suggested_amount)}</strong> (25% less) to
+                              save <strong>{formatCurrency(item.redirected_amount)}</strong>
+                              {item.suggested_amount > usualMax
+                                ? <>, then keep going until you reach about <strong>{formatCurrency(usualMax)}</strong>.</>
+                                : <> and be back in the usual range.</>}
+                            </p>
+                            <p className="unnecessary-card-tip-advice">{CATEGORY_TIPS[item.category]}</p>
+                          </div>
                         </div>
                       )}
 
@@ -665,7 +686,7 @@ function RecommendationsBody({
 
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
-            <span className="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+            <span className="material-symbols-outlined" aria-hidden="true">star</span>
           </span>
           Your Top Recommendations
         </h3>

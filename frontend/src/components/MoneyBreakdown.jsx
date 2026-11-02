@@ -194,7 +194,7 @@ function MoneyBreakdown({ result }) {
       <h3>Where Your Money Goes</h3>
 
       <p className="money-income">
-        <span className="material-symbols-outlined inline-icon" aria-hidden="true">payments</span> Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
+        <span className="material-symbols-outlined inline-icon" aria-hidden="true">money_bag</span> Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
       </p>
 
       <div className="money-donut-layout">

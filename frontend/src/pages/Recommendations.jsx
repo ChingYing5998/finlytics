@@ -16,7 +16,7 @@ function Recommendations() {
   if (!result) {
     return (
       <section className="card">
-        <h2>💡 Personalised Financial Recommendations</h2>
+        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">lightbulb</span></span> Personalised Financial Recommendations</h2>
 
         <p className="section-description">
           Run a Monthly Analysis first to see your personalised
@@ -35,7 +35,7 @@ function Recommendations() {
       <div className="recommendations-header-row">
 
         <div>
-          <h2>💡 Personalised Financial Recommendations</h2>
+          <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">lightbulb</span></span> Personalised Financial Recommendations</h2>
           <p className="section-description">
             Based on your spending behaviour analysis for{" "}
             {formatMonthLabel(result.month || month)}, here are some

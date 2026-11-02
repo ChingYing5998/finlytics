@@ -3446,6 +3446,36 @@ select option {
   container-type: inline-size;
 }
 
+/* The three cards in this row line their headers up on one line:
+   same height, no extra title margin, same-sized dropdowns */
+.dashboard-grid-row-3 > .card > :is(.trend-chart-card-header, .category-donut-header, .card-header-row) {
+  flex-wrap: nowrap;
+  min-height: 36px;
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  select {
+    flex-shrink: 0;
+    padding: 7px 28px 7px 10px;
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+}
+
+/* Narrow cards: a slightly smaller title so it still fits on one
+   line beside the dropdown */
+@container (max-width: 460px) {
+  :is(.trend-chart-card-header, .category-donut-header, .card-header-row) h3 {
+    font-size: 17px;
+    gap: 8px;
+  }
+}
+
 /* ---- Budget progress + savings goals cards ---- */
 
 .dashboard-progress-summary {

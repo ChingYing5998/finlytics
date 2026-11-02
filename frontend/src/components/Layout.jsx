@@ -2,7 +2,6 @@ import { NavLink, Navigate, Outlet } from "react-router-dom";
 
 import { useAuth } from "../context/useAuth";
 import BrandMark from "./BrandMark";
-import ThemeToggle from "./ThemeToggle";
 import Toast from "./Toast";
 
 
@@ -11,7 +10,7 @@ const NAV_ITEMS = [
   { to: "/expenses", label: "Expenses" },
   { to: "/budgets", label: "Budgets" },
   { to: "/savings-goals", label: "Savings Goals" },
-  { to: "/ai-analysis", label: "AI Analysis" },
+  { to: "/ai-analysis", label: "Monthly Analysis" },
   { to: "/quick-analysis", label: "Quick Analysis" },
   { to: "/financial-history", label: "Financial History" },
   { to: "/how-it-works", label: "How It Works" },
@@ -67,8 +66,6 @@ function Layout() {
           ))}
 
         </nav>
-
-        <ThemeToggle />
 
         <div className="sidebar-user">
 

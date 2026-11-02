@@ -157,7 +157,7 @@ function Signup() {
 
               <p className="section-description">
                 This page will update on its own once you've clicked
-                the link - no need to come back and refresh.
+                the link, so there's no need to come back and refresh.
               </p>
 
               {result.verify_link && (
@@ -198,7 +198,7 @@ function Signup() {
 
         <p className="section-description">
           Sign up to start tracking your finances and get
-          AI-powered spending insights.
+          Smart spending insights.
         </p>
 
         <form onSubmit={handleSubmit}>

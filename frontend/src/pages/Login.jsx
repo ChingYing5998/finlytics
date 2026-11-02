@@ -389,7 +389,7 @@ function Login() {
                 resendStatus.startsWith("dev:") ? (
 
                   <p className="form-success">
-                    Email sending isn't set up yet - here's your
+                    Email sending isn't set up yet. Here's your
                     verification link:{" "}
                     <Link to={resendStatus.slice(4)}>
                       Verify your email

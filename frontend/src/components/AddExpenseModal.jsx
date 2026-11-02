@@ -5,7 +5,7 @@ import CurrencyField from "./CurrencyField";
 import CreateCategoryModal from "./CreateCategoryModal";
 import CategoryIcon from "./CategoryIcon";
 import { showToast } from "./toastEvents";
-import { categoryLabel } from "./categorySymbols";
+import { categoryHint, categoryLabel } from "./categorySymbols";
 
 // Date/toISOString converts to UTC, which silently shifts the
 // calendar date by a day in any timezone ahead or behind UTC.
@@ -363,6 +363,10 @@ function AddExpenseModal({
 
             </div>
 
+            {formData.category && (
+              <p className="form-hint">{categoryHint(formData.category)}</p>
+            )}
+
           </div>
 
           <button
@@ -441,9 +445,12 @@ function AddExpenseModal({
           )}
 
           {activeType === "Expense" && hasLockedGoals && !selectedGoal && (
-            <p className="form-hint">
-              💡 Other goals still in progress aren't listed here - their savings
-              become spendable once each one is fully funded.
+            <p className="form-hint form-hint-with-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">info</span>
+              <span>
+                Money in savings goals that are still in progress can&apos;t be used for
+                expenses yet. It becomes available once the goal is fully funded.
+              </span>
             </p>
           )}
 

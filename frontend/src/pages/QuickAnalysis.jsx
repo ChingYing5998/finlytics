@@ -13,8 +13,8 @@ import "../App.css";
 // into the three model features (Savings_Rate, Expense_Ratio,
 // Essential_Spending_Ratio) in preprocessing.py. Healthcare,
 // Education, Insurance and Loan Repayment count as needs - leave them
-// at 0 if you don't pay them. Other spending is shown in the total
-// but is not a model input (same as the notebook).
+// at 0 if you don't pay them. Other spending (e.g. gifts, haircuts)
+// is also a model input (Feature Set E + Miscellaneous).
 const FIELDS = [
   { key: "Income", label: "Monthly Income" },
   { key: "Desired_Savings", label: "Desired Monthly Savings" },
@@ -28,7 +28,7 @@ const FIELDS = [
   { key: "Education", label: "Education" },
   { key: "Insurance", label: "Insurance" },
   { key: "Loan_Repayment", label: "Loan Repayment" },
-  { key: "Miscellaneous", label: "Other spending (optional, e.g. gifts, haircuts)" }
+  { key: "Miscellaneous", label: "Other Spending (e.g. gifts, haircuts)" }
 ];
 
 const EMPTY_FORM = Object.fromEntries(FIELDS.map((field) => [field.key, ""]));

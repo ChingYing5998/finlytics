@@ -18,11 +18,108 @@ from database import (
     split_expense_by_funding_source,
     ensure_recurring_income_for_month,
     get_income_total,
-    get_savings_goal
+    get_savings_goal,
+    previous_month_str
 )
 
 
 budgets_bp = Blueprint("budgets", __name__)
+
+
+# ==========================================================
+# Recommended Budgets (from the dataset)
+# ==========================================================
+# Recommended budget = the user's monthly income x the median share of
+# income that users in the training dataset spend on that category,
+# with the 25th-75th percentile shown as the usual range. These are the
+# same reference values as the personalised recommendations
+# (recommendation.py), so budgets and recommendations agree.
+# Education and Loan_Repayment are only recommended to users who have
+# paid them in the last 3 months (the dataset ranges only count payers).
+# User-created categories have no dataset range, so they get none.
+
+# Budget category -> reference key in recommendation_reference.pkl
+REFERENCE_KEYS = {
+    "Rent": "Rent_Ratio",
+    "Groceries": "Groceries_Ratio",
+    "Transport": "Transport_Ratio",
+    "Utilities": "Utilities_Ratio",
+    "Entertainment": "Entertainment_Ratio",
+    "Eating_Out": "EatingOut_Ratio"
+}
+
+# Budget category -> key in recommendation.commitment_references()
+COMMITMENT_KEYS = {
+    "Healthcare": "Healthcare",
+    "Education": "Education",
+    "Insurance": "Insurance",
+    "Loan_Repayment": "Loan_Repayment",
+    "Others": "Miscellaneous"
+}
+
+PAYERS_ONLY = {"Education", "Loan_Repayment"}
+
+
+def _round_to(amount, step=5):
+    return round(amount / step) * step
+
+
+def dataset_recommended_budgets(user_id, month):
+
+    from recommendation import recommendation_reference, commitment_references
+
+    # This month's income, or last month's while this month has none
+    income_month = month
+    income = get_income_total(user_id, month)
+
+    if income <= 0:
+        income_month = previous_month_str(month)
+        income = get_income_total(user_id, income_month)
+
+    if income <= 0:
+        return {"amounts": {}, "ranges": {}, "income": 0, "income_month": None}
+
+    # Categories paid in the last 3 months (for the payers-only ones)
+    paid_recently = {
+        category for category, total in get_recommended_budgets(user_id, month).items()
+        if total > 0
+    }
+
+    references = {
+        category: recommendation_reference.get(key)
+        for category, key in REFERENCE_KEYS.items()
+    }
+
+    commitments = commitment_references()
+
+    for category, key in COMMITMENT_KEYS.items():
+        references[category] = commitments.get(key)
+
+    amounts = {}
+    ranges = {}
+
+    for category, reference in references.items():
+
+        if not reference:
+            continue
+
+        if category in PAYERS_ONLY and category not in paid_recently:
+            continue
+
+        median = reference.get("median", (reference["q25"] + reference["q75"]) / 2)
+
+        amounts[category] = _round_to(income * float(median))
+        ranges[category] = {
+            "low": _round_to(income * float(reference["q25"])),
+            "high": _round_to(income * float(reference["q75"]))
+        }
+
+    return {
+        "amounts": amounts,
+        "ranges": ranges,
+        "income": income,
+        "income_month": income_month
+    }
 
 
 # ==========================================================
@@ -153,8 +250,20 @@ def view_budgets():
         "savings_target": savings_target,
         "available_to_spend": available_to_spend,
         "unbudgeted_amount": available_to_spend - total_budget,
-        "recommended_amounts": get_recommended_budgets(user_id, month)
+        **_recommendation_fields(user_id, month)
     })
+
+
+def _recommendation_fields(user_id, month):
+
+    recommended = dataset_recommended_budgets(user_id, month)
+
+    return {
+        "recommended_amounts": recommended["amounts"],
+        "recommended_ranges": recommended["ranges"],
+        "recommendation_income": recommended["income"],
+        "recommendation_income_month": recommended["income_month"]
+    }
 
 
 # ==========================================================

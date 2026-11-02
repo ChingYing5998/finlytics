@@ -528,13 +528,10 @@ def run_prediction_pipeline(data):
         spending_plan = (
             build_spending_plan(
                 profile,
-                # Quick Analysis sends one "Other spending" amount
-                # instead of a per-category breakdown
+                # AI Analysis sends the custom categories behind
+                # Miscellaneous; Quick Analysis sends one "Other
+                # spending" amount, so there's no breakdown
                 data.get("miscellaneous_breakdown")
-                if "miscellaneous_breakdown" in data
-                else [{"category": "Miscellaneous", "amount": profile["Miscellaneous"]}]
-                if profile["Miscellaneous"] > 0
-                else []
             )
         )
 
@@ -609,6 +606,14 @@ def run_prediction_pipeline(data):
 
             "features":
                 user_features,
+
+            "plan_warning": {
+                "desired_savings": profile["Desired_Savings"],
+                "affordable_savings": profile["Affordable_Savings"],
+                "total_expenses": profile["Total_Expenses"],
+                "income": profile["Income"],
+                "shortfall": profile["Plan_Shortfall"]
+            } if profile["Savings_Capped"] else None,
 
             "shap_explanation":
                 shap_explanation,
@@ -729,7 +734,8 @@ def predict():
 # Transactions in the Healthcare, Education, Insurance and
 # Loan_Repayment categories are Feature Set E inputs. Everything else
 # in the Miscellaneous bucket (Transfer, Others, custom categories)
-# stays outside the model, as in the notebook.
+# is passed on as Miscellaneous, which is also a model input
+# (Feature Set E + Miscellaneous, as in the notebook).
 
 COMMITMENT_CATEGORY_NAMES = {
     "healthcare": "Healthcare",

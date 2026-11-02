@@ -11,6 +11,9 @@ import { BudgetProgressCard, SavingsGoalsCard } from "../components/DashboardPro
 import { getCategoryMeta, splitFundingSource } from "../components/CategoryDonutCard";
 import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
+import LeftoverPrompt from "../components/LeftoverPrompt";
+import ProgressSection from "../components/ProgressSection";
+import { clearLeftoverReminder, leftoverReminderActive } from "../components/leftoverReminder";
 import "../App.css";
 
 
@@ -364,6 +367,20 @@ function Dashboard() {
 
   };
 
+  // Leftover reminder: bumped to show the card again, and to re-check
+  // whether the Available Balance card's button should show
+  const [leftoverVersion, setLeftoverVersion] = useState(0);
+
+  // Updates the figures without the loading screen (after money is
+  // moved into a goal from the leftover reminder)
+  const refreshSummary = () => {
+    apiRequest(`/dashboard?user_id=${user.user_id}&month=${selectedMonth}`)
+      .then(setSummary)
+      .catch(() => {
+        // The figures update on the next visit instead
+      });
+  };
+
   const loadDashboard = () => {
 
     setLoading(true);
@@ -573,11 +590,11 @@ function Dashboard() {
   const focusAction = focusOver
     ? <>{getCategoryMeta(focusOver.category).label} is <strong>{roundedRM(focusOver.actual_amount - focusOver.budget_amount)} over</strong> its budget, so try to hold back on it for the rest of the month.</>
     : focusNear
-      ? <>{getCategoryMeta(focusNear.category).label} has used <strong>{Math.round(focusNear.used * 100)}%</strong> of its budget - keep an eye on it.</>
+      ? <>{getCategoryMeta(focusNear.category).label} has used <strong>{Math.round(focusNear.used * 100)}%</strong> of its budget. Keep an eye on it.</>
       : focusGoal
         ? <>Add <strong>{roundedRM(focusGoal.period_remaining)}</strong> to your {focusGoal.name} goal {GOAL_PERIOD_PHRASE[focusGoal.contribution_frequency] || "this month"}.</>
         : focusBudgets.length > 0
-          ? <>You&apos;re within all your budgets - keep it up.</>
+          ? <>You&apos;re within all your budgets. Keep it up.</>
           : <>Set a budget to get a spending target here.</>;
 
   const showFocus = Boolean(behaviour) || focusTotal > 0;
@@ -677,6 +694,21 @@ function Dashboard() {
         link: "/savings-goals"
       });
     });
+
+  // Leftover reminder: money carried over from earlier months that is
+  // not in a savings goal yet (same rule as the Dashboard card)
+  if (
+    selectedMonth === getCurrentMonthStr() &&
+    leftoverReminderActive(user.user_id, selectedMonth, summary.carried_over_balance || 0)
+  ) {
+    pushLiveNotification({
+      id: `leftover-reminder-${selectedMonth}`,
+      icon: "savings",
+      tone: "accent",
+      text: `You have ${formatCurrency(summary.carried_over_balance)} left over from previous months. Move it into a savings goal so it counts as saved.`,
+      link: "/dashboard"
+    });
+  }
 
   // Expense-logging reminder: same rule as the reminder emails
   // (reminders.py) - once the user's reminder time has passed, if
@@ -838,18 +870,49 @@ function Dashboard() {
 
       {!hasIncome && (
 
-        <p className="section-description dashboard-notice">
-          No income logged for {monthLabel} yet, so figures below show as
-          RM0. <Link to="/expenses">Log your income →</Link>
-        </p>
+        <div className="budget-nudge-card income-nudge-card">
 
+          <span className="budget-nudge-icon">
+            <span className="material-symbols-outlined" aria-hidden="true">payments</span>
+          </span>
+
+          <div className="budget-nudge-body">
+            <p className="budget-nudge-title">No income logged for {monthLabel} yet</p>
+            <p className="budget-nudge-text">
+              The figures below show RM0 until you add this month&apos;s income.
+            </p>
+          </div>
+
+          <div className="budget-nudge-actions">
+            <Link to="/expenses" className="predict-button predict-button--compact">
+              Log Income
+            </Link>
+          </div>
+
+        </div>
+
+      )}
+
+      {/* Start of the month: offer to move last month's leftover
+          money into a savings goal */}
+      {selectedMonth === getCurrentMonthStr() && summary.previous_month && (
+        <LeftoverPrompt
+          key={`${summary.previous_month}-${leftoverVersion}`}
+          userId={user.user_id}
+          currentMonth={selectedMonth}
+          previousMonth={summary.previous_month}
+          leftover={summary.carried_over_balance || 0}
+          goals={savingsGoals}
+          onHide={() => setLeftoverVersion((version) => version + 0.5)}
+          onMoved={refreshSummary}
+        />
       )}
 
       {showBudgetNudge && (
 
         <div className="budget-nudge-card">
 
-          <span className="budget-nudge-icon">📊</span>
+          <span className="budget-nudge-icon"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span>
 
           <div className="budget-nudge-body">
             {budgetNudgeKind === "partial" ? (
@@ -956,7 +1019,7 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">payments</span>
             </span>
             <span className="stat-label">Monthly Income</span>
-            {Number.isFinite(summary.trends?.income) && (
+            {Number.isFinite(summary.trends?.income) && summary.income > 0 && (
               <div className="stat-card-trend">
                 <TrendBadge percent={summary.trends.income} />
                 <span className="stat-card-trend-sub">vs last month</span>
@@ -973,7 +1036,7 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>
             </span>
             <span className="stat-label">Total Expenses</span>
-            {Number.isFinite(summary.trends?.total_expenses) && (
+            {Number.isFinite(summary.trends?.total_expenses) && totalSpending > 0 && (
               <div className="stat-card-trend">
                 <TrendBadge percent={summary.trends.total_expenses} />
                 <span className="stat-card-trend-sub">vs last month</span>
@@ -990,7 +1053,7 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">savings</span>
             </span>
             <span className="stat-label">Saved to Goals</span>
-            {Number.isFinite(summary.trends?.saved_to_goals) && (
+            {Number.isFinite(summary.trends?.saved_to_goals) && summary.saved_to_goals > 0 && (
               <div className="stat-card-trend">
                 <TrendBadge percent={summary.trends.saved_to_goals} />
                 <span className="stat-card-trend-sub">vs last month</span>
@@ -1009,23 +1072,37 @@ function Dashboard() {
               <span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
             </span>
             <span className="stat-label">Available Balance</span>
-            {Number.isFinite(summary.trends?.remaining) && (
-              <div className="stat-card-trend">
-                <TrendBadge percent={summary.trends.remaining} />
-                <span className="stat-card-trend-sub">vs last month</span>
-              </div>
-            )}
           </div>
           <span className="stat-value">{formatCurrency(summary.closing_balance)}</span>
+          {/* Available Balance = money carried over from earlier months
+              plus what is left this month after spending and saving */}
           <span className="stat-card-count">
-            Opening Balance: {formatCurrency(summary.opening_balance)}
-            {summary.goal_contributions !== 0 && (
-              <>
-                {" "}· Saved to Goals: {summary.goal_contributions > 0 ? "-" : "+"}
-                {formatCurrency(Math.abs(summary.goal_contributions))}
-              </>
-            )}
+            From previous months: {formatCurrency(summary.opening_balance)}
           </span>
+          {/* After "Keep it as balance" or "Remind me tomorrow", this
+              brings the leftover reminder back */}
+          {selectedMonth === getCurrentMonthStr() &&
+            (summary.carried_over_balance || 0) >= 1 &&
+            !leftoverReminderActive(user.user_id, selectedMonth, summary.carried_over_balance) && (
+            <button
+              type="button"
+              className="stat-card-action"
+              onClick={() => {
+                clearLeftoverReminder(user.user_id, selectedMonth);
+                setLeftoverVersion((version) => Math.floor(version) + 1);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+              Move to a savings goal
+            </button>
+          )}
+          {summary.remaining !== 0 && (
+            <span className="stat-card-count">
+              This month: {summary.remaining > 0 ? "+" : "-"}{formatCurrency(Math.abs(summary.remaining))}
+              {" "}(income left after spending and savings)
+            </span>
+          )}
         </div>
 
       </div>
@@ -1166,7 +1243,7 @@ function Dashboard() {
                 <span className="section-icon-badge section-icon-badge-accent">
                   <span className="material-symbols-outlined" aria-hidden="true">analytics</span>
                 </span>
-                Income vs Expenses
+                Monthly Cash Flow
               </h3>
             <select
               className="trend-months-select"
@@ -1180,6 +1257,9 @@ function Dashboard() {
             </select>
           </div>
 
+          <p className="section-description cash-flow-description">
+            How much money came in (income) and went out (spending) each month.
+          </p>
           <IncomeExpensesChart monthlySummary={trendMonthlySummary} compact />
 
         </div>
@@ -1258,7 +1338,7 @@ function Dashboard() {
         <div className="card">
 
           <div className="card-header-row">
-            <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>AI Spending Behaviour</h3>
+            <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span>Spending Behaviour</h3>
             {summary.ai_insight && (
               <Link to="/ai-analysis" className="card-header-link">View Analysis</Link>
             )}
@@ -1274,10 +1354,20 @@ function Dashboard() {
                   <span className="material-symbols-outlined" aria-hidden="true">{behaviourMeta.face}</span>
                 </span>
 
-                <div>
+                <div className="behaviour-banner-text">
                   <p className="behaviour-banner-title">{behaviour}</p>
                   <p className="behaviour-banner-caption">{BEHAVIOUR_SHORT_CAPTIONS[behaviour]}</p>
                 </div>
+
+                {/* How sure the model is, on the right */}
+                {typeof summary.ai_insight[`${behaviour}_probability`] === "number" && (
+                  <div className="behaviour-banner-confidence">
+                    <span className="behaviour-banner-confidence-value">
+                      {formatPercent1(summary.ai_insight[`${behaviour}_probability`])}
+                    </span>
+                    <span className="behaviour-banner-confidence-label">Confidence</span>
+                  </div>
+                )}
 
               </div>
 
@@ -1297,28 +1387,18 @@ function Dashboard() {
 
 
               <p className="ai-card-meta">
-                {typeof summary.ai_insight[`${behaviour}_probability`] === "number" && (
-                  <>Confidence {formatPercent1(summary.ai_insight[`${behaviour}_probability`])} · </>
-                )}
                 Analysed for {monthLabel}
               </p>
-
-              <Link to="/quick-analysis" className="card-wide-button">
-                Try different amounts in Quick Analysis
-              </Link>
 
             </>
 
           ) : (
 
             <div className="dashboard-empty-state">
-              <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">psychology</span></span>
+              <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span>
               <p>No analysis yet. Add enough data to see your spending behaviour.</p>
               <Link to="/ai-analysis" className="predict-button dashboard-link-button">
                 Analyse My Spending
-              </Link>
-              <Link to="/quick-analysis" className="card-wide-button">
-                Or try Quick Analysis with your own amounts
               </Link>
             </div>
 
@@ -1327,6 +1407,9 @@ function Dashboard() {
         </div>
 
       </div>
+
+
+      <ProgressSection userId={user.user_id} />
 
 
       <div className="dashboard-grid-row">

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
@@ -45,9 +46,16 @@ function SavingsGoals() {
   const [monthlyTargetSaving, setMonthlyTargetSaving] = useState(false);
   const [monthlyTargetSaved, setMonthlyTargetSaved] = useState(false);
   const [monthlyTargetError, setMonthlyTargetError] = useState("");
-  const [onboardingGoalTags, setOnboardingGoalTags] = useState([]);
 
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  // The saved target (not the text box) and what was put into goals
+  // this month, for the progress line under the target
+  const [savedTarget, setSavedTarget] = useState(0);
+  const [savedThisMonth, setSavedThisMonth] = useState(0);
+
+  // "?new=1" (e.g. from the Dashboard's leftover reminder) opens the
+  // New Savings Goal form straight away
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showCreateModal, setShowCreateModal] = useState(searchParams.get("new") === "1");
   const [editingGoal, setEditingGoal] = useState(null);
   const [contributingGoal, setContributingGoal] = useState(null);
   const [viewingGoal, setViewingGoal] = useState(null);
@@ -115,6 +123,12 @@ function SavingsGoals() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
 
+    // Refresh this month's saved amount too, as contributing to a goal
+    // changes it
+    apiRequest(`/preferences?user_id=${user.user_id}`)
+      .then((data) => setSavedThisMonth(data.saved_this_month || 0))
+      .catch(() => {});
+
   };
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount pattern
@@ -126,7 +140,8 @@ function SavingsGoals() {
     apiRequest(`/preferences?user_id=${user.user_id}`)
       .then((data) => {
         setMonthlyTarget(data.savings_goal > 0 ? String(data.savings_goal) : "");
-        setOnboardingGoalTags(data.goals);
+        setSavedTarget(data.savings_goal || 0);
+        setSavedThisMonth(data.saved_this_month || 0);
       })
       .catch(() => {
         // Non-critical for this page - the rest of it still works
@@ -154,6 +169,7 @@ function SavingsGoals() {
       });
 
       setMonthlyTargetSaved(true);
+      setSavedTarget(Number(monthlyTarget) || 0);
 
     }
 
@@ -231,6 +247,13 @@ function SavingsGoals() {
   };
 
 
+  // Goals still being saved for (not paused or completed), and how
+  // much of the monthly savings target they don't cover yet
+  const activeGoals = goals.filter((goal) => goal.status === "Active");
+  const unassignedTarget = savedTarget - activeGoals.reduce(
+    (sum, goal) => sum + (goal.monthly_contribution || 0), 0
+  );
+
   return (
 
     <div className="savings-goals-page">
@@ -268,22 +291,63 @@ function SavingsGoals() {
 
         </form>
 
-        {onboardingGoalTags.length > 0 && (
+        {savedTarget > 0 && activeGoals.length > 0 && (
 
-          <div className="result-section">
+          <div className="savings-target-split">
 
-            <p className="section-description">
-              What you're saving towards:
+            <p className="savings-target-split-title">How your target is split</p>
+
+            {activeGoals.map((goal) => (
+              <div className="savings-target-split-row" key={goal.goal_id}>
+                <span className="savings-target-split-goal">
+                  <span className="savings-target-split-icon">
+                    <span className="material-symbols-outlined" aria-hidden="true">{goalSymbol(goal.icon)}</span>
+                  </span>
+                  {goal.name}
+                </span>
+                <span>{formatCurrency(goal.monthly_contribution || 0)}</span>
+              </div>
+            ))}
+
+            {unassignedTarget >= 0 ? (
+              <div className="savings-target-split-row">
+                <span>Not assigned to a goal</span>
+                <span>{formatCurrency(unassignedTarget)}</span>
+              </div>
+            ) : (
+              <p className="savings-target-split-note">
+                Your goals plan {formatCurrency(-unassignedTarget)} a month more than your
+                target. Raise your target or lower a goal&apos;s monthly amount.
+              </p>
+            )}
+
+            <div className="savings-target-split-row savings-target-split-total">
+              <span>Monthly savings target</span>
+              <span>{formatCurrency(savedTarget)}</span>
+            </div>
+
+          </div>
+
+        )}
+
+        {savedTarget > 0 && (
+
+          <div className="savings-target-progress">
+
+            <p className="savings-target-progress-text">
+              <strong>This month:</strong> saved {formatCurrency(savedThisMonth)} of
+              your {formatCurrency(savedTarget)} target
+              ({Math.min(Math.round((savedThisMonth / savedTarget) * 100), 100)}%).{" "}
+              {savedThisMonth >= savedTarget
+                ? "Target reached. Well done!"
+                : `${formatCurrency(savedTarget - savedThisMonth)} to go. Use Add Money on a goal below to save it.`}
             </p>
 
-            <div className="goal-chip-row">
-
-              {onboardingGoalTags.map((goal) => (
-                <span className="goal-chip" key={goal.goal_id}>
-                  {goal.goal_type}
-                </span>
-              ))}
-
+            <div className="budget-monthly-progress-track-inner">
+              <div
+                className="budget-monthly-progress-fill savings-target-progress-fill"
+                style={{ width: `${Math.min((savedThisMonth / savedTarget) * 100, 100)}%` }}
+              />
             </div>
 
           </div>
@@ -635,9 +699,15 @@ function SavingsGoals() {
 
         <CreateSavingsGoalModal
           userId={user.user_id}
-          onClose={() => setShowCreateModal(false)}
+          monthlyTarget={savedTarget}
+          unassignedTarget={unassignedTarget}
+          onClose={() => {
+            setShowCreateModal(false);
+            setSearchParams({});
+          }}
           onSaved={() => {
             setShowCreateModal(false);
+            setSearchParams({});
             loadGoals();
           }}
         />

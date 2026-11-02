@@ -66,6 +66,27 @@ def commitment_references():
     if _commitment_references is not None:
         return _commitment_references
 
+    # The notebook saves all eleven category ranges in
+    # recommendation_reference.pkl (e.g. "Healthcare_Ratio"), so they
+    # are used when present. Older reference files only have the six
+    # original categories, so the ranges are then calculated from the
+    # training data in the same way as the notebook.
+    saved = {
+        category: recommendation_reference.get(f"{category}_Ratio")
+        for category in COMMITMENT_CATEGORIES + ["Miscellaneous"]
+    }
+
+    if all(saved.values()):
+        _commitment_references = {
+            category: {
+                "q25": float(values["q25"]),
+                "median": float(values.get("median", (values["q25"] + values["q75"]) / 2)),
+                "q75": float(values["q75"])
+            }
+            for category, values in saved.items()
+        }
+        return _commitment_references
+
     import pandas as pd
     from sklearn.model_selection import train_test_split
 
@@ -88,8 +109,20 @@ def commitment_references():
 
         _commitment_references[category] = {
             "q25": float(ratios.quantile(0.25)),
+            "median": float(ratios.quantile(0.5)),
             "q75": float(ratios.quantile(0.75))
         }
+
+    # Miscellaneous (Other spending) gets its own Q25-Q75 range from
+    # the same training split. Every user in the dataset has some, so
+    # all users are used.
+    misc_ratios = train_df["Miscellaneous"] / train_df["Income"]
+
+    _commitment_references["Miscellaneous"] = {
+        "q25": float(misc_ratios.quantile(0.25)),
+        "median": float(misc_ratios.quantile(0.5)),
+        "q75": float(misc_ratios.quantile(0.75))
+    }
 
     return _commitment_references
 
@@ -221,10 +254,31 @@ def generate_recommendations(
     savings_ref = recommendation_reference["Savings_Rate"]
     savings_level = determine_level("Savings_Rate", savings_rate)
 
+    # When the savings plan and spending add up to more than income,
+    # the model uses only the savings the user can afford (see
+    # preprocessing.py), so say so first
+    savings_label = "desired savings rate"
+
+    if profile.get("Savings_Capped"):
+
+        savings_label = "affordable savings rate"
+
+        add_recommendation(
+            f"Your planned savings ({format_currency(profile['Desired_Savings'])}) "
+            f"and spending ({format_currency(profile['Total_Expenses'])}) add up to "
+            f"{format_currency(profile['Desired_Savings'] + profile['Total_Expenses'])}, "
+            f"which is {format_currency(profile['Plan_Shortfall'])} more than your "
+            f"income ({format_currency(income)}). The analysis therefore uses the "
+            f"{format_currency(profile['Affordable_Savings'])} you can actually save. "
+            f"Reduce your spending or lower your savings target so that your plan "
+            f"fits within your income.",
+            driver="Savings_Rate"
+        )
+
     if savings_level == "High":
 
         add_recommendation(
-            f"Your desired savings rate of {format_percent(savings_rate)} is "
+            f"Your {savings_label} of {format_percent(savings_rate)} is "
             f"above {format_reference(savings_ref)}. Maintaining this "
             f"savings target may support your current savings objective.",
             driver="Savings_Rate"
@@ -238,7 +292,7 @@ def generate_recommendations(
         )
 
         add_recommendation(
-            f"Your desired savings rate of {format_percent(savings_rate)} is "
+            f"Your {savings_label} of {format_percent(savings_rate)} is "
             f"below {format_reference(savings_ref)}. Increasing your monthly "
             f"savings by about {format_currency(shortfall)} would bring "
             f"you into that range.",
@@ -248,7 +302,7 @@ def generate_recommendations(
     else:
 
         add_recommendation(
-            f"Your desired savings rate of {format_percent(savings_rate)} "
+            f"Your {savings_label} of {format_percent(savings_rate)} "
             f"sits within {format_reference(savings_ref)}. Nudging it a "
             f"little higher would build an even stronger financial buffer.",
             driver="Savings_Rate"
@@ -457,12 +511,6 @@ def generate_recommendations(
 
 REDUCTION_FACTOR = 0.75
 
-# A custom category (no dataset reference range) taking up at
-# least this share of income is flagged "Review" rather than
-# left in "No Reference Range" - see build_spending_plan().
-
-CUSTOM_CATEGORY_REVIEW_THRESHOLD = 0.10
-
 # (category, amount_key, reference_feature, is_essential)
 # is_essential marks Rent/Groceries/Transport/Utilities, which are
 # necessary costs rather than discretionary lifestyle spending - the
@@ -593,46 +641,72 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
         })
 
     # ======================================================
-    # Custom / non-mapped categories (e.g. Travel, Transfer)
+    # Miscellaneous (Other spending)
     #
-    # These are included in Total_Expenses (Miscellaneous) but
-    # not in Expense_Ratio (same as the notebook), and have no dataset
-    # reference range, so they're never classified as
-    # above/below/within a range and never given an invented
-    # suggested reduction.
-    #
-    # A category taking up a large share of income is still
-    # worth surfacing though, so one at or above
-    # CUSTOM_CATEGORY_REVIEW_THRESHOLD of income is flagged
-    # "Review" (shown in Spending Areas Identified) instead of
-    # "No Reference Range" (shown only in Other Categories).
-    # This threshold is a flat, documented heuristic - not a
-    # dataset-derived statistic like the six reference ranges
-    # above.
+    # Quick Analysis and AI Analysis are treated the same way:
+    # all other spending (one "Other spending" amount in Quick
+    # Analysis, or the user's custom categories such as Travel
+    # in AI Analysis) is added up into one Miscellaneous row and
+    # compared with the dataset's Miscellaneous Q25-Q75 range.
+    # It is a want, not a need, so when it is above the range it
+    # gets the same 25% suggested cut as Eating Out and
+    # Entertainment. The custom categories it is made of are kept
+    # in "breakdown", each cut by the same 25%.
     # ======================================================
 
-    for entry in (miscellaneous_breakdown or []):
+    miscellaneous_amount = profile.get("Miscellaneous", 0)
 
-        amount = entry["amount"]
-        percent_of_income = amount / income if income else 0
+    if miscellaneous_amount > 0:
 
-        status = (
-            "Review"
-            if percent_of_income >= CUSTOM_CATEGORY_REVIEW_THRESHOLD
-            else "No Reference Range"
-        )
+        parts = [
+            entry for entry in (miscellaneous_breakdown or [])
+            if entry["amount"] > 0
+        ] or [{"category": "Miscellaneous", "amount": miscellaneous_amount}]
+
+        percent_of_income = miscellaneous_amount / income
+        reference_range = commitment_ranges["Miscellaneous"]
+
+        if percent_of_income > reference_range["q75"]:
+            level = "High"
+        elif percent_of_income < reference_range["q25"]:
+            level = "Low"
+        else:
+            level = "Typical"
+
+        status = "Maintain"
+        suggested_amount = miscellaneous_amount
+        redirected_amount = 0
+
+        if level == "High":
+            status = "Reduce"
+            suggested_amount = miscellaneous_amount * REDUCTION_FACTOR
+            redirected_amount = miscellaneous_amount - suggested_amount
+
+        total_redirected += redirected_amount
+        total_suggested_expenses += suggested_amount
 
         categories.append({
-            "category": entry["category"],
-            "amount": amount,
+            "category": "Miscellaneous",
+            "amount": miscellaneous_amount,
             "percent_of_income": percent_of_income,
             "status": status,
-            "level": None,
+            "level": level,
             "is_essential": False,
-            "has_reference_range": False,
-            "reference_range": None,
-            "suggested_amount": amount,
-            "redirected_amount": 0
+            "has_reference_range": True,
+            "reference_range": reference_range,
+            "suggested_amount": suggested_amount,
+            "redirected_amount": redirected_amount,
+            "breakdown": [
+                {
+                    "category": part["category"],
+                    "amount": part["amount"],
+                    "suggested_amount": (
+                        part["amount"] * REDUCTION_FACTOR
+                        if status == "Reduce" else part["amount"]
+                    )
+                }
+                for part in parts
+            ]
         })
 
     current_savings = profile["Desired_Savings"]
@@ -676,6 +750,12 @@ def attach_savings_goals(categories, savings_goals):
 
         goal = goals_by_category.get(item["category"])
 
+        # The Miscellaneous row is made of the user's custom
+        # categories, so a goal linked to one of them (e.g. Travel)
+        # is shown on it
+        for part in item.get("breakdown") or []:
+            goal = goal or goals_by_category.get(part["category"])
+
         item["linked_goal"] = {
             "goal_id": goal["goal_id"],
             "name": goal["name"],
@@ -691,14 +771,11 @@ def attach_savings_goals(categories, savings_goals):
 # ==========================================================
 # Describe the SHAP explanation in plain English
 # ==========================================================
-# Savings_Rate is Desired_Savings / Income - what the user planned to
-# save, not what actually landed in a goal this month - so it gets a
-# clearer display name here, matching the Financial Summary and SHAP
-# table on the frontend. Every other feature's underscore-replaced
-# name is already unambiguous.
+# Savings_Rate is the savings the user can afford (the planned savings,
+# capped at what is left after spending) divided by income.
 
 FEATURE_DISPLAY_NAMES = {
-    "Savings_Rate": "Desired Savings Rate",
+    "Savings_Rate": "Savings Rate",
     "Expense_Ratio_All": "Expense Ratio (all expenses)",
     "Essential_Spending_Ratio_All": "Essential Spending Ratio (needs and commitments)"
 }

@@ -52,7 +52,7 @@ function AnalysisPreviewPanel({ userId, month }) {
       <div className={`data-availability-card ${hasData ? "data-availability-card-ready" : "data-availability-card-empty"}`}>
 
         <p className="data-availability-title">
-          <span className="material-symbols-outlined" aria-hidden="true">{hasData ? "check_circle" : "warning"}</span>
+          <span className="material-symbols-outlined" aria-hidden="true">{hasData ? "check_circle" : "info"}</span>
           {hasData ? `Data Available for ${formatMonthLabel(month)}` : `No Data for ${formatMonthLabel(month)}`}
         </p>
 

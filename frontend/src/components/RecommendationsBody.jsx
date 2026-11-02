@@ -34,7 +34,7 @@ const CATEGORY_TIPS = {
   Groceries: "Make a shopping list, compare prices and avoid buying things you don't need.",
   Transport: "Walk, take public transport or share rides when you can, and plan trips to avoid extra travel.",
   Utilities: "Switch off lights and devices when not in use, and check if there's a cheaper phone or internet plan.",
-  Rent: "Rent is usually fixed - when you can, compare cheaper options or share the cost.",
+  Rent: "Rent is usually fixed. When you can, compare cheaper options or share the cost.",
   Healthcare: "Check if insurance, a family plan or a government clinic can cover some of these costs.",
   Education: "Look for scholarships, discounts or lower-cost options.",
   Insurance: "Compare plans and check that you're not paying twice for the same cover.",
@@ -42,9 +42,9 @@ const CATEGORY_TIPS = {
   Miscellaneous: "Write down small purchases for a month to see where the money goes."
 };
 
-// The two discretionary ("wants") categories - the main source of
+// The discretionary ("wants") categories - the main source of
 // unnecessary spending.
-const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
+const WANT_CATEGORIES = ["Entertainment", "Eating_Out", "Miscellaneous"];
 
 /*
  * Which SHAP feature a flagged category's recommendation addresses -
@@ -54,6 +54,22 @@ const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
  * dataset reference range (a custom category) isn't tied to either -
  * it's flagged on its own share-of-income rule instead.
  */
+// The Miscellaneous row adds up the user's custom categories (e.g.
+// Travel, Gifts) in AI Analysis, so budgets are set on those real
+// categories. Quick Analysis has no breakdown, so the row is used as is.
+const budgetItems = (items) => items.flatMap((item) =>
+  item.breakdown && item.breakdown.some((part) => part.category !== "Miscellaneous")
+    ? item.breakdown
+    : [item]
+);
+
+// "Travel (RM600), Gifts (RM300)" for the Miscellaneous row
+const describeBreakdown = (item) =>
+  (item.breakdown || [])
+    .filter((part) => part.category !== "Miscellaneous")
+    .map((part) => `${part.category.replace(/_/g, " ")} (${formatCurrency(part.amount)})`)
+    .join(", ");
+
 const categoryShapDriver = (item) => {
   if (!item.has_reference_range) return null;
   return item.is_essential ? "Essential_Spending_Ratio" : "Expense_Ratio";
@@ -147,6 +163,12 @@ function RecommendationsBody({
     )
   );
 
+  // The Miscellaneous row is made of custom categories, so look
+  // those up too
+  const savingsFundedFor = (item) =>
+    savingsFundedByCategory[item.category]
+    || (item.breakdown || []).map((part) => savingsFundedByCategory[part.category]).find(Boolean);
+
   // One compact recommendation card per flagged category (actionable -
   // tinted), plus one generic reassurance card for each of the 3 SHAP
   // features that has no flagged category under it (e.g. Savings_Rate
@@ -160,14 +182,15 @@ function RecommendationsBody({
 
     const meta = categoryDisplay(item.category);
     const goal = item.linked_goal;
-    const savingsFunded = savingsFundedByCategory[item.category];
+    const savingsFunded = savingsFundedFor(item);
     const shapDriver = categoryShapDriver(item);
+    const breakdownText = describeBreakdown(item);
 
     return {
       key: item.category,
       flagged: true,
       icon: <CategoryIcon category={item.category} size={32} />,
-      title: `Review ${meta.label} Spending`,
+      title: meta.label.endsWith("Spending") ? `Review ${meta.label}` : `Review ${meta.label} Spending`,
       badgeLabel: item.has_reference_range ? "Above Your Usual Range" : "Worth Reviewing",
       isTopShapDriver: shapDriver && shapDriver === result.top_shap_feature,
       // How far over its usual range this category is, in percentage
@@ -189,12 +212,13 @@ function RecommendationsBody({
           spend about{" "}
           <strong>{formatCurrency(Math.max(item.amount - item.reference_range.q75 * income, 0))} more</strong>{" "}
           than usual.
+          {breakdownText && <> This is made up of {breakdownText}.</>}
         </>
       ) : (
         <>
           You spend {formatCurrency(item.amount)}/month on{" "}
           {meta.label} ({formatPercent1(item.percent_of_income)}{" "}
-          of your income) - a large enough share to flag, though
+          of your income), which is a large enough share to flag, although
           there's no usual range to compare this category against.
         </>
       ),
@@ -215,7 +239,7 @@ function RecommendationsBody({
           </>
         ) : (
           <>
-            Review whether this is a one-time or recurring expense -
+            Review whether this is a one-time or recurring expense, as
             there's no usual range to suggest a target amount from.
           </>
         )
@@ -223,7 +247,7 @@ function RecommendationsBody({
         <>
           {CATEGORY_TIPS[item.category] || "Look for cheaper options for this cost where practical."}{" "}
           {item.category !== "Rent" && (
-            <>This is a need, so the app won&apos;t tell you to cut it - but bringing it down to the usual{" "}
+            <>This is a need, so the app won&apos;t tell you to cut it, but bringing it down to the usual{" "}
             {formatCurrency(item.reference_range.q75 * income)} would free up{" "}
             {formatCurrency(Math.max(item.amount - item.reference_range.q75 * income, 0))} a month.</>
           )}
@@ -232,6 +256,10 @@ function RecommendationsBody({
         <>
           {CATEGORY_TIPS[item.category] || `Consider setting a lower monthly budget for ${meta.label.toLowerCase()}.`}{" "}
           The suggested amount below is a first step (25% less), not a requirement.
+          {goal && (
+            <> Part of this is linked to your {goal.name} goal ({formatCurrency(goal.remaining_amount)}{" "}
+            left to save), so check that goal before cutting it.</>
+          )}
         </>
       ),
       footer: item.status === "Reduce" ? {
@@ -250,7 +278,7 @@ function RecommendationsBody({
       recommendationText: "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent.",
       Low: {
         title: "Increase Your Savings Target",
-        recommendationText: "Try to raise your monthly savings target towards the typical range - even a small increase builds a stronger financial buffer."
+        recommendationText: "Try to raise your monthly savings target towards the typical range. Even a small increase builds a stronger financial buffer."
       }
     },
     Expense_Ratio: {
@@ -412,7 +440,7 @@ function RecommendationsBody({
 
     try {
 
-      await Promise.all(reducibleCategories.map((item) =>
+      await Promise.all(budgetItems(reducibleCategories).map((item) =>
         apiRequest("/budgets", {
           method: "POST",
           body: JSON.stringify({
@@ -483,7 +511,7 @@ function RecommendationsBody({
               icon: "priority_high",
               value: needsAttentionCount,
               label: "For review",
-              hint: "Above your usual range - may need attention."
+              hint: "Above your usual range and may need attention."
             },
             {
               tone: "success",
@@ -541,13 +569,21 @@ function RecommendationsBody({
 
             <>
 
-              <div className="unnecessary-hero unnecessary-hero-high">
-                <p>You could save up to</p>
-                <p className="unnecessary-hero-amount">{formatCurrency(wantsExcess)} a month</p>
-                <p>
-                  if you spent on eating out and entertainment like most people with the same
-                  monthly money (income or allowance) as you.
-                </p>
+              <div className="unnecessary-summary">
+
+                <span className="unnecessary-summary-icon">
+                  <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+                </span>
+
+                <div className="unnecessary-summary-text">
+                  <p className="unnecessary-summary-label">You could save up to</p>
+                  <p className="unnecessary-summary-amount">{formatCurrency(wantsExcess)} <span>a month</span></p>
+                  <p className="unnecessary-summary-sub">
+                    if you spent on eating out, entertainment and other spending like most people with
+                    the same monthly money (income or allowance) as you.
+                  </p>
+                </div>
+
               </div>
 
               <div className="unnecessary-card-grid">
@@ -562,40 +598,39 @@ function RecommendationsBody({
 
                     <div className="unnecessary-card" key={item.category}>
 
-                      <h4 className="category-label-with-icon"><CategoryIcon category={item.category} size={28} />{meta.label}</h4>
+                      <div className="unnecessary-card-header">
+                        <h4 className="category-label-with-icon"><CategoryIcon category={item.category} size={28} />{meta.label}</h4>
+                        <span className={`unnecessary-card-amount ${above > 0 ? "unnecessary-card-amount-over" : ""}`}>
+                          {formatCurrency(item.amount)}
+                        </span>
+                      </div>
 
-                      <p>You spent <strong>{formatCurrency(item.amount)}</strong> this month.</p>
-                      <p>
-                        Most people with <strong>{formatCurrency(income)} a month</strong> spend{" "}
-                        <strong>{formatCurrency(usualMax)} or less</strong> on this.
+                      <p className="unnecessary-card-compare">
+                        {above > 0 ? (
+                          <>Usual for your income is <strong>{formatCurrency(usualMax)}</strong> or less.</>
+                        ) : (
+                          <>Within the usual <strong>{formatCurrency(usualMax)}</strong> or less for your income.</>
+                        )}
                       </p>
-
-                      {above > 0 ? (
-                        <p className="unnecessary-card-more">➜ {formatCurrency(above)} more than usual</p>
-                      ) : (
-                        <p className="unnecessary-card-ok">✓ This is normal</p>
-                      )}
 
                       {item.status === "Reduce" && (
                         <div className="unnecessary-card-tip">
-                          {/* The plan cuts by 25% at a time, so a big gap is a
-                              first step rather than the whole way to usual */}
-                          {item.suggested_amount > usualMax ? (
-                            <>
-                              💡 <strong>First step:</strong> try spending{" "}
-                              <strong>{formatCurrency(item.suggested_amount)}</strong> next month (25% less) - you&apos;ll
-                              save <strong>{formatCurrency(item.redirected_amount)}</strong>. Keep going until you
-                              reach about <strong>{formatCurrency(usualMax)}</strong>.
-                            </>
-                          ) : (
-                            <>
-                              💡 Try spending <strong>{formatCurrency(item.suggested_amount)}</strong> next month
-                              (25% less) - you&apos;ll save <strong>{formatCurrency(item.redirected_amount)}</strong> and
-                              be back in the usual range.
-                            </>
-                          )}
-                          <br />
-                          {CATEGORY_TIPS[item.category]}
+                          <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                          <div>
+                            {/* The plan cuts by 25% at a time, so a big gap is a
+                                first step rather than the whole way to usual */}
+                            <p className="unnecessary-card-tip-title">
+                              {item.suggested_amount > usualMax ? "First step next month" : "Next month"}
+                            </p>
+                            <p>
+                              Try spending <strong>{formatCurrency(item.suggested_amount)}</strong> (25% less) to
+                              save <strong>{formatCurrency(item.redirected_amount)}</strong>
+                              {item.suggested_amount > usualMax
+                                ? <>, then keep going until you reach about <strong>{formatCurrency(usualMax)}</strong>.</>
+                                : <> and be back in the usual range.</>}
+                            </p>
+                            <p className="unnecessary-card-tip-advice">{CATEGORY_TIPS[item.category]}</p>
+                          </div>
                         </div>
                       )}
 
@@ -617,7 +652,7 @@ function RecommendationsBody({
                 Your spending on wants is normal
               </p>
               <p>
-                You spend {formatCurrency(wantsTotal)} a month on eating out and entertainment, which is
+                You spend {formatCurrency(wantsTotal)} a month on eating out, entertainment and other spending, which is
                 normal for people with the same monthly money as you.
               </p>
             </div>
@@ -637,7 +672,7 @@ function RecommendationsBody({
 
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
-            <span className="material-symbols-outlined" aria-hidden="true">recommend</span>
+            <span className="material-symbols-outlined" aria-hidden="true">star</span>
           </span>
           Your Top Recommendations
         </h3>
@@ -679,7 +714,7 @@ function RecommendationsBody({
 
               {card.key === topPriorityKey && (
                 <p className="flag-card-shap-relevance">
-                  <span className="material-symbols-outlined label-icon" aria-hidden="true">star</span>Top priority - most influential to this classification (SHAP)
+                  <span className="material-symbols-outlined label-icon" aria-hidden="true">star</span>Top priority: most influential to this classification (SHAP)
                 </p>
               )}
 
@@ -823,7 +858,7 @@ function RecommendationsBody({
           {visibleCategories.map((item) => {
 
             const meta = categoryDisplay(item.category);
-            const savingsFunded = savingsFundedByCategory[item.category];
+            const savingsFunded = savingsFundedFor(item);
             const badge = categoryTileBadge(item);
 
             return (
@@ -853,7 +888,7 @@ function RecommendationsBody({
         {Object.keys(savingsFundedByCategory).length > 0 && (
           <p className="section-description">
             🪙 marks a category with additional savings-funded spending
-            this month - paid from money already saved in a goal, so it's
+            this month, paid from money already saved in a goal, so it's
             excluded from the income-based figures above.
           </p>
         )}
@@ -872,8 +907,8 @@ function RecommendationsBody({
             <span className="material-symbols-outlined" aria-hidden="true">event_note</span>
           </span>
           {appliedThisSession
-            ? "Next Suggested Plan (What-if Scenario)"
-            : "Suggested Financial Plan (What-if Scenario)"
+            ? "Next Suggested Financial Plan"
+            : "Suggested Financial Plan"
           }
         </h3>
 
@@ -881,8 +916,8 @@ function RecommendationsBody({
           <>
             <p className="section-description plan-apply-message">{applyBudgetMessage}</p>
             <p className="section-description">
-              Your transactions and spending history were not changed -
-              only your budget amounts were updated.
+              Your transactions and spending history were not changed.
+              Only your budget amounts were updated.
             </p>
           </>
         )}
@@ -901,15 +936,16 @@ function RecommendationsBody({
 
                 <>
                   Categories below are still above your usual range
-                  after your applied plan - another possible
+                  after your applied plan. This is another possible
                   scenario, not a required target.
                 </>
 
               ) : (
 
                 <>
-                  Adjusts discretionary categories above their usual
-                  range; essential expenses are kept unchanged.
+                  Puts all the suggestions together in one monthly plan and shows
+                  their combined effect on your savings and expense ratio. Only
+                  wants above their usual range are reduced; needs are kept unchanged.
                 </>
 
               )}
@@ -1087,7 +1123,7 @@ function RecommendationsBody({
 
                 <p className="section-description">
                   See how the suggested changes could affect your
-                  budget before making any changes - simulating is a
+                  budget before making any changes. Simulating is a
                   preview only, applying actually updates your budget.
                 </p>
 
@@ -1149,7 +1185,7 @@ function RecommendationsBody({
                   ) : (
 
                     <p className="financial-plan-priority-text">
-                      All your spending categories are within their usual range - keep it up.
+                      All your spending categories are within their usual range. Keep it up.
                     </p>
 
                   )}
@@ -1182,7 +1218,7 @@ function RecommendationsBody({
                       : `That's ${formatPercent1(result.spending_plan.savings.current_rate)} of your income`}
                     {usualRange("Savings_Rate") ? (
                       savingsLevel === "High"
-                        ? ` - more than most people, who save ${usualRange("Savings_Rate")}. Great job, keep it going.`
+                        ? `, more than most people, who save ${usualRange("Savings_Rate")}. Great job, keep it going.`
                         : savingsLevel === "Low"
                           ? `, while most people save ${usualRange("Savings_Rate")}. Even a small increase builds a safety buffer.`
                           : `, in line with most people (${usualRange("Savings_Rate")}).`
@@ -1211,11 +1247,11 @@ function RecommendationsBody({
                     Right now you spend{" "}
                     <strong>{formatCurrency(result.features.Expense_Ratio * income)}</strong>{" "}
                     ({formatPercent1(result.features.Expense_Ratio)} of your income) in total
-                    {usualRange("Expense_Ratio") && ` - most people spend ${usualRange("Expense_Ratio")}`}, and{" "}
+                    {usualRange("Expense_Ratio") && ` (most people spend ${usualRange("Expense_Ratio")})`}, and{" "}
                     <strong>{formatCurrency(result.features.Essential_Spending_Ratio * income)}</strong>{" "}
                     ({formatPercent1(result.features.Essential_Spending_Ratio)}) on needs
                     such as rent, groceries, bills and healthcare
-                    {usualRange("Essential_Spending_Ratio") && ` - most people spend ${usualRange("Essential_Spending_Ratio")}`}.
+                    {usualRange("Essential_Spending_Ratio") && ` (most people spend ${usualRange("Essential_Spending_Ratio")})`}.
                     Run this analysis again next month to see how it changes.
                   </p>
 

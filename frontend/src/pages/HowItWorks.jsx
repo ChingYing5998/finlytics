@@ -13,7 +13,7 @@ const FEATURES = [
   },
   {
     name: "Expense Ratio",
-    formula: "(Rent + Groceries + Transport + Utilities + Healthcare + Education + Insurance + Loan Repayment + Entertainment + Eating Out) ÷ Income",
+    formula: "(Rent + Groceries + Transport + Utilities + Healthcare + Education + Insurance + Loan Repayment + Entertainment + Eating Out + Other Spending) ÷ Income",
     meaning: "How much of your income you spend in total."
   },
   {
@@ -24,16 +24,16 @@ const FEATURES = [
 ];
 
 const CLUSTERS = [
-  { label: "Healthy", savings: 0.152, expense: 0.704, essential: 0.634, badge: "badge-healthy" },
-  { label: "Moderate", savings: 0.082, expense: 0.649, essential: 0.579, badge: "badge-moderate" },
-  { label: "Unhealthy", savings: 0.078, expense: 0.822, essential: 0.751, badge: "badge-unhealthy" }
+  { label: "Healthy", savings: 0.152, expense: 0.724, essential: 0.634, badge: "badge-healthy" },
+  { label: "Moderate", savings: 0.082, expense: 0.669, essential: 0.579, badge: "badge-moderate" },
+  { label: "Unhealthy", savings: 0.078, expense: 0.842, essential: 0.751, badge: "badge-unhealthy" }
 ];
 
 const MODELS = [
-  { name: "Random Forest", config: "GridSearchCV", f1: 0.9932, time: "0.01 s" },
-  { name: "XGBoost", config: "Optuna", f1: 0.9960, time: "< 0.01 s" },
-  { name: "CatBoost", config: "GridSearchCV", f1: 0.9940, time: "< 0.01 s" },
-  { name: "TabPFN v3 (deployed)", config: "Pre-trained, 2,000 rows", f1: 0.9984, time: "≈ 1.6 s", selected: true }
+  { name: "Random Forest", config: "Optuna", f1: 0.9930, time: "0.04 s" },
+  { name: "XGBoost", config: "Optuna", f1: 0.9932, time: "< 0.01 s" },
+  { name: "CatBoost", config: "Optuna", f1: 0.9954, time: "< 0.01 s" },
+  { name: "TabPFN v3 (deployed)", config: "Pre-trained, 2,000 rows", f1: 0.9980, time: "≈ 5.4 s", selected: true }
 ];
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
@@ -76,7 +76,7 @@ function HowItWorks() {
         <p className="section-description">
           Your spending is split into needs (rent, groceries, transport, utilities, healthcare,
           education, insurance and loan repayments) and wants
-          (entertainment, eating out). Every amount is divided by your income so that people with
+          (entertainment, eating out and other spending). Every amount is divided by your income so that people with
           different incomes can be compared fairly. The model uses three features:
         </p>
 
@@ -102,8 +102,8 @@ function HowItWorks() {
         </div>
 
         <p className="section-description how-it-works-note">
-          The gap between Expense Ratio and Essential Spending Ratio is your spending on wants -
-          the main source of unnecessary spending.
+          The gap between Expense Ratio and Essential Spending Ratio is your spending on wants
+          (eating out, entertainment and other spending), the main source of unnecessary spending.
         </p>
 
       </section>
@@ -115,9 +115,9 @@ function HowItWorks() {
 
         <p className="section-description">
           The dataset has no ready-made labels, so K-Means clustering grouped 16,000 training records
-          into three spending behaviour groups based on the three features above (silhouette score 0.4110).
+          into three spending behaviour groups based on the three features above (silhouette score 0.4108).
           Feature Set E was chosen from seven candidate feature sets because it counts every expense
-          type, including loan repayments and insurance. Average values for each group:
+          type, including loan repayments, insurance and other spending. Average values for each group:
         </p>
 
         <div className="table-scroll-wrap">
@@ -152,8 +152,8 @@ function HowItWorks() {
 
         <p className="section-description">
           Four machine learning models were trained on these groups and compared on the test set.
-          TabPFN v3 was selected because it gave the highest Macro F1 score while still responding
-          in about a second per user.
+          TabPFN v3 was selected because it gave the highest Macro F1 score. It uses 2,000 reference
+          profiles so that it still responds within a few seconds per user on a normal computer.
         </p>
 
         <div className="table-scroll-wrap">
@@ -180,8 +180,8 @@ function HowItWorks() {
         </div>
 
         <p className="section-description how-it-works-note">
-          Times were measured with prediction and SHAP explanation together on a GPU, and may be
-          slower on other hardware.
+          Times were measured with prediction and SHAP explanation together on a laptop CPU, and may
+          differ on other hardware.
         </p>
 
       </section>
@@ -213,17 +213,17 @@ function HowItWorks() {
 
         <ul className="how-it-works-list">
           <li>
-            Each of your ratios is compared with the typical range in the dataset - the middle 50%
+            Each of your ratios is compared with the typical range in the dataset, which is the middle 50%
             of people (25th to 75th percentile). Below the range is "Low", above it is "High".
           </li>
           <li>
-            Wants (entertainment, eating out) that are above the typical range are suggested to be
+            Wants (entertainment, eating out, other spending) that are above the typical range are suggested to be
             reduced to 75% of the current amount, and the money saved is added to your savings.
           </li>
           <li>
             Needs and commitments (rent, groceries, transport, utilities, healthcare, education,
             insurance, loan repayments) that are above the range are flagged for
-            review only - they are never automatically cut.
+            review only and are never automatically cut.
           </li>
           <li>
             The recommendation linked to your strongest SHAP feature is shown first, so the advice

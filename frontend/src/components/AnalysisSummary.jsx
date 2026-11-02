@@ -7,6 +7,7 @@ import BehaviourIcon from "./BehaviourIcon";
 import {
   BEHAVIOUR_META,
   featureDisplayName,
+  formatCurrency,
   formatPercent,
   formatMonthLabel
 } from "../pages/aiAnalysisShared";
@@ -30,7 +31,7 @@ import {
 const BEHAVIOUR_DESCRIPTIONS = {
   Healthy: "You are generally managing your spending well. Keep up your good financial habits!",
   Moderate: "Your spending is reasonable, but there's room to tighten a few areas.",
-  Unhealthy: "Your spending pattern may need attention - see the recommendations below."
+  Unhealthy: "Your spending pattern may need attention. See the recommendations below."
 };
 
 const formatGeneratedAt = (isoString) => {
@@ -54,7 +55,7 @@ const formatGeneratedAt = (isoString) => {
 // so the notebook's results are used there.
 const DEFAULT_BENCHMARK = {
   reference_profiles: 2000,
-  test_macro_f1: 0.9981,
+  test_macro_f1: 0.9980,
   test_accuracy: 0.9982,
   test_users: 4000
 };
@@ -311,6 +312,20 @@ function AnalysisSummary({ result, month }) {
 
       {predictionId && <ExportPredictionButton predictionId={predictionId} />}
 
+      {result.plan_warning && (
+        <div className="budget-plan-message budget-plan-message-warning analysis-plan-warning">
+          <span className="material-symbols-outlined analysis-plan-warning-icon" aria-hidden="true">error</span>
+          <span>
+            Your planned savings ({formatCurrency(result.plan_warning.desired_savings)}) and
+            spending ({formatCurrency(result.plan_warning.total_expenses)}) add up to{" "}
+            {formatCurrency(result.plan_warning.desired_savings + result.plan_warning.total_expenses)},
+            which is {formatCurrency(result.plan_warning.shortfall)} more than your income
+            ({formatCurrency(result.plan_warning.income)}). This analysis uses the{" "}
+            {formatCurrency(result.plan_warning.affordable_savings)} you can actually save.
+          </span>
+        </div>
+      )}
+
       <div className="analysis-header-row analysis-header-row-3col">
 
         <div className={`behaviour-banner analysis-behaviour-banner ${behaviourMeta.className}`}>
@@ -412,7 +427,7 @@ function AnalysisSummary({ result, month }) {
               ? "The SHAP plot below shows"
               : "The table below shows"} how your financial information
             contributed to the spending behaviour classification
-            using SHAP (Explainable AI).
+            using SHapley Additive exPlanations (SHAP), an explainable AI method.
           </p>
 
           {result.shap_waterfall_png && (
@@ -425,7 +440,7 @@ function AnalysisSummary({ result, month }) {
               />
 
               <figcaption>
-                <strong>How to read it:</strong> start at the bottom - that&apos;s the average
+                <strong>How to read it:</strong> start at the bottom, which is the average
                 person{baseProbability !== null && <> ({Math.round(baseProbability * 100)}% chance of
                 being {result.spending_behaviour})</>}. Each bar is one of your ratios: red bars raise
                 your chance, blue bars lower it, and longer bars matter more. The top is where you end

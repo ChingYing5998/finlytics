@@ -3,6 +3,8 @@
 # Financial / AI Assessment History
 # ==========================================================
 
+import os
+
 from flask import Blueprint, request, jsonify
 
 from database import (
@@ -11,7 +13,9 @@ from database import (
     get_prediction_id_for_month,
     get_savings_goals,
     get_savings_funded_totals_by_category,
-    get_monthly_trends
+    get_monthly_trends,
+    get_latest_assessment,
+    get_savings_goal
 )
 from preprocessing import compute_financial_profile
 from shap_utils import WATERFALL_FEATURE_NAMES, shap_waterfall_png, waterfall_display_values
@@ -70,6 +74,105 @@ def financial_trends():
         "success": True,
         "monthly_summary": trends["monthly_summary"],
         "category_totals": trends["category_totals"]
+    })
+
+
+# ==========================================================
+# Progress Over Time (Dashboard "Your Progress" section)
+# ==========================================================
+# For each month: the savings rate the analysis would use (savings
+# target, capped at what was left after spending, divided by income)
+# and the result of the Monthly Analysis run for that month, if any.
+# The healthy range is the 25th-75th percentile savings rate of the
+# Healthy training users, from the notebook's labelled dataset.
+
+CLUSTERED_DATASET_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "results",
+    "01_clustered_dataset.csv"
+)
+
+# Used only if the notebook's results file is missing
+DEFAULT_HEALTHY_RANGE = {"q25": 0.130, "q75": 0.165}
+
+_healthy_range = None
+
+
+def healthy_savings_range():
+
+    global _healthy_range
+
+    if _healthy_range is not None:
+        return _healthy_range
+
+    try:
+        import pandas as pd
+
+        labelled = pd.read_csv(
+            CLUSTERED_DATASET_PATH,
+            usecols=["Savings_Rate", "Spending_Behaviour", "Split"]
+        )
+        healthy = labelled.loc[
+            (labelled["Split"] == "Train") & (labelled["Spending_Behaviour"] == "Healthy"),
+            "Savings_Rate"
+        ]
+        _healthy_range = {
+            "q25": float(healthy.quantile(0.25)),
+            "q75": float(healthy.quantile(0.75))
+        }
+    except Exception:
+        _healthy_range = DEFAULT_HEALTHY_RANGE
+
+    return _healthy_range
+
+
+@history_bp.route("/financial-progress", methods=["GET"])
+def financial_progress():
+
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    months = request.args.get("months", default=6, type=int)
+    months = max(1, min(months, 24))
+
+    current_target = get_savings_goal(user_id) or 0
+
+    progress = []
+
+    for entry in get_monthly_trends(user_id, months=months)["monthly_summary"]:
+
+        assessment = get_latest_assessment(user_id, entry["month"])
+
+        income = entry["income"] or 0
+        spending = entry["total_expenses"] or 0
+
+        # The target saved with that month's analysis, or today's
+        # target for months that were never analysed
+        target = (
+            assessment["Desired_Savings"]
+            if assessment and assessment.get("Desired_Savings") is not None
+            else current_target
+        )
+
+        savings_rate = (
+            min(target, max(income - spending, 0)) / income
+            if income > 0 else None
+        )
+
+        progress.append({
+            "month": entry["month"],
+            "income": income,
+            "spending": spending,
+            "savings_rate": savings_rate,
+            "spending_behaviour": assessment["spending_behaviour"] if assessment else None
+        })
+
+    return jsonify({
+        "success": True,
+        "months": progress,
+        "healthy_range": healthy_savings_range()
     })
 
 
@@ -300,13 +403,18 @@ def _build_compare_period(user_id, month):
     income = profile["Income"]
     wants = profile["Entertainment"] + profile["Eating_Out"]
 
-    # Unnecessary spending: wants above what's typical for this income
-    # (the dataset's Q75 for entertainment + eating out), the same
-    # measure the recommendations show
-    typical_wants_max = (
-        recommendation_reference["Entertainment_Ratio"]["q75"] +
-        recommendation_reference["EatingOut_Ratio"]["q75"]
-    ) * income
+    # Unnecessary spending: each want above what's typical for this
+    # income (the dataset's Q75 for entertainment, eating out and other
+    # spending), the same measure the recommendations show
+    from recommendation import commitment_references
+
+    misc_q75 = commitment_references()["Miscellaneous"]["q75"]
+
+    unnecessary = (
+        max(profile["Entertainment"] - recommendation_reference["Entertainment_Ratio"]["q75"] * income, 0)
+        + max(profile["Eating_Out"] - recommendation_reference["EatingOut_Ratio"]["q75"] * income, 0)
+        + max(profile["Miscellaneous"] - misc_q75 * income, 0)
+    )
 
     return {
         "month": month,
@@ -320,8 +428,10 @@ def _build_compare_period(user_id, month):
         "needs": profile["Essential_Spending"],
         "wants": wants,
         "other": profile["Miscellaneous"],
-        "saving": profile["Desired_Savings"],
-        "unnecessary_spending": max(wants - typical_wants_max, 0)
+        # What could actually be saved (the target, capped at what was
+        # left after spending), the same savings the analysis used
+        "saving": profile.get("Affordable_Savings", profile["Desired_Savings"]),
+        "unnecessary_spending": unnecessary
     }
 
 

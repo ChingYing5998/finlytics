@@ -131,7 +131,7 @@ function Onboarding() {
             </div>
 
             <p className="onboarding-subtitle">
-              Let's personalise your experience — this will only take a minute.
+              Let's personalise your experience. This will only take a minute.
             </p>
 
           </>
@@ -266,7 +266,7 @@ function Onboarding() {
                 disabled={loading}
                 onClick={handleFinish}
               >
-                {loading ? "Saving..." : "Get Started →"}
+                {loading ? "Saving..." : "Get Started"}
               </button>
 
             </div>

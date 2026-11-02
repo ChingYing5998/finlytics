@@ -35,6 +35,28 @@ export const categorySymbol = (category) =>
 // their chart colour (grey for ones outside the 8 main categories).
 export const isIncomeCategory = (category) => category in INCOME_SYMBOLS;
 
+// What each built-in expense category covers, shown under the category
+// picker so the same spending is always recorded in the same place.
+// Anything outside the model's categories (Transfer, Others and the
+// user's own categories) counts as other spending in the spending analysis.
+export const CATEGORY_HINTS = {
+  Rent: "Rent or housing instalments.",
+  Groceries: "Food and household items, including toiletries.",
+  Transport: "Fuel, tolls, parking, public transport and ride-hailing.",
+  Utilities: "Electricity, water, internet and phone bills.",
+  Eating_Out: "Restaurants, cafes, takeaway and food delivery.",
+  Entertainment: "Movies, games, hobbies, streaming and other subscriptions.",
+  Healthcare: "Clinic visits, medicine and other medical costs.",
+  Education: "School or university fees, courses and books.",
+  Insurance: "Life, medical, car and other insurance premiums.",
+  Loan_Repayment: "Loan instalments, including PTPTN, car loans and Buy Now Pay Later.",
+  Transfer: "Money given to other people, such as gifts or paying someone back. Money moved into your own savings goes to Savings Goals instead.",
+  Others: "Personal care (haircuts, facials), gifts and anything else."
+};
+
+export const categoryHint = (category) =>
+  CATEGORY_HINTS[category] || "Counted as other spending in the spending analysis.";
+
 // "Loan_Repayment" -> "Loan Repayment"
 export const categoryLabel = (name) => name.replace(/_/g, " ");
 
@@ -56,7 +78,10 @@ const GOAL_SYMBOLS = {
   "🐾": "pets",
   "🏖": "beach_access",
   "🎁": "redeem",
-  "📦": "inventory_2"
+  "📦": "inventory_2",
+  // Goals created at sign-up (onboarding goal types)
+  "🛟": "shield",
+  "💰": "savings"
 };
 
 // The emoji variation selector (U+FE0F) is dropped so "✈️" and "✈" match

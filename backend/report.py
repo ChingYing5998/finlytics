@@ -45,7 +45,7 @@ REPORT_TYPES = {
         "groups": ["financial_summary", "spending_by_category", "budget_vs_actual"]
     },
     "analysis": {
-        "title": "AI Spending Analysis Report",
+        "title": "Spending Analysis Report",
         "groups": ["ai_spending_analysis"]
     }
 }
@@ -403,7 +403,7 @@ def _analysis_rows(user_id, month_list):
 # ==========================================================
 
 SHAP_LABELS = {
-    "Savings_Rate": "Desired Savings Rate",
+    "Savings_Rate": "Savings Rate",
     "Expense_Ratio": "Expense Ratio",
     "Essential_Spending_Ratio": "Essential Spending Ratio"
 }
@@ -473,7 +473,7 @@ def _result_elements(payload):
 # top SHAP factor first, then the categories furthest above their
 # usual range) and cut to the top 3.
 
-CATEGORY_LABELS = {"Eating_Out": "Eating Out", "Loan_Repayment": "Loan Repayment"}
+CATEGORY_LABELS = {"Eating_Out": "Eating Out", "Loan_Repayment": "Loan Repayment", "Miscellaneous": "Other Spending"}
 
 CATEGORY_TIPS = {
     "Entertainment": "Set a monthly limit for fun spending, cancel subscriptions you rarely use, and choose free activities sometimes.",
@@ -481,7 +481,7 @@ CATEGORY_TIPS = {
     "Groceries": "Make a shopping list, compare prices and avoid buying things you don't need.",
     "Transport": "Walk, take public transport or share rides when you can, and plan trips to avoid extra travel.",
     "Utilities": "Switch off lights and devices when not in use, and check if there's a cheaper phone or internet plan.",
-    "Rent": "Rent is usually fixed - when you can, compare cheaper options or share the cost.",
+    "Rent": "Rent is usually fixed. When you can, compare cheaper options or share the cost.",
     "Healthcare": "Check if insurance, a family plan or a government clinic can cover some of these costs.",
     "Education": "Look for scholarships, discounts or lower-cost options.",
     "Insurance": "Compare plans and check that you're not paying twice for the same cover.",
@@ -494,7 +494,7 @@ FEATURE_CARDS = {
         "title": "Maintain Your Savings Target", "label": "desired savings rate", "concern": "Low",
         "text": "Continue maintaining your current savings target. You may consider setting a specific goal to stay consistent.",
         "concern_title": "Increase Your Savings Target",
-        "concern_text": "Try to raise your monthly savings target towards the typical range - even a small increase builds a stronger financial buffer."
+        "concern_text": "Try to raise your monthly savings target towards the typical range. Even a small increase builds a stronger financial buffer."
     },
     "Expense_Ratio": {
         "title": "Monitor Your Expense Ratio", "label": "expense ratio", "concern": "High",
@@ -560,10 +560,17 @@ def _recommendation_cards(payload):
                 f"{_rm(ref['q25'] * income)} – {_rm(usual_max)} ({_pct(ref['q25'])} – {_pct(ref['q75'])}), "
                 f"so you spend about <b>{_rm(more)} more</b> than usual."
             )
+            parts = [
+                f"{part['category'].replace('_', ' ')} ({_rm(part['amount'])})"
+                for part in item.get("breakdown") or []
+                if part["category"] != "Miscellaneous"
+            ]
+            if parts:
+                why += f" This is made up of {', '.join(parts)}."
         else:
             why = (
                 f"You spend {_rm(item['amount'])}/month on {label} ({_pct(item['percent_of_income'])} of your "
-                f"income) - a large enough share to flag, though there's no usual range to compare this category against."
+                f"income), which is a large enough share to flag, although there's no usual range to compare this category against."
             )
 
         goal = item.get("linked_goal")
@@ -573,18 +580,23 @@ def _recommendation_cards(payload):
                 f"{label} spending is associated with your {goal['name']} goal. Review your remaining goal balance "
                 f"({_rm(goal['remaining_amount'])} left to save) before changing this spending."
                 if goal else
-                "Review whether this is a one-time or recurring expense - there's no usual range to suggest a target amount from."
+                "Review whether this is a one-time or recurring expense, as there's no usual range to suggest a target amount from."
             )
         elif item.get("is_essential"):
             what = CATEGORY_TIPS.get(item["category"], "Look for cheaper options for this cost where practical.")
             if item["category"] != "Rent":
                 what += (
-                    f" This is a need, so the app won't tell you to cut it - but bringing it down to the usual "
+                    f" This is a need, so the app won't tell you to cut it, but bringing it down to the usual "
                     f"{_rm(usual_max)} would free up {_rm(more)} a month."
                 )
         else:
             what = CATEGORY_TIPS.get(item["category"], f"Consider setting a lower monthly budget for {label.lower()}.")
             what += " The suggested amount below is a first step (25% less), not a requirement."
+            if goal:
+                what += (
+                    f" Part of this is linked to your {goal['name']} goal ({_rm(goal['remaining_amount'])} "
+                    f"left to save), so check that goal before cutting it."
+                )
 
         footer = None
         if item.get("status") == "Reduce":
@@ -596,7 +608,8 @@ def _recommendation_cards(payload):
         driver = _category_driver(item)
 
         cards.append({
-            "title": f"Review {label} Spending",
+            # "Other Spending" already ends in "Spending"
+            "title": f"Review {label}" if label.endswith("Spending") else f"Review {label} Spending",
             "badge": "Above Your Usual Range" if has_range else "Worth Reviewing",
             "flagged": True,
             "top": bool(driver) and driver == top_feature,
@@ -722,7 +735,7 @@ def _ai_summary_elements(user_id, month_list):
 
     rows = _analysis_rows(user_id, month_list)
 
-    elements = [Paragraph("AI Spending Analysis", STYLE_SECTION)]
+    elements = [Paragraph("Spending Analysis", STYLE_SECTION)]
 
     if not rows:
         elements.append(Paragraph("No spending analysis was run in this period.", STYLE_BODY))
@@ -767,7 +780,7 @@ def _build_pdf(user, groups, month_list, title="Financial Report"):
 
     story = [
         Paragraph("FINLYTICS", STYLE_BRAND),
-        Paragraph(f"Personal Finance Management - {title}", STYLE_SUBTITLE)
+        Paragraph(f"Personal Finance Management: {title}", STYLE_SUBTITLE)
     ]
 
     meta_table = Table([[
@@ -813,7 +826,7 @@ def _build_pdf(user, groups, month_list, title="Financial Report"):
 
         canvas.drawString(
             18 * mm, 12 * mm,
-            "Generated by Finlytics - this report is generated based on the "
+            "Generated by Finlytics. This report is generated based on the "
             "financial information recorded in the system."
         )
 
@@ -917,7 +930,7 @@ def _pdf_footer(canvas, doc_):
     canvas.setFillColor(TEXT_MUTED)
     canvas.drawString(
         18 * mm, 12 * mm,
-        "Generated by Finlytics - this report is generated based on the "
+        "Generated by Finlytics. This report is generated based on the "
         "financial information recorded in the system."
     )
     canvas.drawRightString(A4[0] - 18 * mm, 12 * mm, f"Page {doc_.page}")
@@ -935,12 +948,12 @@ def _build_prediction_pdf(user, payload):
     )
 
     month = payload.get("analysed_month")
-    analysis_type = f"Monthly - {_month_label(month)}" if month else "Quick Analysis"
+    analysis_type = f"Monthly Analysis ({_month_label(month)})" if month else "Quick Analysis"
     created_at = (payload.get("created_at") or "")[:16].replace("T", " ")
 
     story = [
         Paragraph("FINLYTICS", STYLE_BRAND),
-        Paragraph("Personal Finance Management - Spending Analysis Report", STYLE_SUBTITLE)
+        Paragraph("Personal Finance Management: Spending Analysis Report", STYLE_SUBTITLE)
     ]
 
     meta_table = Table([[
@@ -967,7 +980,7 @@ def _build_prediction_pdf(user, payload):
 
     amount_rows = [("Income", features.get("Income") or 0), ("Desired Savings", features.get("Desired_Savings") or 0)]
     amount_rows += [
-        (item["category"].replace("_", " "), item["amount"])
+        (CATEGORY_LABELS.get(item["category"], item["category"].replace("_", " ")), item["amount"])
         for item in categories if (item.get("amount") or 0) > 0
     ]
 
@@ -985,6 +998,24 @@ def _build_prediction_pdf(user, payload):
     story.append(_table(
         table_data, [52 * mm, 35 * mm, 52 * mm, 35 * mm], align_right_cols=[1, 3]
     ))
+
+    # Same warning as the app: when the savings plan and spending add up
+    # to more than income, the analysis uses the savings left over
+    income = features.get("Income") or 0
+    desired_savings = features.get("Desired_Savings") or 0
+    total_spending = sum(item.get("amount") or 0 for item in categories)
+    shortfall = desired_savings + total_spending - income
+
+    if income > 0 and desired_savings > 0 and shortfall > 0:
+        affordable = max(min(desired_savings, income - total_spending), 0)
+        story.append(Spacer(1, 6))
+        story.append(Paragraph(
+            f"<b>Note:</b> Your planned savings ({_rm(desired_savings)}) and spending "
+            f"({_rm(total_spending)}) add up to {_rm(desired_savings + total_spending)}, which is "
+            f"{_rm(shortfall)} more than your income ({_rm(income)}). This analysis uses the "
+            f"{_rm(affordable)} you can actually save.",
+            STYLE_BODY
+        ))
 
     story.extend(_why_and_what_elements(payload, STYLE_SECTION))
 

@@ -45,7 +45,7 @@ const reminderSummary = (frequency, day, time) => {
     every_3_days: "in the last 3 days",
     weekly: "that week"
   }[frequency];
-  return `You'll be reminded ${when} by email and in the notification bell, only if you haven't logged any expenses ${gap}.`;
+  return `You'll be reminded ${when} by email and in your notifications, only if you haven't logged any expenses ${gap}.`;
 };
 
 
@@ -347,7 +347,7 @@ function Settings() {
             <p className="google-account-note-title">Google Account</p>
 
             <p className="section-description">
-              Your password is managed by Google, not Finlytics - there's
+              Your password is managed by Google, not Finlytics, so there's
               nothing to change here.
             </p>
 
@@ -391,12 +391,11 @@ function Settings() {
         </h2>
 
         <p className="section-description">
-          Every expense category has a Spending Type that's automatically
-          applied to every expense recorded under it -{" "}
-          <strong>Essential</strong> for regular or necessary needs,{" "}
-          <strong>Discretionary</strong> for optional or lifestyle spending.
-          Change a category's type below and it updates every expense
-          already recorded in it too.
+          Each category has a Spending Type that applies to every expense in
+          it: <strong>Essential</strong> for needs and{" "}
+          <strong>Discretionary</strong> for wants or lifestyle spending.
+          Changing a category's type below also updates the expenses already
+          recorded in it.
         </p>
 
         {categoriesError && <p className="form-error">{categoriesError}</p>}
@@ -455,8 +454,7 @@ function Settings() {
         </h2>
 
         <p className="section-description">
-          Get a reminder to log your spending, so your budgets and AI spending
-          analysis stay accurate.
+          Get a reminder so you don't forget to log your spending.
         </p>
 
         <form onSubmit={handleSave}>
@@ -580,7 +578,7 @@ function Settings() {
 
             <p className="section-description">
               If you get the same income every month (e.g. your salary), the
-              system can log it for you, so you don't need to re-enter it by hand.
+              system can log it for you, so you don't need to enter it manually every month.
             </p>
 
             <label className="checkbox-row settings-switch-row">

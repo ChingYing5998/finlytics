@@ -3,6 +3,8 @@
 # New-user Onboarding (feeling, goals, habits, reminder)
 # ==========================================================
 
+from datetime import date
+
 from flask import Blueprint, request, jsonify
 
 from auth_guard import verified_email_required
@@ -10,11 +12,69 @@ from database import (
     save_preferences,
     save_goals,
     get_goals,
-    mark_onboarding_completed
+    mark_onboarding_completed,
+    create_savings_goal,
+    get_savings_goals
 )
 
 
 onboarding_bp = Blueprint("onboarding", __name__)
+
+
+# Same icons as the goal choices on the onboarding page
+GOAL_ICONS = {
+    "Emergency Fund": "🛟",
+    "Housing": "🏠",
+    "Education": "🎓",
+    "Travel": "✈️",
+    "Family": "👨‍👩‍👧",
+    "General Savings": "💰"
+}
+
+# A goal created at sign-up starts with one year of saving as its
+# target; the user can change the amount and date later
+STARTING_GOAL_MONTHS = 12
+
+
+def create_starting_savings_goals(user_id, goal_types, monthly_savings_target):
+
+    # Turns the goal types picked at sign-up into savings goals the user
+    # can add money to. The monthly savings target is split equally
+    # between them; with no goal type picked, one General Savings goal
+    # holds the whole target. Goals that already exist are skipped.
+
+    if not monthly_savings_target or monthly_savings_target <= 0:
+        return
+
+    names = list(dict.fromkeys(goal_types)) or ["General Savings"]
+
+    existing = {
+        goal["name"].strip().lower()
+        for goal in get_savings_goals(user_id)
+    }
+
+    monthly_amount = round(monthly_savings_target / len(names), 2)
+
+    today = date.today()
+    months_ahead = today.month - 1 + STARTING_GOAL_MONTHS
+    target_date = f"{today.year + months_ahead // 12}-{months_ahead % 12 + 1:02d}"
+
+    for name in names:
+
+        if name.strip().lower() in existing:
+            continue
+
+        create_savings_goal(
+            user_id,
+            name,
+            GOAL_ICONS.get(name, "🎯"),
+            monthly_amount * STARTING_GOAL_MONTHS,
+            target_date,
+            monthly_amount,
+            "Monthly",
+            monthly_amount,
+            None
+        )
 
 
 @onboarding_bp.route("/goals", methods=["GET"])
@@ -93,6 +153,8 @@ def complete_onboarding():
     )
 
     save_goals(user_id, goal_types, monthly_savings_target)
+
+    create_starting_savings_goals(user_id, goal_types, monthly_savings_target)
 
     mark_onboarding_completed(user_id)
 

@@ -420,11 +420,11 @@ function Budgets() {
 
               <div className="budget-plan-row budget-plan-row-total">
                 <span>= Available to spend</span>
-                <span>{formatCurrencyWhole(availableToSpend)}</span>
+                <span>{income > 0 ? formatCurrencyWhole(availableToSpend) : "—"}</span>
               </div>
 
               <p className="budget-plan-explain">
-                Your savings target is kept aside first. AI Analysis also uses it to work out
+                Your savings target is kept aside first. Monthly Analysis also uses it to work out
                 your savings rate.
               </p>
 
@@ -438,7 +438,7 @@ function Budgets() {
                 </p>
               ) : totalBudget === 0 ? (
                 <p className="budget-plan-message budget-plan-message-neutral">
-                  No category budgets set. That&apos;s fine - budgets are optional limits you can
+                  No category budgets set. That&apos;s fine, as budgets are optional limits you can
                   add if you want help controlling a category.
                 </p>
               ) : unbudgetedAmount >= 0 ? (
@@ -617,10 +617,12 @@ function Budgets() {
             ) : (
 
               <div className="budget-empty-summary">
-                <p className="budget-empty-summary-amount">{formatCurrencyWhole(totalActual)} spent in {monthLabel}</p>
+                <p className="budget-empty-summary-label">Spent so far in {monthLabel}</p>
+                <p className="budget-empty-summary-amount">{formatCurrencyWhole(totalActual)}</p>
                 <p>
-                  No category budgets are set for this month, so there&apos;s nothing to compare your
-                  spending against. Press <strong>Create Budget</strong> if you want to set limits.
+                  This is your total spending this month. You haven&apos;t set any category budgets,
+                  so there are no limits to compare it with. Press <strong>Create Budget</strong> to
+                  set a limit for each category.
                 </p>
               </div>
 
@@ -809,7 +811,7 @@ function Budgets() {
 
           {insights.length === 0 ? (
 
-            <p className="section-description">No insights yet - set a budget to get started.</p>
+            <p className="section-description">No insights yet. Set a budget to get started.</p>
 
           ) : (
 
@@ -906,6 +908,9 @@ function Budgets() {
           categories={categories}
           currentValues={currentValuesForModal()}
           recommendedAmounts={summary?.recommended_amounts || {}}
+          recommendedRanges={summary?.recommended_ranges || {}}
+          recommendationIncome={summary?.recommendation_income || 0}
+          recommendationIncomeMonth={summary?.recommendation_income_month || null}
           onClose={() => setModalState(null)}
           onSaved={() => { loadBudgets(); setModalState(null); }}
         />

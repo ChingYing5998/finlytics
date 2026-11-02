@@ -184,7 +184,7 @@ function MoneyBreakdown({ result }) {
   const insight = left < 0
     ? <>You plan to use <strong>{formatCurrency(-left)} more</strong> than the money you have this month.</>
     : amounts.wants >= amounts.needs * 0.5
-      ? <>You spend <strong>{formatCurrency(amounts.wants)}</strong> on wants - that&apos;s {share(amounts.wants, income)} of your money, compared with <strong>{formatCurrency(amounts.saving)}</strong> saved.</>
+      ? <>You spend <strong>{formatCurrency(amounts.wants)}</strong> on wants, which is {share(amounts.wants, income)} of your money, compared with <strong>{formatCurrency(amounts.saving)}</strong> saved.</>
       : <>Most of your spending goes on needs. You save <strong>{formatCurrency(amounts.saving)}</strong> ({share(amounts.saving, income)}).</>;
 
   return (
@@ -194,7 +194,7 @@ function MoneyBreakdown({ result }) {
       <h3>Where Your Money Goes</h3>
 
       <p className="money-income">
-        <span className="material-symbols-outlined inline-icon" aria-hidden="true">payments</span> Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
+        <span className="material-symbols-outlined inline-icon" aria-hidden="true">money_bag</span> Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
       </p>
 
       <div className="money-donut-layout">

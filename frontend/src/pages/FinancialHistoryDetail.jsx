@@ -79,7 +79,7 @@ function FinancialHistoryDetail() {
           <p className="form-error">{error || "No matching record was found."}</p>
 
           <Link to="/financial-history" className="view-button">
-            ← Back to Financial History
+            Back to Financial History
           </Link>
 
         </section>
@@ -101,10 +101,10 @@ function FinancialHistoryDetail() {
       <section className="card">
 
         <Link to="/financial-history" className="view-button">
-          ← Back to Financial History
+          Back to Financial History
         </Link>
 
-        <h2>Spending Analysis — {formatDate(detail.created_at)}</h2>
+        <h2>Spending Analysis: {formatDate(detail.created_at)}</h2>
 
         {detail.analysed_month ? (
           <p className="section-description">
@@ -118,8 +118,8 @@ function FinancialHistoryDetail() {
         )}
 
         <p className="section-description">
-          This is a read-only look back at what was recorded at the time -
-          it isn't re-run against today's model, so the behaviour and SHAP
+          This is a read-only look back at what was recorded at the time.
+          It isn't re-run against today's model, so the behaviour and SHAP
           figures below reflect what was actually predicted then.
           Spending category rules and savings goals reflect today's data,
           the same as a live analysis.

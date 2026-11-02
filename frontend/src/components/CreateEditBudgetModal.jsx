@@ -24,6 +24,9 @@ function CreateEditBudgetModal({
   categories,
   currentValues,
   recommendedAmounts,
+  recommendedRanges = {},
+  recommendationIncome = 0,
+  recommendationIncomeMonth = null,
   onClose,
   onSaved
 }) {
@@ -55,8 +58,8 @@ function CreateEditBudgetModal({
   );
 
   // Compared like for like: only the categories that have a
-  // recommendation (from the last 3 months' spending), so a category
-  // with no history doesn't make the total look too high or too low.
+  // recommendation (income x the dataset's typical share), so a
+  // category without one doesn't make the total look too high or low.
   const recommendedCategories = sortedCategories.filter(
     (category) => (recommendedAmounts[category.name] || 0) > 0
   );
@@ -69,7 +72,11 @@ function CreateEditBudgetModal({
     (sum, category) => sum + (Number(formValues[category.name]) || 0), 0
   );
 
-  const budgetRatio = totalRecommended > 0 ? totalBudgetForRecommended / totalRecommended : null;
+  // Only compared once at least one budget has been entered, so an empty
+  // form doesn't warn that RM0 is "less than you usually spend"
+  const budgetRatio = totalRecommended > 0 && totalBudgetForRecommended > 0
+    ? totalBudgetForRecommended / totalRecommended
+    : null;
 
 
   const handleSave = async (event) => {
@@ -137,7 +144,21 @@ function CreateEditBudgetModal({
 
         <div className="budget-modal-tip">
           <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
-          <span>Tips: Set realistic budgets based on your past spending. You can always edit them later.</span>
+          <span>
+            {recommendationIncome > 0 ? (
+              <>
+                Recommended amounts are based on your income of{" "}
+                <strong>{formatCurrency(recommendationIncome)}</strong>
+                {recommendationIncomeMonth && recommendationIncomeMonth !== month && (
+                  <> (from {formatMonthLabel(recommendationIncomeMonth)}, as this month has no income yet)</>
+                )}{" "}
+                and what people with a similar income usually spend on each category. You can
+                always edit them later.
+              </>
+            ) : (
+              <>Log your income for this month to see recommended amounts for each category.</>
+            )}
+          </span>
         </div>
 
         {categories.length === 0 ? (
@@ -169,7 +190,11 @@ function CreateEditBudgetModal({
 
                       {recommended > 0 && (
                         <p className="budget-modal-category-hint">
-                          Recommended: {formatCurrency(recommended)} · Based on last 3 months
+                          Recommended: <strong>{formatCurrency(recommended)}</strong>
+                          {recommendedRanges[category.name] && (
+                            <> · Usual: {formatCurrency(recommendedRanges[category.name].low)} to{" "}
+                            {formatCurrency(recommendedRanges[category.name].high)}</>
+                          )}
                         </p>
                       )}
 
@@ -228,11 +253,11 @@ function CreateEditBudgetModal({
                     : "budget-modal-range-note-warn"
                 }`}>
                   {budgetRatio >= 0.8 && budgetRatio <= 1.2 ? (
-                    <><span className="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are close to what you usually spend on these categories ({formatCurrency(totalRecommended)} a month, based on the last 3 months).</span></>
+                    <><span className="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are close to the recommended total for these categories ({formatCurrency(totalRecommended)}).</span></>
                   ) : budgetRatio > 1.2 ? (
-                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are more than you usually spend on these categories ({formatCurrency(totalRecommended)} a month, based on the last 3 months). That&apos;s fine, but a lower limit would help you save more.</span></>
+                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are more than the recommended total for these categories ({formatCurrency(totalRecommended)}). That&apos;s fine, but a lower limit would help you save more.</span></>
                   ) : (
-                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are less than you usually spend on these categories ({formatCurrency(totalRecommended)} a month, based on the last 3 months), so you may go over them.</span></>
+                    <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Your budgets ({formatCurrency(totalBudgetForRecommended)}) are less than the recommended total for these categories ({formatCurrency(totalRecommended)}), so they may be hard to keep to.</span></>
                   )}
                 </p>
 

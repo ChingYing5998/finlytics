@@ -14,21 +14,30 @@ const REPORT_TYPES = [
   },
   {
     key: "analysis",
-    icon: "psychology",
-    label: "AI Spending Analysis Report",
+    icon: "analytics",
+    label: "Spending Analysis Report",
     useFor: "Keep a record of your analysis results",
     includes: "For each month: your spending behaviour and confidence, why (SHAP plot and plain words), and your top recommendations."
   }
 ];
 
-// Raw data for Excel / backup (one CSV file per choice, in a ZIP)
-const CSV_GROUPS = [
-  { key: "transactions", label: "Transactions", description: "Every income and expense record: date, type, category, amount and description." },
-  { key: "financial_analysis", label: "AI Analyses", description: "Every analysis: behaviour, ratios and prediction probabilities." },
-  { key: "recommendations", label: "Recommendations", description: "The recommendations from each analysis." },
-  { key: "budgets", label: "Budgets", description: "Monthly budget limits and how much was spent." },
-  { key: "savings_goals", label: "Savings Goals", description: "Your goals and every contribution." }
+// Excel download: always the same two files, so there is nothing to
+// choose. The analysis itself (behaviour, SHAP, recommendations) is
+// in the PDF report, where it is explained in words.
+const CSV_FILES = [
+  {
+    icon: "receipt_long",
+    label: "Transactions",
+    description: "Every income and expense, with its category, whether it was a need or a want, and whether it was paid from income or a savings goal."
+  },
+  {
+    icon: "calendar_month",
+    label: "Monthly summary",
+    description: "One row per month: income, spending (needs, wants and other), money saved, what was left over and your spending behaviour."
+  }
 ];
+
+const CSV_GROUPS_QUERY = "transactions,monthly_summary";
 
 const todayMonthStr = () => {
   const now = new Date();
@@ -56,14 +65,6 @@ function ExportReportModal({ userId, onClose }) {
   const [includeTransactions, setIncludeTransactions] = useState(false);
   // "pdf" (report) or "csv" (raw data) - one export pop-up for both
   const [format, setFormat] = useState("pdf");
-  const [csvGroups, setCsvGroups] = useState({
-    transactions: true,
-    financial_analysis: true,
-    recommendations: true,
-    budgets: false,
-    savings_goals: false
-  });
-  const selectedCsvGroups = Object.keys(csvGroups).filter((key) => csvGroups[key]);
 
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
@@ -74,6 +75,20 @@ function ExportReportModal({ userId, onClose }) {
   const periodQuery = () => (periodMode === "custom"
     ? `from_month=${customFrom}&to_month=${customTo}`
     : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`);
+
+  // "Jun 2026 to Nov 2026" (or "Nov 2026" for one month), the same
+  // period label the backend puts in the file names inside the ZIP
+  const periodLabel = () => {
+    const label = (monthStr) => {
+      const [year, month] = monthStr.split("-").map(Number);
+      return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1]} ${year}`;
+    };
+    const last = periodMode === "custom" ? customTo : todayMonthStr();
+    const first = periodMode === "custom"
+      ? customFrom
+      : shiftMonthStr(last, 1 - { this_month: 1, last_3: 3, last_6: 6 }[periodMode]);
+    return first === last ? label(last) : `${label(first)} to ${label(last)}`;
+  };
 
   const downloadBlob = (blob, filename) => {
     const url = URL.createObjectURL(blob);
@@ -94,7 +109,7 @@ function ExportReportModal({ userId, onClose }) {
     try {
 
       const response = await fetch(
-        `${API_BASE}/export/data?user_id=${userId}&groups=${selectedCsvGroups.join(",")}&${periodQuery()}`
+        `${API_BASE}/export/data?user_id=${userId}&groups=${CSV_GROUPS_QUERY}&${periodQuery()}`
       );
 
       if (!response.ok) {
@@ -102,7 +117,7 @@ function ExportReportModal({ userId, onClose }) {
         throw new Error(data.error || "Export failed.");
       }
 
-      downloadBlob(await response.blob(), `Finlytics_Data_${new Date().toISOString().slice(0, 10)}.zip`);
+      downloadBlob(await response.blob(), `Finlytics Data ${periodLabel()}.zip`);
       onClose();
 
     }
@@ -154,7 +169,7 @@ function ExportReportModal({ userId, onClose }) {
 
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Finlytics_${reportType === "analysis" ? "AI_Analysis" : "Spending_Budget"}_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
+      link.download = `Finlytics_${reportType === "analysis" ? "Spending_Analysis" : "Spending_Budget"}_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -195,7 +210,7 @@ function ExportReportModal({ userId, onClose }) {
         <p className="section-description">
           {format === "pdf"
             ? "A ready-made report to read, print or share."
-            : "Your raw records as spreadsheet files - to open in Excel or keep as a backup."}
+            : "Your transactions and a month-by-month summary, ready to open in Excel."}
         </p>
 
         <div className="transaction-type-tabs export-format-tabs">
@@ -213,7 +228,7 @@ function ExportReportModal({ userId, onClose }) {
             className={`transaction-type-tab ${format === "csv" ? "transaction-type-tab-active" : ""}`}
             onClick={() => setFormat("csv")}
           >
-            Excel (CSV) Data
+            Excel Data
           </button>
 
         </div>
@@ -332,31 +347,26 @@ function ExportReportModal({ userId, onClose }) {
 
           <>
 
-        <p className="export-report-subheading">What to include</p>
+        <p className="export-report-subheading">Your download includes</p>
+
+        <div className="export-csv-files">
+          {CSV_FILES.map((file) => (
+            <div className="export-csv-file" key={file.label}>
+              <span className="export-csv-file-icon">
+                <span className="material-symbols-outlined" aria-hidden="true">{file.icon}</span>
+              </span>
+              <span>
+                <span className="export-data-checkbox-title">{file.label}</span>
+                <p className="export-data-checkbox-desc">{file.description}</p>
+              </span>
+            </div>
+          ))}
+        </div>
 
         <p className="form-hint export-csv-hint">
-          Only records in the period above are included. Each choice becomes its own CSV file
-          inside one ZIP download.
+          Both files open in Excel and only cover the period above. They come together in one
+          ZIP download.
         </p>
-
-        {CSV_GROUPS.map((group) => (
-
-          <label className="export-data-checkbox-row" key={group.key}>
-
-            <input
-              type="checkbox"
-              checked={csvGroups[group.key]}
-              onChange={() => setCsvGroups((current) => ({ ...current, [group.key]: !current[group.key] }))}
-            />
-
-            <span>
-              <span className="export-data-checkbox-title">{group.label}</span>
-              <p className="export-data-checkbox-desc">{group.description}</p>
-            </span>
-
-          </label>
-
-        ))}
 
           </>
 
@@ -381,9 +391,9 @@ function ExportReportModal({ userId, onClose }) {
             onClick={handleGenerate}
             disabled={generating || (format === "pdf"
               ? customRangeInvalid
-              : selectedCsvGroups.length === 0 || customRangeInvalid)}
+              : customRangeInvalid)}
           >
-            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "pdf" ? "Export PDF" : "Download CSV"}</>}
+            {generating ? "Generating..." : format === "pdf" ? "Export PDF" : "Download for Excel"}
           </button>
 
         </div>

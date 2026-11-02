@@ -10,13 +10,16 @@ const shortMonth = (month) => MONTH_SHORT[Number(month.split("-")[1]) - 1];
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 
+// Axis ticks are whole steps (0%, 10%, 20%...), so no decimal
+const tickLabel = (value) => `${Math.round(value * 100)}%`;
+
 // One decimal, for the healthy range (e.g. 13.0% to 16.5%)
 const percent1 = (value) => `${(value * 100).toFixed(1)}%`;
 
 // Chart geometry (SVG units; the SVG scales to the card width)
 const WIDTH = 520;
 const HEIGHT = 210;
-const PAD = { left: 40, right: 16, top: 24, bottom: 28 };
+const PAD = { left: 44, right: 16, top: 24, bottom: 28 };
 
 
 // One summary sentence from the user's own months
@@ -93,7 +96,7 @@ function SavingsRateChart({ months, range }) {
         {ticks.map((tick) => (
           <g key={tick}>
             <line className="progress-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} />
-            <text className="progress-axis" x={PAD.left - 8} y={y(tick) + 4} textAnchor="end">{percent(tick)}</text>
+            <text className="progress-axis" x={PAD.left - 8} y={y(tick) + 4} textAnchor="end">{tickLabel(tick)}</text>
           </g>
         ))}
 

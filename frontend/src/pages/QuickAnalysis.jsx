@@ -28,7 +28,7 @@ const FIELDS = [
   { key: "Education", label: "Education" },
   { key: "Insurance", label: "Insurance" },
   { key: "Loan_Repayment", label: "Loan Repayment" },
-  { key: "Miscellaneous", label: "Other spending (optional, e.g. gifts, haircuts)" }
+  { key: "Miscellaneous", label: "Other Spending (e.g. gifts, haircuts)" }
 ];
 
 const EMPTY_FORM = Object.fromEntries(FIELDS.map((field) => [field.key, ""]));

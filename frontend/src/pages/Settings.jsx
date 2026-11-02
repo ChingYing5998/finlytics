@@ -391,12 +391,11 @@ function Settings() {
         </h2>
 
         <p className="section-description">
-          Every expense category has a Spending Type that's automatically
-          applied to every expense recorded under it -{" "}
-          <strong>Essential</strong> for regular or necessary needs,{" "}
-          <strong>Discretionary</strong> for optional or lifestyle spending.
-          Change a category's type below and it updates every expense
-          already recorded in it too.
+          Each category has a Spending Type that applies to every expense in
+          it: <strong>Essential</strong> for needs and{" "}
+          <strong>Discretionary</strong> for wants or lifestyle spending.
+          Changing a category's type below also updates the expenses already
+          recorded in it.
         </p>
 
         {categoriesError && <p className="form-error">{categoriesError}</p>}

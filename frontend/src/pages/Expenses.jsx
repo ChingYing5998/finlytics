@@ -282,6 +282,11 @@ function Expenses() {
   });
 
 
+  // The Source column and filter only matter once an expense has been
+  // paid from a savings goal; otherwise every expense is from income
+  const hasSavingsFunded = activeType === "Expense" &&
+    expenses.some((expense) => Boolean(expense.funded_by_goal_id));
+
   const filteredExpenses = expenses.filter((expense) => {
 
     if (activeType === "Expense" && sourceFilter) {
@@ -506,7 +511,7 @@ function Expenses() {
 
             </div>
 
-            {activeType === "Expense" && (
+            {hasSavingsFunded && (
 
               <div className="form-group">
 
@@ -569,7 +574,7 @@ function Expenses() {
                   <th>Category</th>
                   <th>Description</th>
                   <th>Amount</th>
-                  {activeType === "Expense" && <th>Source</th>}
+                  {hasSavingsFunded && <th>Source</th>}
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -593,12 +598,15 @@ function Expenses() {
                       </td>
                       <td>{expense.description || "—"}</td>
                       <td>{formatCurrency2(expense.amount)}</td>
-                      {activeType === "Expense" && (
+                      {hasSavingsFunded && (
                         <td>
-                          {isSavings && (
+                          {isSavings ? (
                             <span className="source-badge source-badge-savings">
-                              🪙 Paid from Savings
+                              <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+                              Paid from savings
                             </span>
+                          ) : (
+                            <span className="source-badge">Income</span>
                           )}
                         </td>
                       )}

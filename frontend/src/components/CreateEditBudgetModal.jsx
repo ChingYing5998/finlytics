@@ -69,7 +69,11 @@ function CreateEditBudgetModal({
     (sum, category) => sum + (Number(formValues[category.name]) || 0), 0
   );
 
-  const budgetRatio = totalRecommended > 0 ? totalBudgetForRecommended / totalRecommended : null;
+  // Only compared once at least one budget has been entered, so an empty
+  // form doesn't warn that RM0 is "less than you usually spend"
+  const budgetRatio = totalRecommended > 0 && totalBudgetForRecommended > 0
+    ? totalBudgetForRecommended / totalRecommended
+    : null;
 
 
   const handleSave = async (event) => {

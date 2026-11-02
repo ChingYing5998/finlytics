@@ -420,7 +420,7 @@ function Budgets() {
 
               <div className="budget-plan-row budget-plan-row-total">
                 <span>= Available to spend</span>
-                <span>{formatCurrencyWhole(availableToSpend)}</span>
+                <span>{income > 0 ? formatCurrencyWhole(availableToSpend) : "—"}</span>
               </div>
 
               <p className="budget-plan-explain">
@@ -617,10 +617,12 @@ function Budgets() {
             ) : (
 
               <div className="budget-empty-summary">
-                <p className="budget-empty-summary-amount">{formatCurrencyWhole(totalActual)} spent in {monthLabel}</p>
+                <p className="budget-empty-summary-label">Spent so far in {monthLabel}</p>
+                <p className="budget-empty-summary-amount">{formatCurrencyWhole(totalActual)}</p>
                 <p>
-                  No category budgets are set for this month, so there&apos;s nothing to compare your
-                  spending against. Press <strong>Create Budget</strong> if you want to set limits.
+                  This is your total spending this month. You haven&apos;t set any category budgets,
+                  so there are no limits to compare it with. Press <strong>Create Budget</strong> to
+                  set a limit for each category.
                 </p>
               </div>
 

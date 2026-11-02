@@ -445,9 +445,12 @@ function AddExpenseModal({
           )}
 
           {activeType === "Expense" && hasLockedGoals && !selectedGoal && (
-            <p className="form-hint">
-              💡 Other goals still in progress aren't listed here, as their savings
-              become spendable once each one is fully funded.
+            <p className="form-hint form-hint-with-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">info</span>
+              <span>
+                Money in savings goals that are still in progress can&apos;t be used for
+                expenses yet. It becomes available once the goal is fully funded.
+              </span>
             </p>
           )}
 

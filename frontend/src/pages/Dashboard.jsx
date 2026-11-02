@@ -1243,7 +1243,7 @@ function Dashboard() {
                 <span className="section-icon-badge section-icon-badge-accent">
                   <span className="material-symbols-outlined" aria-hidden="true">analytics</span>
                 </span>
-                Income vs Expenses
+                Monthly Cash Flow
               </h3>
             <select
               className="trend-months-select"
@@ -1257,6 +1257,9 @@ function Dashboard() {
             </select>
           </div>
 
+          <p className="section-description cash-flow-description">
+            How much money came in (income) and went out (spending) each month.
+          </p>
           <IncomeExpensesChart monthlySummary={trendMonthlySummary} compact />
 
         </div>

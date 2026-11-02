@@ -371,7 +371,7 @@ function FinancialHistory() {
 
       <section className="card">
 
-        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span> Income vs Expenses Trend</h2>
+        <h2><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span> Monthly Cash Flow</h2>
 
         <p className="section-description">
           Your monthly income and expenses over the last {monthlySummary.length || trendsMonths} months.

@@ -16,7 +16,7 @@ const percent1 = (value) => `${(value * 100).toFixed(1)}%`;
 // Chart geometry (SVG units; the SVG scales to the card width)
 const WIDTH = 520;
 const HEIGHT = 210;
-const PAD = { left: 40, right: 16, top: 16, bottom: 28 };
+const PAD = { left: 40, right: 16, top: 24, bottom: 28 };
 
 
 // One summary sentence from the user's own months
@@ -147,6 +147,12 @@ function SavingsRateChart({ months, range }) {
               : "No income logged"}
           </span>
         </div>
+      )}
+
+      {months.filter((entry) => entry.savings_rate !== null).length < 3 && (
+        <p className="progress-chart-note">
+          More months will appear here as you log your income each month.
+        </p>
       )}
 
       <div className="progress-legend">

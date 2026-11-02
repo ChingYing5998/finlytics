@@ -3469,8 +3469,11 @@ select option {
   white-space: nowrap;
 }
 
-.trend-bar-chart-sm {
-  height: 170px;
+.trend-bar-chart.trend-bar-chart-sm {
+  /* Bars (150px) + gap + month label, plus space above the tallest
+     bar so it never reaches the description */
+  height: 200px;
+  padding-top: 16px;
 
   .trend-bar-pair {
     height: 150px;
@@ -8547,7 +8550,7 @@ button.card-header-link {
 }
 
 .cash-flow-description {
-  margin: 4px 0 8px;
+  margin: 4px 0 12px;
 }
 
 .progress-chart-note {

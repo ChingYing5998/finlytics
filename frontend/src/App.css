@@ -8838,6 +8838,42 @@ button.card-header-link {
   color: var(--text);
 }
 
+.export-csv-files {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+
+.export-csv-file {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  p {
+    margin: 2px 0 0;
+  }
+}
+
+.export-csv-file-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-bg);
+  color: var(--accent);
+
+  .material-symbols-outlined {
+    font-size: 19px;
+  }
+}
+
 .progress-chart-note {
   margin: 6px 0 0;
   font-size: 12px;

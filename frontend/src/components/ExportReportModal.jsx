@@ -21,29 +21,23 @@ const REPORT_TYPES = [
   }
 ];
 
-// Raw data for Excel / backup, as three simple choices. Each choice
-// can cover more than one data set (parts), each saved as its own CSV
-// file inside one ZIP download.
-const CSV_GROUPS = [
+// Excel download: always the same two files, so there is nothing to
+// choose. The analysis itself (behaviour, SHAP, recommendations) is
+// in the PDF report, where it is explained in words.
+const CSV_FILES = [
   {
-    key: "transactions",
+    icon: "receipt_long",
     label: "Transactions",
-    description: "Every income and expense record: date, type, category, amount and description.",
-    parts: ["transactions"]
+    description: "Every income and expense, with its category, whether it was a need or a want, and whether it was paid from income or a savings goal."
   },
   {
-    key: "analyses",
-    label: "Spending Analyses",
-    description: "Each analysis result with its ratios, probabilities and recommendations.",
-    parts: ["financial_analysis", "recommendations"]
-  },
-  {
-    key: "plans",
-    label: "Budgets and Savings Goals",
-    description: "Monthly budget limits and spending, plus your goals and every contribution.",
-    parts: ["budgets", "savings_goals"]
+    icon: "calendar_month",
+    label: "Monthly summary",
+    description: "One row per month: income, spending (needs, wants and other), money saved, what was left over and your spending behaviour."
   }
 ];
+
+const CSV_GROUPS_QUERY = "transactions,monthly_summary";
 
 const todayMonthStr = () => {
   const now = new Date();
@@ -71,14 +65,6 @@ function ExportReportModal({ userId, onClose }) {
   const [includeTransactions, setIncludeTransactions] = useState(false);
   // "pdf" (report) or "csv" (raw data) - one export pop-up for both
   const [format, setFormat] = useState("pdf");
-  const [csvGroups, setCsvGroups] = useState({
-    transactions: true,
-    analyses: true,
-    plans: false
-  });
-  const selectedCsvGroups = CSV_GROUPS
-    .filter((group) => csvGroups[group.key])
-    .flatMap((group) => group.parts);
 
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
@@ -109,7 +95,7 @@ function ExportReportModal({ userId, onClose }) {
     try {
 
       const response = await fetch(
-        `${API_BASE}/export/data?user_id=${userId}&groups=${selectedCsvGroups.join(",")}&${periodQuery()}`
+        `${API_BASE}/export/data?user_id=${userId}&groups=${CSV_GROUPS_QUERY}&${periodQuery()}`
       );
 
       if (!response.ok) {
@@ -210,7 +196,7 @@ function ExportReportModal({ userId, onClose }) {
         <p className="section-description">
           {format === "pdf"
             ? "A ready-made report to read, print or share."
-            : "Your raw records as spreadsheet files, to open in Excel or keep as a backup."}
+            : "Your transactions and a month-by-month summary, ready to open in Excel."}
         </p>
 
         <div className="transaction-type-tabs export-format-tabs">
@@ -228,7 +214,7 @@ function ExportReportModal({ userId, onClose }) {
             className={`transaction-type-tab ${format === "csv" ? "transaction-type-tab-active" : ""}`}
             onClick={() => setFormat("csv")}
           >
-            Excel (CSV) Data
+            Excel Data
           </button>
 
         </div>
@@ -347,31 +333,26 @@ function ExportReportModal({ userId, onClose }) {
 
           <>
 
-        <p className="export-report-subheading">What to include</p>
+        <p className="export-report-subheading">Your download includes</p>
+
+        <div className="export-csv-files">
+          {CSV_FILES.map((file) => (
+            <div className="export-csv-file" key={file.label}>
+              <span className="export-csv-file-icon">
+                <span className="material-symbols-outlined" aria-hidden="true">{file.icon}</span>
+              </span>
+              <span>
+                <span className="export-data-checkbox-title">{file.label}</span>
+                <p className="export-data-checkbox-desc">{file.description}</p>
+              </span>
+            </div>
+          ))}
+        </div>
 
         <p className="form-hint export-csv-hint">
-          Only records in the period above are included. Everything you choose is saved as
-          CSV files (open them in Excel) inside one ZIP download.
+          Both files open in Excel and only cover the period above. They come together in one
+          ZIP download.
         </p>
-
-        {CSV_GROUPS.map((group) => (
-
-          <label className="export-data-checkbox-row" key={group.key}>
-
-            <input
-              type="checkbox"
-              checked={csvGroups[group.key]}
-              onChange={() => setCsvGroups((current) => ({ ...current, [group.key]: !current[group.key] }))}
-            />
-
-            <span>
-              <span className="export-data-checkbox-title">{group.label}</span>
-              <p className="export-data-checkbox-desc">{group.description}</p>
-            </span>
-
-          </label>
-
-        ))}
 
           </>
 
@@ -396,9 +377,9 @@ function ExportReportModal({ userId, onClose }) {
             onClick={handleGenerate}
             disabled={generating || (format === "pdf"
               ? customRangeInvalid
-              : selectedCsvGroups.length === 0 || customRangeInvalid)}
+              : customRangeInvalid)}
           >
-            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "pdf" ? "Export PDF" : "Download CSV"}</>}
+            {generating ? "Generating..." : <><span className="material-symbols-outlined button-icon" aria-hidden="true">download</span>{format === "pdf" ? "Export PDF" : "Download for Excel"}</>}
           </button>
 
         </div>

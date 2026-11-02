@@ -2,9 +2,9 @@
 # export.py
 # Data Export (Settings -> Data & Privacy -> Export Data)
 # ==========================================================
-# Bundles the user's own records into a ZIP of CSV files, grouped
-# the same way the Settings UI lets them pick: Transactions,
-# Financial Analysis, AI Recommendations, Budgets, Savings Goals.
+# Bundles the user's own records into a ZIP of CSV files for Excel.
+# The export pop-up downloads Transactions and the Monthly Summary;
+# the other groups are still available to the API.
 # Each group is independent - a user who only wants their raw
 # transactions doesn't have to download analysis/recommendation data
 # they didn't ask for, and vice versa.
@@ -22,7 +22,10 @@ from database import (
     get_budgets,
     list_expenses,
     split_expense_by_funding_source,
-    get_savings_goals
+    get_savings_goals,
+    get_goal_contributions_total,
+    get_goal_contributions_saved_total,
+    get_latest_assessment
 )
 from preprocessing import compute_financial_profile
 from report import _month_range, _custom_month_range
@@ -31,9 +34,30 @@ from report import _month_range, _custom_month_range
 export_bp = Blueprint("export", __name__)
 
 VALID_GROUPS = (
-    "transactions", "financial_analysis", "recommendations",
+    "transactions", "monthly_summary", "financial_analysis", "recommendations",
     "budgets", "savings_goals"
 )
+
+# Needs and wants, the same split as the spending behaviour model
+NEED_CATEGORIES = {
+    "Rent", "Groceries", "Transport", "Utilities",
+    "Healthcare", "Education", "Insurance", "Loan_Repayment"
+}
+WANT_CATEGORIES = {"Eating_Out", "Entertainment"}
+
+
+def _need_or_want(category):
+    """Need, Want or Other for an expense category."""
+
+    if category in NEED_CATEGORIES:
+        return "Need"
+
+    if category in WANT_CATEGORIES:
+        return "Want"
+
+    # Everything else counts as Other Spending in the analysis
+    return "Other"
+
 
 
 def _csv_bytes(fieldnames, rows):
@@ -53,11 +77,17 @@ def _csv_bytes(fieldnames, rows):
 
 def _build_transactions_csv(user_id):
 
+    # Clear columns for Excel: the month, whether each expense was a
+    # need or a want, and whether it was paid from income or from a
+    # savings goal
+    goal_names = {goal["goal_id"]: goal["name"] for goal in get_savings_goals(user_id)}
+
     connection = get_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
-        SELECT expense_date, type, category, amount, description
+        SELECT expense_date, type, category, amount, description,
+               funded_by_goal_id, funded_amount
         FROM expenses
         WHERE user_id = ?
         ORDER BY expense_date ASC, expense_id ASC
@@ -67,18 +97,112 @@ def _build_transactions_csv(user_id):
 
     connection.close()
 
+    output_rows = []
+
+    for row in rows:
+
+        is_expense = row["type"] == "Expense"
+
+        paid_from = ""
+        if is_expense:
+            if row["funded_by_goal_id"]:
+                goal = goal_names.get(row["funded_by_goal_id"], "a savings goal")
+                income_part, _ = split_expense_by_funding_source(row)
+                paid_from = f"Savings goal: {goal}" if income_part <= 0 else f"Income and savings goal: {goal}"
+            else:
+                paid_from = "Income"
+
+        output_rows.append({
+            "Date": row["expense_date"],
+            "Month": (row["expense_date"] or "")[:7],
+            "Type": row["type"],
+            "Category": (row["category"] or "").replace("_", " "),
+            "Need or Want": _need_or_want(row["category"]) if is_expense else "",
+            "Amount (RM)": round(row["amount"] or 0, 2),
+            "Paid From": paid_from,
+            "Description": row["description"] or ""
+        })
+
     return _csv_bytes(
-        ["Date", "Type", "Category", "Amount (RM)", "Description"],
+        ["Date", "Month", "Type", "Category", "Need or Want", "Amount (RM)", "Paid From", "Description"],
+        output_rows
+    )
+
+
+def _build_monthly_summary_csv(user_id):
+
+    # One row per month: money in, money out (split into needs, wants
+    # and other), money saved to goals, what was left and the result
+    # of that month's Monthly Analysis
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT DISTINCT substr(expense_date, 1, 7) AS month FROM expenses WHERE user_id = ?
+        UNION
+        SELECT DISTINCT substr(contribution_date, 1, 7) FROM savings_goal_contributions WHERE user_id = ?
+        ORDER BY month ASC
+    """, (user_id, user_id))
+
+    months = [row["month"] for row in cursor.fetchall() if row["month"]]
+
+    connection.close()
+
+    output_rows = []
+
+    for month in months:
+
+        needs = wants = other = 0
+        paid_from_savings = 0
+        total_expenses = 0
+
+        income = sum(
+            (row["amount"] or 0)
+            for row in list_expenses(user_id, month=month, expense_type="Income")
+        )
+
+        for expense in list_expenses(user_id, month=month):
+
+            amount = expense["amount"] or 0
+
+            total_expenses += amount
+            income_part, savings_part = split_expense_by_funding_source(expense)
+            paid_from_savings += savings_part
+
+            kind = _need_or_want(expense["category"])
+            if kind == "Need":
+                needs += income_part
+            elif kind == "Want":
+                wants += income_part
+            else:
+                other += income_part
+
+        saved = get_goal_contributions_saved_total(user_id, month)
+
+        # Same as the Dashboard: income - all spending - net goal savings
+        left_over = income - total_expenses - get_goal_contributions_total(user_id, month)
+
+        assessment = get_latest_assessment(user_id, month)
+
+        output_rows.append({
+            "Month": month,
+            "Income (RM)": round(income, 2),
+            "Spending (RM)": round(needs + wants + other, 2),
+            "Needs (RM)": round(needs, 2),
+            "Wants (RM)": round(wants, 2),
+            "Other (RM)": round(other, 2),
+            "Saved to Goals (RM)": round(saved, 2),
+            "Paid from Savings (RM)": round(paid_from_savings, 2),
+            "Left Over (RM)": round(left_over, 2),
+            "Spending Behaviour": assessment["spending_behaviour"] if assessment else "Not analysed"
+        })
+
+    return _csv_bytes(
         [
-            {
-                "Date": row["expense_date"],
-                "Type": row["type"],
-                "Category": (row["category"] or "").replace("_", " "),
-                "Amount (RM)": row["amount"],
-                "Description": row["description"] or ""
-            }
-            for row in rows
-        ]
+            "Month", "Income (RM)", "Spending (RM)", "Needs (RM)", "Wants (RM)", "Other (RM)",
+            "Saved to Goals (RM)", "Paid from Savings (RM)", "Left Over (RM)", "Spending Behaviour"
+        ],
+        output_rows
     )
 
 
@@ -303,7 +427,8 @@ def _build_savings_goal_contributions_csv(user_id):
 # Savings Goals is the only group that spans two files, since goal
 # summaries and the contribution log have unrelated columns.
 _GROUP_FILES = {
-    "transactions": [("transactions.csv", _build_transactions_csv)],
+    "transactions": [("Transactions.csv", _build_transactions_csv)],
+    "monthly_summary": [("Monthly_Summary.csv", _build_monthly_summary_csv)],
     "financial_analysis": [("financial_analysis.csv", _build_financial_analysis_csv)],
     "recommendations": [("recommendations.csv", _build_recommendations_csv)],
     "budgets": [("budgets.csv", _build_budgets_csv)],

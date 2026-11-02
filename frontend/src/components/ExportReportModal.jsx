@@ -21,13 +21,28 @@ const REPORT_TYPES = [
   }
 ];
 
-// Raw data for Excel / backup (one CSV file per choice, in a ZIP)
+// Raw data for Excel / backup, as three simple choices. Each choice
+// can cover more than one data set (parts), each saved as its own CSV
+// file inside one ZIP download.
 const CSV_GROUPS = [
-  { key: "transactions", label: "Transactions", description: "Every income and expense record: date, type, category, amount and description." },
-  { key: "financial_analysis", label: "Spending Analyses", description: "Every analysis: behaviour, ratios and prediction probabilities." },
-  { key: "recommendations", label: "Recommendations", description: "The recommendations from each analysis." },
-  { key: "budgets", label: "Budgets", description: "Monthly budget limits and how much was spent." },
-  { key: "savings_goals", label: "Savings Goals", description: "Your goals and every contribution." }
+  {
+    key: "transactions",
+    label: "Transactions",
+    description: "Every income and expense record: date, type, category, amount and description.",
+    parts: ["transactions"]
+  },
+  {
+    key: "analyses",
+    label: "Spending Analyses",
+    description: "Each analysis result with its ratios, probabilities and recommendations.",
+    parts: ["financial_analysis", "recommendations"]
+  },
+  {
+    key: "plans",
+    label: "Budgets and Savings Goals",
+    description: "Monthly budget limits and spending, plus your goals and every contribution.",
+    parts: ["budgets", "savings_goals"]
+  }
 ];
 
 const todayMonthStr = () => {
@@ -58,12 +73,12 @@ function ExportReportModal({ userId, onClose }) {
   const [format, setFormat] = useState("pdf");
   const [csvGroups, setCsvGroups] = useState({
     transactions: true,
-    financial_analysis: true,
-    recommendations: true,
-    budgets: false,
-    savings_goals: false
+    analyses: true,
+    plans: false
   });
-  const selectedCsvGroups = Object.keys(csvGroups).filter((key) => csvGroups[key]);
+  const selectedCsvGroups = CSV_GROUPS
+    .filter((group) => csvGroups[group.key])
+    .flatMap((group) => group.parts);
 
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
@@ -335,8 +350,8 @@ function ExportReportModal({ userId, onClose }) {
         <p className="export-report-subheading">What to include</p>
 
         <p className="form-hint export-csv-hint">
-          Only records in the period above are included. Each choice becomes its own CSV file
-          inside one ZIP download.
+          Only records in the period above are included. Everything you choose is saved as
+          CSV files (open them in Excel) inside one ZIP download.
         </p>
 
         {CSV_GROUPS.map((group) => (

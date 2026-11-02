@@ -17,7 +17,8 @@ import "../App.css";
 
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
-    maximumFractionDigits: 0
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   })}`;
 
 const FREQUENCY_PERIOD_PHRASE = { Daily: "today", Weekly: "this week", Monthly: "this month" };
@@ -337,7 +338,7 @@ function SavingsGoals() {
             <p className="savings-target-progress-text">
               <strong>This month:</strong> saved {formatCurrency(savedThisMonth)} of
               your {formatCurrency(savedTarget)} target
-              ({Math.min(Math.round((savedThisMonth / savedTarget) * 100), 100)}%).{" "}
+              ({Math.min((savedThisMonth / savedTarget) * 100, 100).toFixed(1)}%).{" "}
               {savedThisMonth >= savedTarget
                 ? "Target reached. Well done!"
                 : `${formatCurrency(savedTarget - savedThisMonth)} to go. Use Add Money on a goal below to save it.`}

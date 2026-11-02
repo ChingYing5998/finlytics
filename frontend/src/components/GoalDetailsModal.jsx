@@ -13,7 +13,8 @@ const formatTypeLabel = (type) => type.replace(/_/g, " ");
 
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
-    maximumFractionDigits: 0
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   })}`;
 
 const formatDate = (isoDate) =>
@@ -103,7 +104,7 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
 
           <div className="goal-details-summary-row">
             <span>Goal Reached</span>
-            <span>{(progress * 100).toFixed(0)}%</span>
+            <span>{(progress * 100).toFixed(1)}%</span>
           </div>
 
           <div className="goal-details-summary-row">

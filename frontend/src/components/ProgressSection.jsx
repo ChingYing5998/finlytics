@@ -8,7 +8,7 @@ const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Se
 
 const shortMonth = (month) => MONTH_SHORT[Number(month.split("-")[1]) - 1];
 
-const percent = (value) => `${Math.round(value * 100)}%`;
+const percent = (value) => `${(value * 100).toFixed(1)}%`;
 
 // One decimal, for the healthy range (e.g. 13.0% to 16.5%)
 const percent1 = (value) => `${(value * 100).toFixed(1)}%`;

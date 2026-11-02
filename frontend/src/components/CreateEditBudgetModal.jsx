@@ -8,7 +8,7 @@ import CategoryIcon from "./CategoryIcon";
 const STEP = 50;
 
 const formatCurrency = (amount) =>
-  `RM${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const displayName = (name) => (name === "Eating_Out" ? "Eating Out" : name);
 

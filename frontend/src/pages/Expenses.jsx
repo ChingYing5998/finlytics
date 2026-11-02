@@ -778,7 +778,7 @@ function Expenses() {
                     <span className="expense-insight-icon"><span className="material-symbols-outlined" aria-hidden="true">{topCategoryShare >= 50 ? "warning" : "category"}</span></span>
                     <p>
                       {displayName(topCategoryEntry[0])} is your biggest spending in {thisMonthName}:{" "}
-                      {formatCurrency2(topCategoryEntry[1])}, which is {topCategoryShare.toFixed(0)}% of your{" "}
+                      {formatCurrency2(topCategoryEntry[1])}, which is {topCategoryShare.toFixed(1)}% of your{" "}
                       {formatCurrency2(monthIncomeFundedTotal)} total.
                     </p>
                   </li>
@@ -801,9 +801,9 @@ function Expenses() {
                       {isCurrentMonth
                         ? <>You have spent {formatCurrency2(monthIncomeFundedTotal)} by {dayOfMonth} {thisMonthName}.
                             {" "}By {dayOfMonth} {prevMonthName} you had spent {formatCurrency2(comparePrevTotal)},
-                            {" "}so you are spending {Math.abs(trendPercent).toFixed(0)}% {trendPercent >= 0 ? "more" : "less"} than last month so far.</>
+                            {" "}so you are spending {Math.abs(trendPercent).toFixed(1)}% {trendPercent >= 0 ? "more" : "less"} than last month so far.</>
                         : <>You spent {formatCurrency2(monthIncomeFundedTotal)} in {thisMonthName}, which is{" "}
-                            {Math.abs(trendPercent).toFixed(0)}% {trendPercent >= 0 ? "more" : "less"} than the{" "}
+                            {Math.abs(trendPercent).toFixed(1)}% {trendPercent >= 0 ? "more" : "less"} than the{" "}
                             {formatCurrency2(comparePrevTotal)} you spent in {prevMonthName}.</>}
                       {trendPercent >= 10 && " Consider reviewing your discretionary spending."}
                     </p>

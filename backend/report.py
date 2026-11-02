@@ -307,10 +307,10 @@ def _budget_elements(user_id, month_list):
             actual = spent.get(category, 0)
 
             if actual > budget:
-                status = f"Over by RM{actual - budget:,.0f}"
+                status = f"Over by RM{actual - budget:,.2f}"
                 over_rows.append(row_index)
             elif actual >= budget * 0.8:
-                status = f"{actual / budget * 100:.0f}% used"
+                status = f"{actual / budget * 100:.1f}% used"
             else:
                 status = "Within budget"
 
@@ -319,7 +319,7 @@ def _budget_elements(user_id, month_list):
         total_budget = sum(budget_amounts.values())
         total_spent = sum(spent.get(category, 0) for category in budget_amounts)
         table_data.append(["Total", f"{total_budget:,.2f}", f"{total_spent:,.2f}",
-                           f"{total_spent / total_budget * 100:.0f}% used" if total_budget else ""])
+                           f"{total_spent / total_budget * 100:.1f}% used" if total_budget else ""])
 
         table = _table(table_data, [62 * mm, 36 * mm, 36 * mm, 40 * mm], align_right_cols=[1, 2])
         extra = [("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")]
@@ -520,7 +520,7 @@ CARD_LIMIT = 3
 
 
 def _rm(amount):
-    return f"RM{amount:,.0f}"
+    return f"RM{amount:,.2f}"
 
 
 def _pct(ratio):

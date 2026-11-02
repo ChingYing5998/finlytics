@@ -9,4 +9,4 @@ export const MONEY_PARTS = [
   { key: "left", label: "Left over", className: "money-part-left" }
 ];
 
-export const share = (amount, income) => `${Math.round((amount / income) * 100)}%`;
+export const share = (amount, income) => `${((amount / income) * 100).toFixed(1)}%`;

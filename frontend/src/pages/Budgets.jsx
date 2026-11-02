@@ -8,10 +8,15 @@ import CreateEditBudgetModal from "../components/CreateEditBudgetModal";
 import BudgetVsActualChart from "../components/BudgetVsActualChart";
 import BudgetHistoryModal from "../components/BudgetHistoryModal";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
-import { formatCurrency as formatCurrencyWhole, formatMonthLabel } from "./aiAnalysisShared";
+import { formatCurrency, formatMonthLabel } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import { categoryLabel } from "../components/categorySymbols";
 import "../App.css";
+
+
+// Table cells sit under "(RM)" headers, so just the number, e.g. 1,234.50
+const formatAmount = (amount) =>
+  Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 
 const STATUS_META = {
@@ -174,12 +179,12 @@ function Budgets() {
 
       const meta = categoryMeta(row.category);
       const overAmount = row.actual_amount - row.budget_amount;
-      const percent = Math.round((row.actual_amount / row.budget_amount) * 100);
+      const percent = ((row.actual_amount / row.budget_amount) * 100).toFixed(1);
 
       insights.push({
         icon: "cancel", tone: "danger",
-        title: `${meta.label} is ${formatCurrencyWhole(overAmount)} over your budget.`,
-        detail: `You have spent ${formatCurrencyWhole(row.actual_amount)}, which is ${percent}% of your budget (${formatCurrencyWhole(row.budget_amount)}). Consider reducing discretionary spending.`
+        title: `${meta.label} is ${formatCurrency(overAmount)} over your budget.`,
+        detail: `You have spent ${formatCurrency(row.actual_amount)}, which is ${percent}% of your budget (${formatCurrency(row.budget_amount)}). Consider reducing discretionary spending.`
       });
 
     });
@@ -187,12 +192,12 @@ function Budgets() {
     approachingRows.forEach((row) => {
 
       const meta = categoryMeta(row.category);
-      const percent = Math.round((row.actual_amount / row.budget_amount) * 100);
+      const percent = ((row.actual_amount / row.budget_amount) * 100).toFixed(1);
 
       insights.push({
         icon: "warning", tone: "warning",
         title: `${meta.label} is at ${percent}% of your budget.`,
-        detail: `You have spent ${formatCurrencyWhole(row.actual_amount)} of ${formatCurrencyWhole(row.budget_amount)}. You are close to your limit.`
+        detail: `You have spent ${formatCurrency(row.actual_amount)} of ${formatCurrency(row.budget_amount)}. You are close to your limit.`
       });
 
     });
@@ -204,12 +209,12 @@ function Budgets() {
           ? {
               icon: "check_circle", tone: "success",
               title: "Overall spending is within your monthly budget.",
-              detail: `You still have ${formatCurrencyWhole(remaining)} remaining for this month (${Math.round(utilisation * 100)}% used). Keep up the good progress!`
+              detail: `You still have ${formatCurrency(remaining)} remaining for this month (${(utilisation * 100).toFixed(1)}% used). Keep up the good progress!`
             }
           : {
               icon: "cancel", tone: "danger",
               title: "You're over your total monthly budget.",
-              detail: `You've spent ${formatCurrencyWhole(budgetedSpent)} of ${formatCurrencyWhole(totalBudget)} budgeted (${Math.round(utilisation * 100)}% used). Consider adjusting your spending for the rest of the month.`
+              detail: `You've spent ${formatCurrency(budgetedSpent)} of ${formatCurrency(totalBudget)} budgeted (${(utilisation * 100).toFixed(1)}% used). Consider adjusting your spending for the rest of the month.`
             }
       );
 
@@ -410,17 +415,17 @@ function Budgets() {
 
               <div className="budget-plan-row">
                 <span>Income</span>
-                <span>{formatCurrencyWhole(income)}</span>
+                <span>{formatCurrency(income)}</span>
               </div>
 
               <div className="budget-plan-row">
                 <span>− Monthly savings target (money to keep)</span>
-                <span>{formatCurrencyWhole(savingsTarget)}</span>
+                <span>{formatCurrency(savingsTarget)}</span>
               </div>
 
               <div className="budget-plan-row budget-plan-row-total">
                 <span>= Available to spend</span>
-                <span>{income > 0 ? formatCurrencyWhole(availableToSpend) : "—"}</span>
+                <span>{income > 0 ? formatCurrency(availableToSpend) : "—"}</span>
               </div>
 
               <p className="budget-plan-explain">
@@ -444,15 +449,15 @@ function Budgets() {
               ) : unbudgetedAmount >= 0 ? (
                 <p className="budget-plan-message budget-plan-message-ok">
                   <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                  Your category limits ({formatCurrencyWhole(totalBudget)}) fit within the{" "}
-                  {formatCurrencyWhole(availableToSpend)} you have to spend.
+                  Your category limits ({formatCurrency(totalBudget)}) fit within the{" "}
+                  {formatCurrency(availableToSpend)} you have to spend.
                 </p>
               ) : (
                 <p className="budget-plan-message budget-plan-message-warning">
                   <span className="material-symbols-outlined" aria-hidden="true">warning</span>
-                  Your category limits ({formatCurrencyWhole(totalBudget)}) are{" "}
-                  {formatCurrencyWhole(Math.abs(unbudgetedAmount))} more than the{" "}
-                  {formatCurrencyWhole(availableToSpend)} you have to spend after saving. Lower some
+                  Your category limits ({formatCurrency(totalBudget)}) are{" "}
+                  {formatCurrency(Math.abs(unbudgetedAmount))} more than the{" "}
+                  {formatCurrency(availableToSpend)} you have to spend after saving. Lower some
                   budgets or your savings target to keep your plan realistic.
                 </p>
               )}
@@ -472,9 +477,9 @@ function Budgets() {
                     </span>
 
                     <div>
-                      <p className="budget-monthly-figure-amount">{formatCurrencyWhole(budgetedSpent)}</p>
+                      <p className="budget-monthly-figure-amount">{formatCurrency(budgetedSpent)}</p>
                       <p className="budget-monthly-figure-label">Spent</p>
-                      <p className="budget-monthly-figure-sub">of {formatCurrencyWhole(totalBudget)} budgeted</p>
+                      <p className="budget-monthly-figure-sub">of {formatCurrency(totalBudget)} budgeted</p>
                     </div>
 
                   </div>
@@ -489,10 +494,10 @@ function Budgets() {
 
                     <div>
                       <p className={`budget-monthly-figure-amount ${remaining < 0 ? "budget-monthly-figure-amount-negative" : ""}`}>
-                        {remaining < 0 ? `-${formatCurrencyWhole(Math.abs(remaining))}` : formatCurrencyWhole(remaining)}
+                        {remaining < 0 ? `-${formatCurrency(Math.abs(remaining))}` : formatCurrency(remaining)}
                       </p>
                       <p className="budget-monthly-figure-label">Remaining</p>
-                      <p className="budget-monthly-figure-sub">Total Budget: {formatCurrencyWhole(totalBudget)}</p>
+                      <p className="budget-monthly-figure-sub">Total Budget: {formatCurrency(totalBudget)}</p>
                     </div>
 
                   </div>
@@ -516,24 +521,24 @@ function Budgets() {
                       className="budget-monthly-progress-badge"
                       style={{ left: `clamp(18px, ${Math.min(Math.max(utilisation * 100, 0), 100)}%, calc(100% - 18px))` }}
                     >
-                      {Math.round(utilisation * 100)}%
+                      {(utilisation * 100).toFixed(1)}%
                     </span>
 
                   </div>
 
-                  <span className="budget-summary-percent">{Math.round(utilisation * 100)}% used</span>
+                  <span className="budget-summary-percent">{(utilisation * 100).toFixed(1)}% used</span>
 
                 </div>
 
                 <p className="budget-summary-remaining">
                   {remaining >= 0
-                    ? `${formatCurrencyWhole(remaining)} remaining for this month`
-                    : `${formatCurrencyWhole(Math.abs(remaining))} over budget`}
+                    ? `${formatCurrency(remaining)} remaining for this month`
+                    : `${formatCurrency(Math.abs(remaining))} over budget`}
                 </p>
 
                 {unbudgetedSpent > 0 && (
                   <p className="budget-unbudgeted-note">
-                    You also spent {formatCurrencyWhole(unbudgetedSpent)} in categories without a budget.
+                    You also spent {formatCurrency(unbudgetedSpent)} in categories without a budget.
                     It isn&apos;t counted above.
                   </p>
                 )}
@@ -618,7 +623,7 @@ function Budgets() {
 
               <div className="budget-empty-summary">
                 <p className="budget-empty-summary-label">Spent so far in {monthLabel}</p>
-                <p className="budget-empty-summary-amount">{formatCurrencyWhole(totalActual)}</p>
+                <p className="budget-empty-summary-amount">{formatCurrency(totalActual)}</p>
                 <p>
                   This is your total spending this month. You haven&apos;t set any category budgets,
                   so there are no limits to compare it with. Press <strong>Create Budget</strong> to
@@ -727,7 +732,7 @@ function Budgets() {
                 const statusMeta = STATUS_META[row.status];
                 const hasBudget = row.budget_amount > 0;
                 const progressPercent = hasBudget
-                  ? Math.round((row.actual_amount / row.budget_amount) * 100)
+                  ? ((row.actual_amount / row.budget_amount) * 100).toFixed(1)
                   : 0;
 
                 return (
@@ -739,8 +744,8 @@ function Budgets() {
                         <span className="category-budgets-name">{meta.label}</span>
                       </div>
                     </td>
-                    <td>{hasBudget ? row.budget_amount.toLocaleString() : "—"}</td>
-                    <td>{row.actual_amount.toLocaleString()}</td>
+                    <td>{hasBudget ? formatAmount(row.budget_amount) : "—"}</td>
+                    <td>{formatAmount(row.actual_amount)}</td>
                     <td>
 
                       {hasBudget ? (
@@ -958,7 +963,7 @@ function Budgets() {
                 {categoryMeta(clearingCategory.category).label}
               </p>
               <p className="delete-confirm-details-amount">
-                {formatCurrencyWhole(clearingCategory.budget_amount)} budgeted
+                {formatCurrency(clearingCategory.budget_amount)} budgeted
               </p>
             </>
           }

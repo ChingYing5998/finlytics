@@ -5,7 +5,8 @@ import { apiRequest } from "../api";
 
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
-    maximumFractionDigits: 0
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   })}`;
 
 

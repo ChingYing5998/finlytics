@@ -78,7 +78,7 @@ export function BudgetProgressCard({ budgetData }) {
 
           <p className="dashboard-progress-summary">
             {formatCurrency(budgetData.total_actual)} of {formatCurrency(budgetData.total_budget)} used
-            {" "}({Math.round(totalUsed * 100)}%)
+            {" "}({(totalUsed * 100).toFixed(1)}%)
           </p>
 
           <ul className="dashboard-progress-list">
@@ -112,7 +112,7 @@ export function BudgetProgressCard({ budgetData }) {
                   <span className="dashboard-progress-status" style={{ color: colour }}>
                     {category.status === "Over Budget"
                       ? `Over by ${formatCurrency(category.actual_amount - category.budget_amount)}`
-                      : `${Math.round(category.used * 100)}% used`}
+                      : `${(category.used * 100).toFixed(1)}% used`}
                   </span>
 
                 </li>
@@ -198,7 +198,7 @@ export function SavingsGoalsCard({ goals }) {
                 </div>
 
                 <span className="dashboard-progress-status">
-                  {Math.round(progress * 100)}% saved{targetDate ? ` · target ${targetDate}` : ""}
+                  {(progress * 100).toFixed(1)}% saved{targetDate ? ` · target ${targetDate}` : ""}
                 </span>
 
               </li>

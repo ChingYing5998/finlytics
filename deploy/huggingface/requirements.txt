@@ -1,0 +1,4 @@
+# The backend's packages (including the CPU-only PyTorch build), plus
+# the Hugging Face client used by db_backup.py
+-r backend/requirements.txt
+huggingface_hub

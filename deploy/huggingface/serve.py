@@ -16,7 +16,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR = os.path.join(ROOT, "backend")
 DIST_DIR = os.path.join(ROOT, "frontend", "dist")
 
-sys.path[:0] = [ROOT, BACKEND_DIR]
+# backend first, so "app" is backend/app.py
+sys.path[:0] = [BACKEND_DIR, ROOT]
 
 import db_backup  # noqa: E402
 

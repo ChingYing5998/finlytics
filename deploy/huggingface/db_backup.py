@@ -21,11 +21,16 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(ROOT, "finance.db")
 BACKUP_FILE = "finance.db"
 BACKUP_EVERY_SECONDS = int(os.environ.get("BACKUP_EVERY_SECONDS", "300"))
+# Every upload is a new version of the dataset and Hugging Face keeps
+# them all, so after this many uploads the old versions are cleared,
+# keeping only the latest copy - storage stays at one database
+SQUASH_EVERY_UPLOADS = 24
 
 TOKEN = os.environ.get("HF_TOKEN")
 REPO = os.environ.get("BACKUP_REPO")
 
 _last_hash = None
+_uploads = 0
 _lock = threading.Lock()
 
 
@@ -68,12 +73,12 @@ def backup_now():
 
     """Uploads a consistent copy of finance.db if it changed since the last upload."""
 
-    global _last_hash
+    global _last_hash, _uploads
 
     if not _enabled() or not os.path.exists(DATABASE_PATH):
         return
 
-    from huggingface_hub import upload_file
+    from huggingface_hub import HfApi, upload_file
 
     with _lock:
 
@@ -102,7 +107,15 @@ def backup_now():
             commit_message="Back up finance.db"
         )
         _last_hash = snapshot_hash
+        _uploads += 1
         print("[backup] Saved finance.db.", flush=True)
+
+        if _uploads % SQUASH_EVERY_UPLOADS == 0:
+            try:
+                HfApi(token=TOKEN).super_squash_history(repo_id=REPO, repo_type="dataset")
+                print("[backup] Cleared old backup versions.", flush=True)
+            except Exception as error:
+                print(f"[backup] Couldn't clear old versions: {error}", flush=True)
 
 
 def start():

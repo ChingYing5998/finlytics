@@ -17,7 +17,7 @@ import tempfile
 import threading
 import time
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.environ.get("APP_ROOT") or os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(ROOT, "finance.db")
 BACKUP_FILE = "finance.db"
 BACKUP_EVERY_SECONDS = int(os.environ.get("BACKUP_EVERY_SECONDS", "300"))
@@ -45,7 +45,10 @@ def restore():
     global _last_hash
 
     if not _enabled():
-        print("[backup] HF_TOKEN / BACKUP_REPO not set - finance.db is not backed up.", flush=True)
+        # Only worth saying on a Space (SPACE_ID is set there), where
+        # the disk is wiped on restart
+        if os.environ.get("SPACE_ID"):
+            print("[backup] HF_TOKEN / BACKUP_REPO not set - finance.db is not backed up.", flush=True)
         return
 
     from huggingface_hub import create_repo, hf_hub_download

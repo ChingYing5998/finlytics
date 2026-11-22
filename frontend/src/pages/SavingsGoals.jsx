@@ -14,7 +14,6 @@ import FinishGoalModal from "../components/FinishGoalModal";
 import { goalSymbol } from "../components/categorySymbols";
 import "../App.css";
 
-
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -29,11 +28,8 @@ const STATUS_BADGE = {
   Closed: { icon: "block", label: "Closed" }
 };
 
-
 function SavingsGoals() {
-
   const { user } = useAuth();
-
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -73,7 +69,6 @@ function SavingsGoals() {
   };
 
   useEffect(() => {
-
     if (openMenuGoalId === null) return;
 
     const handleClickOutside = (event) => {
@@ -85,11 +80,9 @@ function SavingsGoals() {
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => document.removeEventListener("mousedown", handleClickOutside);
-
   }, [openMenuGoalId]);
 
   useLayoutEffect(() => {
-
     if (!menuTriggerRect || !menuRef.current) return;
 
     const menuHeight = menuRef.current.getBoundingClientRect().height;
@@ -102,12 +95,9 @@ function SavingsGoals() {
         : menuTriggerRect.bottom + 6,
       left: Math.max(8, menuTriggerRect.right - 180)
     });
-
   }, [menuTriggerRect]);
 
-
   const loadGoals = () => {
-
     setLoading(true);
     setError("");
 
@@ -120,14 +110,12 @@ function SavingsGoals() {
     apiRequest(`/preferences?user_id=${user.user_id}`)
       .then((data) => setSavedThisMonth(data.saved_this_month || 0))
       .catch(() => {});
-
   };
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount pattern
   useEffect(loadGoals, [user.user_id]);
 
   useEffect(() => {
-
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount pattern
     apiRequest(`/preferences?user_id=${user.user_id}`)
       .then((data) => {
@@ -139,19 +127,15 @@ function SavingsGoals() {
         // Non-critical for this page - the rest of it still works without the monthly target
         // loading.
       });
-
   }, [user.user_id]);
 
   const handleSaveMonthlyTarget = async (event) => {
-
     event.preventDefault();
-
     setMonthlyTargetSaving(true);
     setMonthlyTargetError("");
     setMonthlyTargetSaved(false);
 
     try {
-
       await apiRequest("/savings-goal", {
         method: "PUT",
         body: JSON.stringify({
@@ -162,82 +146,58 @@ function SavingsGoals() {
 
       setMonthlyTargetSaved(true);
       setSavedTarget(Number(monthlyTarget) || 0);
-
     }
 
     catch (err) {
-
       setMonthlyTargetError(err.message);
-
     }
 
     finally {
-
       setMonthlyTargetSaving(false);
-
     }
-
   };
 
-
   const handleDelete = async () => {
-
     if (!deletingGoal) return;
 
     setError("");
     setDeleting(true);
 
     try {
-
       await apiRequest(`/savings-goals/${deletingGoal.goal_id}?user_id=${user.user_id}`, {
         method: "DELETE"
       });
 
       setDeletingGoal(null);
       loadGoals();
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setDeleting(false);
-
     }
-
   };
 
-
   const handlePauseToggle = async (goal) => {
-
     setError("");
-
     const endpoint = goal.status === "Paused" ? "resume" : "pause";
 
     try {
-
       await apiRequest(`/savings-goals/${goal.goal_id}/${endpoint}`, {
         method: "PUT",
         body: JSON.stringify({ user_id: user.user_id })
       });
 
       loadGoals();
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
-
   };
-
 
   // Goals still being saved for (not paused or completed), and how much of the monthly savings
   // target they don't cover yet.
@@ -247,22 +207,16 @@ function SavingsGoals() {
   );
 
   return (
-
     <div className="savings-goals-page">
-
       <section className="card">
-
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">savings</span></span>
           Monthly Savings Target
         </h2>
-
         <p className="section-description">
           How much you plan to save each month.
         </p>
-
         <form onSubmit={handleSaveMonthlyTarget}>
-
           <CurrencyField
             id="monthlyTarget"
             label="Monthly Savings Target"
@@ -270,7 +224,6 @@ function SavingsGoals() {
             onChange={(event) => setMonthlyTarget(event.target.value)}
             placeholder="e.g. 1000"
           />
-
           {monthlyTargetError && <p className="form-error">{monthlyTargetError}</p>}
 
           {monthlyTargetSaved && !monthlyTargetError && (
@@ -280,15 +233,10 @@ function SavingsGoals() {
           <button type="submit" className="predict-button" disabled={monthlyTargetSaving}>
             {monthlyTargetSaving ? "Saving..." : "Save Target"}
           </button>
-
         </form>
-
         {savedTarget > 0 && activeGoals.length > 0 && (
-
           <div className="savings-target-split">
-
             <p className="savings-target-split-title">How your target is split</p>
-
             {activeGoals.map((goal) => (
               <div className="savings-target-split-row" key={goal.goal_id}>
                 <span className="savings-target-split-goal">
@@ -321,15 +269,11 @@ function SavingsGoals() {
               <span>Monthly savings target</span>
               <span>{formatCurrency(savedTarget)}</span>
             </div>
-
           </div>
-
         )}
 
         {savedTarget > 0 && (
-
           <div className="savings-target-progress">
-
             <p className="savings-target-progress-text">
               <strong>This month:</strong> saved {formatCurrency(savedThisMonth)} of
               your {formatCurrency(savedTarget)} target
@@ -338,37 +282,26 @@ function SavingsGoals() {
                 ? "Target reached. Well done!"
                 : `${formatCurrency(savedTarget - savedThisMonth)} to go. Use Add Money on a goal below to save it.`}
             </p>
-
             <div className="budget-monthly-progress-track-inner">
               <div
                 className="budget-monthly-progress-fill savings-target-progress-fill"
                 style={{ width: `${Math.min((savedThisMonth / savedTarget) * 100, 100)}%` }}
               />
             </div>
-
           </div>
-
         )}
-
       </section>
-
       <section className="card">
-
         <div className="savings-goals-header">
-
           <div>
-
             <h2>
               <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">flag</span></span>
               Savings Goals
             </h2>
-
             <p className="section-description">
               Save towards a trip, an emergency fund or anything else. Tap a goal to see its history.
             </p>
-
           </div>
-
           <button
             type="button"
             className="predict-button savings-goal-add-button"
@@ -376,36 +309,23 @@ function SavingsGoals() {
           >
             ＋ New Savings Goal
           </button>
-
         </div>
-
         {error && <p className="form-error">{error}</p>}
 
         {loading ? (
-
           <p className="section-description">Loading...</p>
-
         ) : goals.length === 0 ? (
-
           <div className="savings-goal-empty">
-
             <div className="savings-goal-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">savings</span></div>
-
             <p className="savings-goal-empty-title">No savings goals yet</p>
-
             <p className="savings-goal-empty-text">
               Create one above to start tracking your progress towards
               something specific.
             </p>
-
           </div>
-
         ) : (
-
           <div className="savings-goals-grid">
-
             {goals.map((goal) => {
-
               // total_contributed never regresses when money is spent from the goal, unlike
               // saved_amount.
               const totalContributed = goal.total_contributed ?? goal.saved_amount;
@@ -420,7 +340,6 @@ function SavingsGoals() {
               const hasReachedTarget = progress >= 1;
 
               return (
-
                 <div
                   className="savings-goal-card savings-goal-card-clickable"
                   key={goal.goal_id}
@@ -428,15 +347,11 @@ function SavingsGoals() {
                 >
 
                   <div className="savings-goal-card-header">
-
                     <span className="savings-goal-icon-badge">
                       <span className="material-symbols-outlined" aria-hidden="true">{goalSymbol(goal.icon)}</span>
                     </span>
-
                     <div className="savings-goal-card-title-group">
-
                       <span className="savings-goal-card-title">{goal.name}</span>
-
                       <span className="savings-goal-card-subtitle">
                         {progress >= 1 ? (
                           <>
@@ -448,7 +363,6 @@ function SavingsGoals() {
                           {formatCurrency(goal.target_amount)} saved</>
                         )}
                       </span>
-
                       {hasUsage && (
                         <span className="savings-goal-card-used-note">
                           {formatCurrency(goal.saved_amount)}{" "}
@@ -456,9 +370,7 @@ function SavingsGoals() {
                           {formatCurrency(totalUsed)} used
                         </span>
                       )}
-
                     </div>
-
                     {STATUS_BADGE[goal.status] && (
                       <span className="savings-goal-status-badge">
                         <span className="material-symbols-outlined" aria-hidden="true">{STATUS_BADGE[goal.status].icon}</span>
@@ -469,18 +381,14 @@ function SavingsGoals() {
                     <span className="savings-goal-progress-pill">
                       {(progress * 100).toFixed(1)}% complete
                     </span>
-
                   </div>
-
                   <div className="savings-goal-track">
                     <div
                       className="savings-goal-fill"
                       style={{ width: `${progress * 100}%` }}
                     />
                   </div>
-
                   <div className="savings-goal-meta">
-
                     {goal.target_date && (
                       <span className="savings-goal-meta-chip">
                         <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
@@ -498,7 +406,6 @@ function SavingsGoals() {
                     )}
 
                     {goal.status === "Active" && goal.contribution_amount > 0 && typeof goal.period_remaining === "number" && (
-
                       goal.period_remaining > 0 ? (
                         <span className="savings-goal-meta-chip savings-goal-meta-chip-accent">
                           <span className="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
@@ -512,25 +419,19 @@ function SavingsGoals() {
                           {FREQUENCY_PERIOD_PHRASE[goal.contribution_frequency] || "this month"}
                         </span>
                       )
-
                     )}
-
                   </div>
-
                   <div
                     className="savings-goal-card-actions"
                     onClick={(event) => event.stopPropagation()}
                   >
 
                     {goal.status === "Closed" ? (
-
                       <p className="savings-goal-finished-note savings-goal-finished-note-closed">
                         <span className="material-symbols-outlined" aria-hidden="true">{STATUS_BADGE.Closed.icon}</span>
                         This goal is closed.
                       </p>
-
                     ) : goal.status === "Completed" ? (
-
                       <button
                         type="button"
                         className="predict-button try-plan-button savings-goal-primary-action savings-goal-completed-action"
@@ -539,9 +440,7 @@ function SavingsGoals() {
                         <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
                         Goal Completed
                       </button>
-
                     ) : (
-
                       <button
                         type="button"
                         className="predict-button savings-goal-primary-action"
@@ -549,13 +448,10 @@ function SavingsGoals() {
                       >
                         + Add Money
                       </button>
-
                     )}
 
                     <div className="savings-goal-secondary-actions">
-
                       {goal.status !== "Closed" && (
-
                         <button
                           type="button"
                           className="text-button"
@@ -563,11 +459,9 @@ function SavingsGoals() {
                         >
                           Edit
                         </button>
-
                       )}
 
                       <div className="savings-goal-more-wrapper">
-
                         <button
                           type="button"
                           className="text-button"
@@ -588,9 +482,7 @@ function SavingsGoals() {
                         >
                           More
                         </button>
-
                         {openMenuGoalId === goal.goal_id && createPortal(
-
                           <div
                             className="savings-goal-more-menu"
                             style={
@@ -602,9 +494,7 @@ function SavingsGoals() {
                           >
 
                             {goal.status === "Active" && !hasReachedTarget && (
-
                               <>
-
                                 <button
                                   type="button"
                                   onClick={() => { handlePauseToggle(goal); closeMenu(); }}
@@ -612,7 +502,6 @@ function SavingsGoals() {
                                   <span className="material-symbols-outlined" aria-hidden="true">pause_circle</span>
                                   Pause Contributions
                                 </button>
-
                                 <button
                                   type="button"
                                   onClick={() => { setFinishingGoal(goal); closeMenu(); }}
@@ -620,15 +509,11 @@ function SavingsGoals() {
                                   <span className="material-symbols-outlined" aria-hidden="true">block</span>
                                   Close Goal
                                 </button>
-
                               </>
-
                             )}
 
                             {goal.status === "Paused" && (
-
                               <>
-
                                 <button
                                   type="button"
                                   onClick={() => { handlePauseToggle(goal); closeMenu(); }}
@@ -636,7 +521,6 @@ function SavingsGoals() {
                                   <span className="material-symbols-outlined" aria-hidden="true">play_circle</span>
                                   Resume Contributions
                                 </button>
-
                                 <button
                                   type="button"
                                   onClick={() => { setFinishingGoal(goal); closeMenu(); }}
@@ -644,13 +528,10 @@ function SavingsGoals() {
                                   <span className="material-symbols-outlined" aria-hidden="true">block</span>
                                   Close Goal
                                 </button>
-
                               </>
-
                             )}
 
                             {goal.status === "Completed" && (
-
                               <button
                                 type="button"
                                 onClick={() => { setContributingGoal(goal); closeMenu(); }}
@@ -658,7 +539,6 @@ function SavingsGoals() {
                                 <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
                                 Add More Money
                               </button>
-
                             )}
 
                             <button
@@ -669,34 +549,20 @@ function SavingsGoals() {
                               <span className="material-symbols-outlined" aria-hidden="true">delete</span>
                               Delete Goal
                             </button>
-
                           </div>,
 
                           document.body
-
                         )}
-
                       </div>
-
                     </div>
-
                   </div>
-
                 </div>
-
               );
-
             })}
-
           </div>
-
         )}
-
       </section>
-
-
       {showCreateModal && (
-
         <CreateSavingsGoalModal
           userId={user.user_id}
           startFlexible={searchParams.get("flexible") === "1"}
@@ -712,11 +578,9 @@ function SavingsGoals() {
             loadGoals();
           }}
         />
-
       )}
 
       {editingGoal && (
-
         <CreateSavingsGoalModal
           userId={user.user_id}
           initialGoal={editingGoal}
@@ -726,11 +590,9 @@ function SavingsGoals() {
             loadGoals();
           }}
         />
-
       )}
 
       {contributingGoal && (
-
         <ContributeModal
           userId={user.user_id}
           goal={contributingGoal}
@@ -740,11 +602,9 @@ function SavingsGoals() {
             loadGoals();
           }}
         />
-
       )}
 
       {viewingGoal && (
-
         <GoalDetailsModal
           userId={user.user_id}
           goal={viewingGoal}
@@ -754,11 +614,9 @@ function SavingsGoals() {
             setViewingGoal(null);
           }}
         />
-
       )}
 
       {deletingGoal && (
-
         <DeleteConfirmModal
           title={`Delete ${deletingGoal.name}?`}
           icon="delete"
@@ -767,11 +625,9 @@ function SavingsGoals() {
           onConfirm={handleDelete}
           deleting={deleting}
         />
-
       )}
 
       {finishingGoal && (
-
         <FinishGoalModal
           userId={user.user_id}
           goal={finishingGoal}
@@ -785,13 +641,9 @@ function SavingsGoals() {
             loadGoals();
           }}
         />
-
       )}
-
     </div>
-
   );
-
 }
 
 export default SavingsGoals;

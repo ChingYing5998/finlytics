@@ -13,7 +13,6 @@ function ForgotPassword() {
   const [resendSecondsLeft, setResendSecondsLeft] = useState(0);
 
   useEffect(() => {
-
     if (resendSecondsLeft <= 0) return undefined;
 
     const timer = setTimeout(
@@ -22,12 +21,10 @@ function ForgotPassword() {
     );
 
     return () => clearTimeout(timer);
-
   }, [resendSecondsLeft]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     setError("");
     setEmailUnverified(false);
     setResendStatus("");
@@ -43,24 +40,20 @@ function ForgotPassword() {
 
       setResult(data);
     } catch (err) {
-
       if (err.status === 403 && err.data?.email_unverified) {
         setEmailUnverified(true);
       }
 
       setError(err.message);
-
     } finally {
       setLoading(false);
     }
   };
 
   const handleResendVerification = async () => {
-
     setResendStatus("sending");
 
     try {
-
       const data = await apiRequest("/resend-verification", {
         method: "POST",
         body: JSON.stringify({ email })
@@ -68,59 +61,41 @@ function ForgotPassword() {
 
       setResendStatus(data.verify_link ? `dev:${data.verify_link}` : "sent");
       setResendSecondsLeft(60);
-
     } catch (err) {
-
       if (err.status === 429 && err.data?.retry_after_seconds) {
-
         setResendStatus("");
         setResendSecondsLeft(err.data.retry_after_seconds);
-
       } else {
-
         setResendStatus("sent");
-
       }
-
     }
-
   };
 
   if (emailUnverified) {
     return (
       <div className="auth-page">
         <section className="card auth-card auth-card--status">
-
           <div className="status-icon status-icon--error">
             <span className="material-symbols-outlined" aria-hidden="true">warning</span>
           </div>
-
           <h2>
             Email Not Verified
           </h2>
-
           <p className="section-description">
             Your email address has not been verified yet. Please
             verify your email address before resetting your password.
           </p>
-
           {resendStatus.startsWith("dev:") ? (
-
             <div className="dev-reset-note">
-
               <p>
                 Email sending isn't set up yet, so here's your
                 verification link for now:
               </p>
-
               <Link to={resendStatus.slice(4)}>
                 Verify your email
               </Link>
-
             </div>
-
           ) : resendStatus === "sent" ? (
-
             <div className="verification-sent-note form-message-with-icon">
               <span className="material-symbols-outlined message-icon" aria-hidden="true">check_circle</span>
               <span>
@@ -129,17 +104,13 @@ function ForgotPassword() {
                 before resetting your password.
               </span>
             </div>
-
           ) : null}
 
           {resendSecondsLeft > 0 ? (
-
             <p className="resend-cooldown-note">
               Resend available in {resendSecondsLeft}s
             </p>
-
           ) : (
-
             <button
               type="button"
               className="resend-button"
@@ -154,7 +125,6 @@ function ForgotPassword() {
                 ? "Sending..."
                 : "Resend verification email"}
             </button>
-
           )}
 
           <p className="auth-switch">
@@ -162,7 +132,6 @@ function ForgotPassword() {
               Back to log in
             </Link>
           </p>
-
         </section>
       </div>
     );
@@ -172,25 +141,20 @@ function ForgotPassword() {
     return (
       <div className="auth-page">
         <section className="card auth-card auth-card--status">
-
           <div className="status-icon status-icon--pending">
             <span className="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>
           </div>
-
           <h2>
             Check Your Email
           </h2>
-
           <p className="section-description">
             {result.message}
           </p>
-
           <p className="auth-switch">
             <Link to="/login">
               Back to log in
             </Link>
           </p>
-
         </section>
       </div>
     );
@@ -199,24 +163,18 @@ function ForgotPassword() {
   return (
     <div className="auth-page">
       <section className="card auth-card">
-
         <h2>
           Forgot Password
         </h2>
-
         <p className="section-description">
           Enter your email and we'll send you a link to reset
           your password.
         </p>
-
         <form onSubmit={handleSubmit}>
-
           <div className="form-group">
-
             <label htmlFor="email">
               Email
             </label>
-
             <input
               id="email"
               type="email"
@@ -226,9 +184,7 @@ function ForgotPassword() {
               autoComplete="email"
               required
             />
-
           </div>
-
           {error && (
             <p className="form-error">
               {error}
@@ -242,16 +198,13 @@ function ForgotPassword() {
           >
             {loading ? "Sending..." : "Send Reset Link"}
           </button>
-
         </form>
-
         <p className="auth-switch">
           Remembered your password?{" "}
           <Link to="/login">
             Log in
           </Link>
         </p>
-
       </section>
     </div>
   );

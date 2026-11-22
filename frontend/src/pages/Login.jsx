@@ -10,9 +10,7 @@ import GoogleSignInButton, { isGoogleSignInEnabled } from "../components/GoogleS
 const LOCKOUT_STORAGE_KEY = "finlytics.loginLockout";
 
 function readStoredLockout() {
-
   try {
-
     const raw = localStorage.getItem(LOCKOUT_STORAGE_KEY);
 
     if (!raw) return null;
@@ -20,64 +18,43 @@ function readStoredLockout() {
     const parsed = JSON.parse(raw);
 
     return parsed?.lockedUntil ? parsed : null;
-
   } catch {
-
     return null;
-
   }
-
 }
 
 function writeStoredLockout(email, lockedUntilIso) {
-
   try {
-
     localStorage.setItem(
       LOCKOUT_STORAGE_KEY,
       JSON.stringify({ email, lockedUntil: lockedUntilIso })
     );
-
   } catch {
-
     // Lockout still works server-side either way - it just won't be restored automatically if the
     // page is refreshed.
-
   }
-
 }
 
 function clearStoredLockout() {
-
   try {
-
     localStorage.removeItem(LOCKOUT_STORAGE_KEY);
-
   } catch {
-
     // Nothing to do - worst case a stale entry lingers harmlessly until it reads as expired next
     // time.
-
   }
-
 }
 
 function formatCountdown(ms) {
-
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
 
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
-
 }
-
 
 function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -90,7 +67,6 @@ function Login() {
   const [resendSecondsLeft, setResendSecondsLeft] = useState(0);
 
   useEffect(() => {
-
     const stored = readStoredLockout();
 
     if (!stored) return;
@@ -98,43 +74,31 @@ function Login() {
     const untilMs = Date.parse(stored.lockedUntil);
 
     if (!Number.isNaN(untilMs) && untilMs > Date.now()) {
-
       setEmail(stored.email || "");
       setLockedUntilMs(untilMs);
-
     } else {
-
       clearStoredLockout();
-
     }
-
   }, []);
 
   useEffect(() => {
-
     if (lockedUntilMs === null) return undefined;
 
     const interval = setInterval(() => setNow(Date.now()), 1000);
 
     return () => clearInterval(interval);
-
   }, [lockedUntilMs]);
 
   useEffect(() => {
-
     if (lockedUntilMs !== null && now >= lockedUntilMs) {
-
       setLockedUntilMs(null);
       clearStoredLockout();
       setError("");
       setJustUnlocked(true);
-
     }
-
   }, [now, lockedUntilMs]);
 
   useEffect(() => {
-
     if (resendSecondsLeft <= 0) return undefined;
 
     const timer = setTimeout(
@@ -143,28 +107,23 @@ function Login() {
     );
 
     return () => clearTimeout(timer);
-
   }, [resendSecondsLeft]);
 
   const isLocked = lockedUntilMs !== null;
 
   // Shared by the password path and Google Sign-In.
   const applyLockoutIfPresent = (err, lockEmail) => {
-
     if (err.status !== 423 || !err.data?.locked_until) return false;
 
     const untilMs = Date.parse(err.data.locked_until);
-
     setLockedUntilMs(untilMs);
     setNow(Date.now());
     writeStoredLockout(lockEmail, err.data.locked_until);
 
     return true;
-
   };
 
   const attemptLogin = async () => {
-
     setError("");
     setJustUnlocked(false);
     setEmailUnverified(false);
@@ -189,7 +148,6 @@ function Login() {
           : "/onboarding"
       );
     } catch (err) {
-
       applyLockoutIfPresent(err, email);
 
       if (err.status === 403 && err.data?.email_unverified) {
@@ -197,7 +155,6 @@ function Login() {
       }
 
       setError(err.message);
-
     } finally {
       setLoading(false);
     }
@@ -213,13 +170,10 @@ function Login() {
   // in once it does - so coming back to this tab "just works" instead of needing the password re-
   // entered and Log In clicked again by hand.
   useEffect(() => {
-
     if (!emailUnverified) return undefined;
 
     const interval = setInterval(async () => {
-
       try {
-
         const data = await apiRequest("/verification-status", {
           method: "POST",
           body: JSON.stringify({ email })
@@ -229,11 +183,9 @@ function Login() {
           clearInterval(interval);
           attemptLogin();
         }
-
       } catch {
         // Transient network hiccup - just try again on the next tick.
       }
-
     }, 3000);
 
     return () => clearInterval(interval);
@@ -242,11 +194,9 @@ function Login() {
   }, [emailUnverified, email, password]);
 
   const handleResendVerification = async () => {
-
     setResendStatus("sending");
 
     try {
-
       const data = await apiRequest("/resend-verification", {
         method: "POST",
         body: JSON.stringify({ email })
@@ -254,26 +204,17 @@ function Login() {
 
       setResendStatus(data.verify_link ? `dev:${data.verify_link}` : "sent");
       setResendSecondsLeft(60);
-
     } catch (err) {
-
       if (err.status === 429 && err.data?.retry_after_seconds) {
-
         setResendStatus("");
         setResendSecondsLeft(err.data.retry_after_seconds);
-
       } else {
-
         setResendStatus("sent");
-
       }
-
     }
-
   };
 
   const handleGoogleSuccess = (data) => {
-
     clearStoredLockout();
     login(data);
 
@@ -282,20 +223,16 @@ function Login() {
         ? "/dashboard"
         : "/onboarding"
     );
-
   };
 
   const handleGoogleError = (err) => {
-
     // Google Sign-In has no form field of its own to read an email from.
     if (err.status === 423 && err.data?.email) {
       setEmail(err.data.email);
     }
 
     applyLockoutIfPresent(err, err.data?.email || email);
-
     setError(err.message);
-
   };
 
   // After every hook, so the number of hooks stays the same on each render
@@ -306,20 +243,15 @@ function Login() {
   return (
     <div className="auth-page">
       <section className="card auth-card">
-
         <h2>Log In</h2>
-
         <p className="section-description">
           Log in to view your dashboard and financial analysis.
         </p>
-
         <form onSubmit={handleSubmit}>
-
           <div className="form-group">
             <label htmlFor="email">
               Email
             </label>
-
             <input
               id="email"
               type="email"
@@ -331,7 +263,6 @@ function Login() {
               required
             />
           </div>
-
           <PasswordField
             id="password"
             label="Password"
@@ -342,15 +273,12 @@ function Login() {
             disabled={isLocked}
             required
           />
-
           <p className="forgot-password-link">
             <Link to="/forgot-password">
               Forgot password?
             </Link>
           </p>
-
           {isLocked ? (
-
             <p className="form-error form-message-with-icon">
               <span className="material-symbols-outlined message-icon" aria-hidden="true">lock</span>
               <span>
@@ -359,11 +287,8 @@ function Login() {
                 {formatCountdown(lockedUntilMs - now)}.
               </span>
             </p>
-
           ) : (
-
             <>
-
               {justUnlocked && (
                 <p className="form-success form-message-with-icon">
                   <span className="material-symbols-outlined message-icon" aria-hidden="true">check_circle</span>
@@ -378,9 +303,7 @@ function Login() {
               )}
 
               {emailUnverified && (
-
                 resendStatus.startsWith("dev:") ? (
-
                   <p className="form-success">
                     Email sending isn't set up yet. Here's your
                     verification link:{" "}
@@ -388,28 +311,20 @@ function Login() {
                       Verify your email
                     </Link>
                   </p>
-
                 ) : resendStatus === "sent" ? (
-
                   <p className="form-success">
                     If that account needs verifying, a new link has
                     been sent.
                   </p>
-
                 ) : null
-
               )}
 
               {emailUnverified && (
-
                 resendSecondsLeft > 0 ? (
-
                   <p className="resend-cooldown-note">
                     Resend available in {resendSecondsLeft}s
                   </p>
-
                 ) : (
-
                   <button
                     type="button"
                     className="resend-button"
@@ -424,13 +339,9 @@ function Login() {
                       ? "Sending..."
                       : "Resend verification email"}
                   </button>
-
                 )
-
               )}
-
             </>
-
           )}
 
           <button
@@ -440,17 +351,12 @@ function Login() {
           >
             {loading ? "Logging in..." : "Log In"}
           </button>
-
         </form>
-
         {isGoogleSignInEnabled && (
-
           <>
-
             <div className="auth-divider">
               <span>or</span>
             </div>
-
             <div
               className={
                 "google-signin-wrapper" +
@@ -462,9 +368,7 @@ function Login() {
                 onError={handleGoogleError}
               />
             </div>
-
           </>
-
         )}
 
         <p className="auth-switch">
@@ -473,7 +377,6 @@ function Login() {
             Sign up
           </Link>
         </p>
-
       </section>
     </div>
   );

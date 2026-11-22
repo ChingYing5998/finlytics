@@ -4,7 +4,6 @@ import { categorySymbol, goalSymbol, isIncomeCategory } from "./categorySymbols"
 // Soft tinted square with a line icon in the category's colour - the same style as the dashboard
 // summary cards' icon badges.
 function CategoryIcon({ category, size = 30, colour: colourOverride }) {
-
   const colour = colourOverride
     || (isIncomeCategory(category) ? "var(--success)" : getCategoryMeta(category).color);
 
@@ -19,12 +18,10 @@ function CategoryIcon({ category, size = 30, colour: colourOverride }) {
       </span>
     </span>
   );
-
 }
 
 // Same badge for a savings goal, in the goals purple.
 export function GoalIcon({ emoji, size = 30 }) {
-
   return (
     <span
       className="category-icon"
@@ -36,7 +33,6 @@ export function GoalIcon({ emoji, size = 30 }) {
       </span>
     </span>
   );
-
 }
 
 export default CategoryIcon;

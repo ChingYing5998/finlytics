@@ -28,14 +28,12 @@ def exact_shap_values(predict_proba, X_explain, background):
         background_weights = np.ones(len(background))
 
     background_weights = background_weights / background_weights.sum()
-
     n_samples, n_features = X_explain.shape
     n_background = len(background)
 
     # Every combination of "feature known / replaced by background"
     subsets = list(itertools.product([0, 1], repeat=n_features))
     masks = np.array(subsets, dtype=bool)
-
     rows = np.where(
         masks[None, :, None, :],
         X_explain[:, None, None, :],
@@ -117,21 +115,16 @@ WATERFALL_FEATURE_NAMES = [
 
 # The ratios exactly as the waterfall plot shows them (in %, rounded to 2 decimals).
 def waterfall_display_values(data):
-
     return np.round(np.asarray(data, dtype=float), 2)
 
 
 def shap_waterfall_png(values, base_value, data, feature_names):
-
     import matplotlib
-
     matplotlib.use("Agg")
-
     import matplotlib.pyplot as plt
     import shap
 
     with _plot_lock:
-
         shap.waterfall_plot(
             shap.Explanation(
                 values=np.asarray(values, dtype=float),
@@ -145,7 +138,6 @@ def shap_waterfall_png(values, base_value, data, feature_names):
 
         figure = plt.gcf()
         figure.set_size_inches(8, 3.6)
-
         buffer = io.BytesIO()
         figure.savefig(buffer, format="png", dpi=110, bbox_inches="tight")
         plt.close(figure)

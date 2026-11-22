@@ -7,7 +7,6 @@ import ChangePasswordModal from "../components/ChangePasswordModal";
 import CategoryIcon from "../components/CategoryIcon";
 import "../App.css";
 
-
 const REMINDER_FREQUENCIES = [
   { value: "daily", label: "Daily" },
   { value: "every_3_days", label: "Every 3 days" },
@@ -49,21 +48,16 @@ const reminderSummary = (frequency, day, time) => {
   return `You'll be reminded ${when} by email and in your notifications, only if you haven't logged any expenses ${gap}.`;
 };
 
-
 function Settings() {
-
   const { user } = useAuth();
-
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
-
   const [reminderFrequency, setReminderFrequency] = useState("off");
   const [reminderDay, setReminderDay] = useState("Sunday");
   const [reminderTime, setReminderTime] = useState("20:00");
-
   const [incomeCategories, setIncomeCategories] = useState([]);
   const [recurringLoading, setRecurringLoading] = useState(true);
   const [recurringEnabled, setRecurringEnabled] = useState(false);
@@ -73,16 +67,12 @@ function Settings() {
   const [recurringSaving, setRecurringSaving] = useState(false);
   const [recurringSaved, setRecurringSaved] = useState(false);
   const [recurringError, setRecurringError] = useState("");
-
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState("");
   const [savingCategoryId, setSavingCategoryId] = useState(null);
 
-
-
   const loadCategories = () => {
-
     setCategoriesLoading(true);
     setCategoriesError("");
 
@@ -90,7 +80,6 @@ function Settings() {
       .then((data) => setCategories(data.categories))
       .catch((err) => setCategoriesError(err.message))
       .finally(() => setCategoriesLoading(false));
-
   };
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount loading pattern
@@ -103,14 +92,12 @@ function Settings() {
   });
 
   const handleSpendingTypeChange = async (category, nextSpendingType) => {
-
     if (nextSpendingType === category.spending_type) return;
 
     setSavingCategoryId(category.category_id);
     setCategoriesError("");
 
     try {
-
       await apiRequest(`/categories/${category.category_id}`, {
         method: "PUT",
         body: JSON.stringify({ user_id: user.user_id, spending_type: nextSpendingType })
@@ -127,52 +114,39 @@ function Settings() {
         tone: "success",
         text: `${displayName(category.name)} is now ${nextSpendingType}.`
       });
-
     }
 
     catch (err) {
-
       setCategoriesError(err.message);
-
     }
 
     finally {
-
       setSavingCategoryId(null);
-
     }
-
   };
 
   useEffect(() => {
-
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount loading pattern
     setLoading(true);
     setError("");
 
     apiRequest(`/preferences?user_id=${user.user_id}`)
       .then((data) => {
-
         setReminderFrequency(data.preferences.reminder_frequency || "off");
         setReminderDay(data.preferences.reminder_day || "Sunday");
         setReminderTime(data.preferences.reminder_time || "20:00");
-
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-
   }, [user.user_id]);
 
   const handleSave = async (event) => {
-
     event.preventDefault();
-
     setSaving(true);
     setError("");
     setSaved(false);
 
     try {
-
       await apiRequest("/preferences", {
         method: "PUT",
         body: JSON.stringify({
@@ -184,25 +158,18 @@ function Settings() {
       });
 
       setSaved(true);
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setSaving(false);
-
     }
-
   };
 
   useEffect(() => {
-
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount loading pattern
     setRecurringLoading(true);
 
@@ -211,9 +178,7 @@ function Settings() {
       apiRequest(`/categories?user_id=${user.user_id}&type=Income`)
     ])
       .then(([recurringData, categoriesData]) => {
-
         const settings = recurringData.settings;
-
         setRecurringEnabled(Boolean(settings.enabled));
         setRecurringAmount(settings.amount ? Number(settings.amount).toFixed(2) : "");
         setRecurringDay(settings.day_of_month || 1);
@@ -222,23 +187,18 @@ function Settings() {
         setRecurringCategory(
           settings.category || categoriesData.categories[0]?.name || ""
         );
-
       })
       .catch((err) => setRecurringError(err.message))
       .finally(() => setRecurringLoading(false));
-
   }, [user.user_id]);
 
   const handleSaveRecurring = async (event) => {
-
     event.preventDefault();
-
     setRecurringSaving(true);
     setRecurringError("");
     setRecurringSaved(false);
 
     try {
-
       await apiRequest("/recurring-income", {
         method: "PUT",
         body: JSON.stringify({
@@ -251,21 +211,15 @@ function Settings() {
       });
 
       setRecurringSaved(true);
-
     }
 
     catch (err) {
-
       setRecurringError(err.message);
-
     }
 
     finally {
-
       setRecurringSaving(false);
-
     }
-
   };
 
   if (loading) {
@@ -273,52 +227,37 @@ function Settings() {
   }
 
   return (
-
     <>
-
       <section className="card">
-
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">person</span></span>
           Account
         </h2>
-
         <table className="data-table">
-
           <tbody>
-
             <tr>
               <td>Name</td>
               <td>{user.name}</td>
             </tr>
-
             <tr>
               <td>Email</td>
               <td>{user.email}</td>
             </tr>
-
             <tr>
               <td>Sign-in method</td>
               <td>
                 {user.auth_provider === "google" ? "Google" : "Email & Password"}
               </td>
             </tr>
-
           </tbody>
-
         </table>
-
         {user.auth_provider === "google" ? (
-
           <div className="google-account-note">
-
             <p className="google-account-note-title">Google Account</p>
-
             <p className="section-description">
               Your password is managed by Google, not Finlytics, so there's
               nothing to change here.
             </p>
-
             <a
               href="https://myaccount.google.com/security"
               target="_blank"
@@ -327,11 +266,8 @@ function Settings() {
             >
               Manage Google Account
             </a>
-
           </div>
-
         ) : (
-
           <button
             type="button"
             className="predict-button secondary-button dashboard-link-button"
@@ -339,11 +275,8 @@ function Settings() {
           >
             Change Password
           </button>
-
         )}
-
       </section>
-
       {showChangePassword && (
         <ChangePasswordModal
           userId={user.user_id}
@@ -352,12 +285,10 @@ function Settings() {
       )}
 
       <section className="card">
-
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">category</span></span>
           Categories
         </h2>
-
         <p className="section-description">
           Each category is classified as <strong>Essential</strong> (necessary expenses) or{" "}
           <strong>Discretionary</strong> (optional or lifestyle spending). Built-in categories
@@ -366,29 +297,20 @@ function Settings() {
           Essential ones are never cut. Changing a type also updates previously recorded expenses;
           completed analyses are not changed.
         </p>
-
         {categoriesError && <p className="form-error">{categoriesError}</p>}
 
         {categoriesLoading ? (
-
           <p className="section-description">Loading...</p>
-
         ) : (
-
           <ul className="category-settings-list">
-
             {sortedCategories.map((category) => (
-
               <li className="category-settings-row" key={category.category_id}>
-
                 <CategoryIcon category={category.name} size={30} />
-
                 <span className="category-settings-name">{displayName(category.name)}</span>
 
                 {/* Built-in categories the analysis always groups the same way have a fixed
                    type; only the others can be changed. */}
                 {category.type_fixed ? (
-
                   <span
                     className={`category-settings-fixed category-settings-fixed-${category.spending_type === "Essential" ? "essential" : "discretionary"}`}
                     title="Fixed: the analysis always groups this category the same way"
@@ -396,13 +318,9 @@ function Settings() {
                     <span className="material-symbols-outlined" aria-hidden="true">lock</span>
                     {category.spending_type}
                   </span>
-
                 ) : (
-
                 <div className="spending-type-toggle category-settings-toggle">
-
                   {["Essential", "Discretionary"].map((option) => (
-
                     <label key={option} className="spending-type-option">
                       <input
                         type="radio"
@@ -414,40 +332,25 @@ function Settings() {
                       />
                       <span>{option}</span>
                     </label>
-
                   ))}
-
                 </div>
-
                 )}
-
               </li>
-
             ))}
-
           </ul>
-
         )}
-
       </section>
-
       <section className="card">
-
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">notifications</span></span>
           Expense Reminders
         </h2>
-
         <p className="section-description">
           Get a reminder so you don't forget to log your spending.
         </p>
-
         <form onSubmit={handleSave}>
-
           <div className="form-group">
-
             <span className="settings-field-label" id="reminderFrequencyLabel">How often</span>
-
             <div className="settings-chip-row" role="radiogroup" aria-labelledby="reminderFrequencyLabel">
               {REMINDER_FREQUENCIES.map((option) => (
                 <button
@@ -462,15 +365,10 @@ function Settings() {
                 </button>
               ))}
             </div>
-
           </div>
-
           {reminderFrequency === "weekly" && (
-
             <div className="form-group">
-
               <span className="settings-field-label" id="reminderDayLabel">On which day</span>
-
               <div className="settings-chip-row" role="radiogroup" aria-labelledby="reminderDayLabel">
                 {WEEKDAYS.map((day) => (
                   <button
@@ -486,26 +384,19 @@ function Settings() {
                   </button>
                 ))}
               </div>
-
             </div>
-
           )}
 
           {reminderFrequency !== "off" && (
-
             <div className="form-group">
-
               <label htmlFor="reminderTime" className="settings-field-label">At what time</label>
-
               <input
                 id="reminderTime"
                 type="time"
                 value={reminderTime}
                 onChange={(event) => setReminderTime(event.target.value)}
               />
-
             </div>
-
           )}
 
           <div className={`settings-summary${reminderFrequency === "off" ? " settings-summary-muted" : ""}`}>
@@ -514,7 +405,6 @@ function Settings() {
             </span>
             <p>{reminderSummary(reminderFrequency, reminderDay, reminderTime)}</p>
           </div>
-
           {error && <p className="form-error">{error}</p>}
 
           {saved && !error && (
@@ -524,31 +414,21 @@ function Settings() {
           <button type="submit" className="predict-button" disabled={saving}>
             {saving ? "Saving..." : "Save Reminder"}
           </button>
-
         </form>
-
       </section>
-
       <section className="card">
-
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">payments</span></span>
           Automatic Monthly Income
         </h2>
-
         {recurringLoading ? (
-
           <p className="section-description">Loading...</p>
-
         ) : (
-
           <form onSubmit={handleSaveRecurring}>
-
             <p className="section-description">
               If you get the same income every month (e.g. your salary), the
               system can log it for you, so you don't need to enter it manually every month.
             </p>
-
             <label className="checkbox-row settings-switch-row">
               <input
                 type="checkbox"
@@ -557,11 +437,8 @@ function Settings() {
               />
               <span>Automatically add this income every month</span>
             </label>
-
             {recurringEnabled && (
-
               <>
-
                 <div className="form-group">
                   <label htmlFor="recurringAmount" className="settings-field-label">Monthly income</label>
                   <div className="settings-amount-input">
@@ -578,9 +455,7 @@ function Settings() {
                     />
                   </div>
                 </div>
-
                 <div className="settings-field-pair">
-
                   <div className="form-group">
                     <label htmlFor="recurringCategory" className="settings-field-label">Income source</label>
                     <select
@@ -595,7 +470,6 @@ function Settings() {
                       ))}
                     </select>
                   </div>
-
                   <div className="form-group">
                     <label htmlFor="recurringDay" className="settings-field-label">Day received</label>
                     <select
@@ -608,9 +482,7 @@ function Settings() {
                       ))}
                     </select>
                   </div>
-
                 </div>
-
                 <div className="settings-summary">
                   <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
                   <p>
@@ -620,9 +492,7 @@ function Settings() {
                     {" "}This applies from this month onward. Past months are never changed.
                   </p>
                 </div>
-
               </>
-
             )}
 
             {recurringError && <p className="form-error">{recurringError}</p>}
@@ -634,17 +504,11 @@ function Settings() {
             <button type="submit" className="predict-button" disabled={recurringSaving}>
               {recurringSaving ? "Saving..." : "Save Income Settings"}
             </button>
-
           </form>
-
         )}
-
       </section>
-
     </>
-
   );
-
 }
 
 export default Settings;

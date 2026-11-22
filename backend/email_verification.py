@@ -41,7 +41,6 @@ def _hash_token(token):
 
 
 def _send_verification_email(to_email, verify_url):
-
     body = (
         "Your Finlytics account has been created successfully.\n\n"
         "Please click the link below to verify your email address:\n\n"
@@ -90,7 +89,6 @@ def send_verification_for_user(user_id, email):
     token = secrets.token_urlsafe(32)
     now = datetime.now()
     expires_at = now + timedelta(minutes=VERIFICATION_TOKEN_LIFETIME_MINUTES)
-
     create_email_verification(
         user_id,
         _hash_token(token),
@@ -99,7 +97,6 @@ def send_verification_for_user(user_id, email):
     )
 
     verify_url = f"{FRONTEND_URL}/verify-email?token={token}"
-
     email_sent = _send_verification_email(email, verify_url)
 
     return email_sent, f"/verify-email?token={token}"
@@ -111,7 +108,6 @@ def send_verification_for_user(user_id, email):
 
 @email_verification_bp.route("/verify-email", methods=["POST"])
 def verify_email():
-
     data = request.get_json()
 
     if not data or not data.get("token"):
@@ -119,7 +115,6 @@ def verify_email():
 
     token = data["token"].strip()
     token_hash = _hash_token(token)
-
     entry = get_valid_email_verification(token_hash, datetime.now().isoformat())
 
     if not entry:
@@ -141,14 +136,12 @@ def verify_email():
 
 @email_verification_bp.route("/verification-status", methods=["POST"])
 def verification_status():
-
     data = request.get_json()
 
     if not data or not data.get("email"):
         return jsonify({"error": "Email is required."}), 400
 
     email = data["email"].strip().lower()
-
     user = get_user_by_email(email)
 
     return jsonify({
@@ -162,14 +155,12 @@ def verification_status():
 
 @email_verification_bp.route("/resend-verification", methods=["POST"])
 def resend_verification():
-
     data = request.get_json()
 
     if not data or not data.get("email"):
         return jsonify({"error": "Email is required."}), 400
 
     email = data["email"].strip().lower()
-
     user = get_user_by_email(email)
 
     # Same generic message regardless of what's actually going on.
@@ -184,12 +175,10 @@ def resend_verification():
     last_sent_at = get_last_verification_sent_at(user["user_id"])
 
     if last_sent_at:
-
         elapsed = (datetime.now() - datetime.fromisoformat(last_sent_at)).total_seconds()
         retry_after = RESEND_COOLDOWN_SECONDS - elapsed
 
         if retry_after > 0:
-
             retry_after = int(retry_after) + 1
 
             return jsonify({

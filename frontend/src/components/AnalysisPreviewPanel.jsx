@@ -10,12 +10,10 @@ const shortAmount = (amount) =>
   amount >= 1000 ? `RM${(amount / 1000).toFixed(amount >= 10000 ? 0 : 1)}k` : `RM${Math.round(amount)}`;
 
 function AnalysisPreviewPanel({ userId, month }) {
-
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/month-change pattern
     setLoading(true);
 
@@ -23,7 +21,6 @@ function AnalysisPreviewPanel({ userId, month }) {
       .then((data) => setExpenses(data.expenses))
       .catch(() => setExpenses([]))
       .finally(() => setLoading(false));
-
   }, [userId, month]);
 
   if (loading) {
@@ -46,16 +43,12 @@ function AnalysisPreviewPanel({ userId, month }) {
   const hasData = expenses.length > 0;
 
   return (
-
     <>
-
       <div className={`data-availability-card ${hasData ? "data-availability-card-ready" : "data-availability-card-empty"}`}>
-
         <p className="data-availability-title">
           <span className="material-symbols-outlined" aria-hidden="true">{hasData ? "check_circle" : "info"}</span>
           {hasData ? `Data Available for ${formatMonthLabel(month)}` : `No Data for ${formatMonthLabel(month)}`}
         </p>
-
         <ul className="data-availability-list">
           <li><span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>{expenses.length} transaction{expenses.length === 1 ? "" : "s"}</li>
           <li><span className="material-symbols-outlined" aria-hidden="true">payments</span>Total spending: {formatCurrency(totalSpending)}</li>
@@ -68,27 +61,20 @@ function AnalysisPreviewPanel({ userId, month }) {
             }
           </li>
         </ul>
-
       </div>
-
       {hasData && (
-
         <div className="card spending-preview-card">
-
           <h3>
             <span className="section-icon-badge section-icon-badge-accent">
               <span className="material-symbols-outlined" aria-hidden="true">bar_chart</span>
             </span>
             Monthly Spending Preview
           </h3>
-
           <div className="spending-preview-stats">
-
             <div className="spending-preview-stat">
               <span className="spending-preview-stat-label">Total Spending</span>
               <span className="spending-preview-stat-value">{formatCurrency(totalSpending)}</span>
             </div>
-
             <div className="spending-preview-stat">
               <span className="spending-preview-stat-label">Top Category</span>
               <span className="spending-preview-stat-value">
@@ -98,31 +84,23 @@ function AnalysisPreviewPanel({ userId, month }) {
                 }
               </span>
             </div>
-
             <div className="spending-preview-stat">
               <span className="spending-preview-stat-label">Transactions</span>
               <span className="spending-preview-stat-value">{expenses.length}</span>
             </div>
-
           </div>
-
           <div className="spending-preview-chart">
-
             {categoryEntries.slice(0, 6).map(([category, amount]) => {
-
               const meta = getCategoryMeta(category);
 
               return (
-
                 <div className="spending-preview-bar-col" key={category}>
-
                   {/* Full amount on wide screens; a short one (RM1.2k) on phones, where six full
                      amounts run into each other. */}
                   <span className="spending-preview-bar-value">
                     <span className="spending-preview-bar-value-full">{formatCurrency(amount)}</span>
                     <span className="spending-preview-bar-value-short">{shortAmount(amount)}</span>
                   </span>
-
                   <div className="spending-preview-bar-track">
                     <div
                       className="spending-preview-bar-fill"
@@ -132,25 +110,15 @@ function AnalysisPreviewPanel({ userId, month }) {
                       }}
                     />
                   </div>
-
                   <span className="spending-preview-bar-label" title={meta.label}>{meta.label}</span>
-
                 </div>
-
               );
-
             })}
-
           </div>
-
         </div>
-
       )}
-
     </>
-
   );
-
 }
 
 export default AnalysisPreviewPanel;

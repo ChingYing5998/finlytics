@@ -97,14 +97,11 @@ def _month_range(months):
     """"YYYY-MM" strings for the last `months` calendar months, oldest first, ending with the current month."""
 
     today = date.today()
-
     result = []
     year, month = today.year, today.month
 
     for _ in range(months):
-
         result.append(f"{year:04d}-{month:02d}")
-
         month -= 1
 
         if month == 0:
@@ -121,13 +118,10 @@ def _custom_month_range(from_month, to_month):
 
     year, month = (int(part) for part in from_month.split("-"))
     end_year, end_month = (int(part) for part in to_month.split("-"))
-
     result = []
 
     while (year, month) <= (end_year, end_month) and len(result) < 24:
-
         result.append(f"{year:04d}-{month:02d}")
-
         month += 1
 
         if month == 13:
@@ -138,9 +132,7 @@ def _custom_month_range(from_month, to_month):
 
 
 def _table(data, col_widths, header_bg=ACCENT, align_right_from=None, align_right_cols=None):
-
     table = Table(data, colWidths=col_widths, repeatRows=1)
-
     style = [
         ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
         ("TEXTCOLOR", (0, 0), (-1, 0), TEXT_HEAD),
@@ -171,12 +163,9 @@ def _table(data, col_widths, header_bg=ACCENT, align_right_from=None, align_righ
 
 
 def _period_expenses(user_id, month_list):
-
     connection = get_connection()
     cursor = connection.cursor()
-
     placeholders = ",".join("?" for _ in month_list)
-
     cursor.execute(f"""
         SELECT expense_date, type, category, amount, description
         FROM expenses
@@ -185,21 +174,16 @@ def _period_expenses(user_id, month_list):
     """, (user_id, *month_list))
 
     rows = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
 
     return rows
 
 
 def _financial_summary_elements(user_id, month_list):
-
     rows = _period_expenses(user_id, month_list)
-
     total_income = sum(row["amount"] for row in rows if row["type"] == "Income")
     total_expenses = sum(row["amount"] for row in rows if row["type"] == "Expense")
-
     elements = [_heading("Financial Summary", STYLE_SECTION)]
-
     stat_row = Table([[
         Paragraph(f"<para>Total Income<br/><b><font size=14 color='#1F2937'>RM{total_income:,.2f}</font></b></para>", STYLE_STAT_LABEL),
         Paragraph(f"<para>Total Expenses<br/><b><font size=14 color='#1F2937'>RM{total_expenses:,.2f}</font></b></para>", STYLE_STAT_LABEL),
@@ -219,13 +203,10 @@ def _financial_summary_elements(user_id, month_list):
 
 
 def _spending_by_category_elements(user_id, month_list):
-
     rows = _period_expenses(user_id, month_list)
-
     category_totals = {}
 
     for row in rows:
-
         if row["type"] != "Expense":
             continue
 
@@ -249,7 +230,6 @@ def _spending_by_category_elements(user_id, month_list):
         return elements
 
     total = sum(category_totals.values())
-
     table_data = [["Category", "Amount (RM)", "% of Total"]]
 
     for category, amount in sorted(category_totals.items(), key=lambda item: item[1], reverse=True):
@@ -269,13 +249,11 @@ def _spending_by_category_elements(user_id, month_list):
 
 
 def _budget_elements(user_id, month_list):
-
     elements = [_heading("Budget vs Actual", STYLE_SECTION)]
     any_budget = False
     months_without_budget = []
 
     for month in month_list:
-
         budget_amounts = {
             category: amount for category, amount in get_budgets(user_id, month).items() if amount > 0
         }
@@ -285,7 +263,6 @@ def _budget_elements(user_id, month_list):
             continue
 
         any_budget = True
-
         spent = {}
         for expense in list_expenses(user_id, month=month):
             income_funded, _ = split_expense_by_funding_source(expense)
@@ -298,7 +275,6 @@ def _budget_elements(user_id, month_list):
         over_rows = []
 
         for row_index, category in enumerate(sorted(budget_amounts), start=1):
-
             budget = budget_amounts[category]
             actual = spent.get(category, 0)
 
@@ -339,9 +315,7 @@ def _budget_elements(user_id, month_list):
 
 
 def _transaction_details_elements(user_id, month_list):
-
     rows = _period_expenses(user_id, month_list)
-
     elements = [_heading("Transaction Details", STYLE_SECTION)]
 
     if not rows:
@@ -369,12 +343,9 @@ def _transaction_details_elements(user_id, month_list):
 
 
 def _analysis_rows(user_id, month_list):
-
     connection = get_connection()
     cursor = connection.cursor()
-
     placeholders = ",".join("?" for _ in month_list)
-
     cursor.execute(f"""
         SELECT
             p.prediction_id, p.created_at, p.spending_behaviour,
@@ -395,7 +366,6 @@ def _analysis_rows(user_id, month_list):
     """, (user_id, *month_list))
 
     rows = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
 
     return rows
@@ -428,9 +398,7 @@ STYLE_SUBHEADING = ParagraphStyle(
 STYLE_INTRO = ParagraphStyle("Intro", parent=STYLE_BODY, keepWithNext=1, spaceAfter=5)
 
 
-
 def _month_label(month):
-
     try:
         return date(int(month[:4]), int(month[5:7]), 1).strftime("%B %Y")
     except (TypeError, ValueError):
@@ -438,7 +406,6 @@ def _month_label(month):
 
 
 def _shap_strength(value):
-
     size = abs(value)
 
     if size >= 0.3:
@@ -448,7 +415,6 @@ def _shap_strength(value):
         return "somewhat"
 
     return "slightly"
-
 
 
 # ---- Shared by the period report and the single-analysis PDF ----
@@ -594,11 +560,9 @@ BEHAVIOUR_DESCRIPTIONS = {
 
 
 def _result_elements(payload):
-
     behaviour = payload["spending_behaviour"]
     probabilities = payload.get("probabilities") or {}
     colour, tint = BEHAVIOUR_COLOURS.get(behaviour, ("#4A6580", "#EEF3F8"))
-
     left = [
         Paragraph("YOUR SPENDING BEHAVIOUR", STYLE_META_LABEL),
         Paragraph(behaviour, ParagraphStyle(
@@ -626,7 +590,6 @@ def _result_elements(payload):
     ]))
 
     right = [Paragraph("PREDICTION PROBABILITIES", STYLE_META_LABEL), Spacer(1, 3), bars]
-
     card = Table([[left, right]], colWidths=[70 * mm, 104 * mm])
     card.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(tint)),
@@ -719,7 +682,6 @@ def _category_driver(item):
 
 
 def _recommendation_cards(payload):
-
     features = payload.get("features") or {}
     income = features.get("Income") or 0
     levels = payload.get("feature_levels") or {}
@@ -728,11 +690,9 @@ def _recommendation_cards(payload):
     behaviour = payload["spending_behaviour"]
     categories = (payload.get("spending_plan") or {}).get("categories") or []
     flagged = [item for item in categories if item.get("status") in ("Reduce", "Review")]
-
     cards = []
 
     for item in flagged:
-
         label = CATEGORY_LABELS.get(item["category"], item["category"].replace("_", " "))
         has_range = item.get("has_reference_range")
         ref = item.get("reference_range") or {}
@@ -795,7 +755,6 @@ def _recommendation_cards(payload):
             )
 
         driver = _category_driver(item)
-
         cards.append({
             # "Other Spending" already ends in "Spending"
             "title": f"Review {label}" if label.endswith("Spending") else f"Review {label} Spending",
@@ -809,7 +768,6 @@ def _recommendation_cards(payload):
     covered = {_category_driver(item) for item in flagged}
 
     for feature, meta in FEATURE_CARDS.items():
-
         if feature in covered:
             continue
 
@@ -818,7 +776,6 @@ def _recommendation_cards(payload):
         badge, phrase = LEVEL_WORDING.get(level, LEVEL_WORDING["Typical"])
         is_top = feature == top_feature
         value = features.get(feature) or 0
-
         ref = ranges.get(feature)
         summary = f"{FEATURE_LEADS[feature]} <b>{_rm(value * income)}</b> ({_pct(value)} of income)"
         if ref:
@@ -874,11 +831,9 @@ STYLE_CARD_LABEL = ParagraphStyle(
 
 
 def _recommendation_card_elements(payload):
-
     elements = []
 
     for card in _recommendation_cards(payload):
-
         badge_colour = "#dc2626" if card["flagged"] else "#059669"
         # Same order as the app's cards: key line, tip, SHAP marker, then the details behind "Why?
         body = [
@@ -913,14 +868,12 @@ def _recommendation_card_elements(payload):
 
 
 def _why_elements(payload, heading_style):
-
     elements = []
     behaviour = payload["spending_behaviour"]
     shap_explanation = payload.get("shap_explanation") or {}
     plotted = payload.get("shap_feature_values") or {}
 
     if shap_explanation:
-
         elements.append(_heading("Why (SHAP Explanation)", heading_style))
 
         if payload.get("shap_waterfall_png"):
@@ -971,7 +924,6 @@ def _why_elements(payload, heading_style):
 
 
 def _top_recommendation_elements(payload, heading_style):
-
     intro = "Up to 3 suggestions, most important first."
     if any(card["top"] for card in _recommendation_cards(payload)):
         intro += (f" The one marked <b>Biggest factor in your result (SHAP)</b> affected your "
@@ -985,9 +937,7 @@ def _top_recommendation_elements(payload, heading_style):
 
 # The AI part of the period report: a full section for each month in the period.
 def _ai_summary_elements(user_id, month_list):
-
     rows = _analysis_rows(user_id, month_list)
-
     elements = [_heading("Spending Analysis", STYLE_SECTION)]
 
     if not rows:
@@ -995,7 +945,6 @@ def _ai_summary_elements(user_id, month_list):
         return elements
 
     for row in rows:
-
         detail = get_assessment_detail(user_id, row["prediction_id"])
 
         if not detail:
@@ -1003,7 +952,6 @@ def _ai_summary_elements(user_id, month_list):
 
         payload = _build_assessment_payload(user_id, detail)
         run_on = _run_on(row["created_at"])
-
         elements.append(Paragraph(
             f"{_month_label(row['analysed_month'])} &nbsp;<font size=8.5 color='#5b7185'>(latest analysis, run on {run_on})</font>",
             STYLE_MONTH_HEADING
@@ -1014,7 +962,6 @@ def _ai_summary_elements(user_id, month_list):
     return elements
 
 def _build_pdf(user, groups, month_list, title="Financial Report"):
-
     buffer = io.BytesIO()
 
     if not month_list:
@@ -1058,12 +1005,9 @@ def _build_pdf(user, groups, month_list, title="Financial Report"):
         story.extend(_transaction_details_elements(user["user_id"], month_list))
 
     def _footer(canvas, doc_):
-
         canvas.saveState()
-
         canvas.setFont("Helvetica", 7.5)
         canvas.setFillColor(TEXT_MUTED)
-
         canvas.drawString(
             18 * mm, 12 * mm,
             "Generated by Finlytics. This report is generated based on the "
@@ -1077,7 +1021,6 @@ def _build_pdf(user, groups, month_list, title="Financial Report"):
         canvas.restoreState()
 
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
-
     buffer.seek(0)
 
     return buffer
@@ -1085,7 +1028,6 @@ def _build_pdf(user, groups, month_list, title="Financial Report"):
 
 @report_bp.route("/export/report", methods=["GET"])
 def export_report():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -1121,7 +1063,6 @@ def export_report():
     to_month = request.args.get("to_month")
 
     if from_month and to_month:
-
         if from_month > to_month:
             return jsonify({"error": "'From' month must not be after 'To' month."}), 400
 
@@ -1131,14 +1072,11 @@ def export_report():
             return jsonify({"error": "from_month and to_month must be in YYYY-MM format."}), 400
 
     else:
-
         months = request.args.get("months", default=6, type=int)
         months = max(1, min(months, 24))
-
         month_list = _month_range(months)
 
     try:
-
         buffer = _build_pdf(user, groups, month_list, report_type["title"] if report_type else "Financial Report")
 
         return send_file(
@@ -1149,7 +1087,6 @@ def export_report():
         )
 
     except Exception as error:
-
         traceback.print_exc()
 
         return jsonify({"error": f"Report generation failed: {error}"}), 500
@@ -1196,7 +1133,6 @@ def _box(paragraphs, background="#F8FAFC", line="#4A6580"):
 
 
 def _model_and_stability_elements(stability):
-
     cells = []
 
     if stability and stability.get("versions"):
@@ -1249,13 +1185,10 @@ def _model_and_stability_elements(stability):
 
 
 def _money_breakdown_elements(payload, heading=None):
-
     heading = heading or STYLE_SECTION
-
     features = payload.get("features") or {}
     income = features.get("Income") or 0
     categories = (payload.get("spending_plan") or {}).get("categories") or []
-
     needs = sum(item["amount"] for item in categories if item.get("is_essential"))
     wants = sum(item["amount"] for item in categories if item["category"] in ("Entertainment", "Eating_Out"))
     other = sum(
@@ -1265,7 +1198,6 @@ def _money_breakdown_elements(payload, heading=None):
     # Same rule as the model: only the savings left after spending count
     saving = min(features.get("Desired_Savings") or 0, max(income - needs - wants - other, 0))
     left = income - needs - wants - other - saving
-
     share = lambda amount: _pct(amount / income) if income else "-"
     parts = [
         (name, amount, colour) for name, amount, colour in (
@@ -1348,9 +1280,7 @@ def _money_breakdown_elements(payload, heading=None):
 
 
 def _overview_and_wants_elements(payload, heading=None):
-
     heading = heading or STYLE_SECTION
-
     features = payload.get("features") or {}
     income = features.get("Income") or 0
     categories = (payload.get("spending_plan") or {}).get("categories") or []
@@ -1368,7 +1298,6 @@ def _overview_and_wants_elements(payload, heading=None):
 
     elements.append(_heading("Your Unnecessary Spending", heading))
     elements.append(Paragraph("Spending on things you <b>want</b> (not need) that is more than usual.", STYLE_INTRO))
-
     excess = sum(max(item["amount"] - item["reference_range"]["q75"] * income, 0) for item in want_items)
 
     if excess <= 0:
@@ -1386,7 +1315,6 @@ def _overview_and_wants_elements(payload, heading=None):
         STYLE_BODY
     )], background="#FFF7ED", line="#d97706"))
     elements.append(Spacer(1, 6))
-
     rows = [["Category", "You Spend (RM)", "Most People (RM)", "Next Month"]]
     for item in want_items:
         usual = item["reference_range"]["q75"] * income
@@ -1416,11 +1344,8 @@ def _category_badge(item):
 
 
 def _spending_category_elements(payload, heading=None):
-
     heading = heading or STYLE_SECTION
-
     categories = (payload.get("spending_plan") or {}).get("categories") or []
-
     rows = [["Category", "Amount (RM)", "Share of Income", "Compared With Usual"]]
     # Same as the app: categories with no spending are left out
     for item in [item for item in categories if (item.get("amount") or 0) > 0]:
@@ -1483,7 +1408,6 @@ def _plan_priorities(payload):
     income = features.get("Income") or 0
     ranges = payload.get("feature_ranges") or {}
     levels = payload.get("feature_levels") or {}
-
     priorities = []
 
     # ---- 1. Spending ----
@@ -1545,7 +1469,6 @@ def _plan_priorities(payload):
 
 
 def _financial_plan_elements(payload, heading=None):
-
     heading = heading or STYLE_SECTION
     plan = payload.get("spending_plan") or {}
     categories = plan.get("categories") or []
@@ -1553,13 +1476,10 @@ def _financial_plan_elements(payload, heading=None):
     features = payload.get("features") or {}
     income = features.get("Income") or 0
     ranges = payload.get("feature_ranges") or {}
-
     elements = [_heading("Suggested Financial Plan", heading)]
-
     reducible = [item for item in categories if item.get("status") == "Reduce"]
 
     if reducible:
-
         elements.append(Paragraph(
             "This plan suggests adjustments to discretionary spending to help reduce your expenses and increase "
             "potential savings. Essential expenses remain unchanged, but those above their usual ranges are "
@@ -1657,7 +1577,6 @@ def _full_analysis_elements(payload, heading, stability=None):
 
 
 def _pdf_footer(canvas, doc_):
-
     canvas.saveState()
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(TEXT_MUTED)
@@ -1671,9 +1590,7 @@ def _pdf_footer(canvas, doc_):
 
 
 def _build_prediction_pdf(user, payload, stability=None):
-
     buffer = io.BytesIO()
-
     month = payload.get("analysed_month")
     analysis_type = f"Monthly Analysis ({_month_label(month)})" if month else "Quick Analysis"
 
@@ -1686,7 +1603,6 @@ def _build_prediction_pdf(user, payload, stability=None):
         author="Finlytics", subject="Spending Analysis Report", creator="Finlytics"
     )
     created_at = _run_on(payload.get("created_at"))
-
     story = _report_header("Spending Analysis Report", [
         ("Report For", f"{user['name']}<br/>{user['email']}"),
         ("Analysis", analysis_type),
@@ -1717,9 +1633,7 @@ def _build_prediction_pdf(user, payload, stability=None):
     story.extend(_top_recommendation_elements(payload, STYLE_SECTION))
     story.extend(_spending_category_elements(payload))
     story.extend(_financial_plan_elements(payload))
-
     doc.build(story, onFirstPage=_pdf_footer, onLaterPages=_pdf_footer)
-
     buffer.seek(0)
 
     return buffer
@@ -1727,7 +1641,6 @@ def _build_prediction_pdf(user, payload, stability=None):
 
 @report_bp.route("/export/prediction", methods=["GET"])
 def export_prediction():
-
     user_id = request.args.get("user_id", type=int)
     prediction_id = request.args.get("prediction_id", type=int)
 
@@ -1746,9 +1659,7 @@ def export_prediction():
         return jsonify({"error": "No matching record was found."}), 404
 
     try:
-
         payload = _build_assessment_payload(user_id, detail)
-
         buffer = _build_prediction_pdf(user, payload, payload.get("stability"))
         label = payload.get("analysed_month") or "Quick_Analysis"
 
@@ -1760,7 +1671,6 @@ def export_prediction():
         )
 
     except Exception as error:
-
         traceback.print_exc()
 
         return jsonify({"error": f"Analysis report generation failed: {error}"}), 500

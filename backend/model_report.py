@@ -25,7 +25,6 @@ USE_GPU = gpu_enabled()
 
 
 def running_device():
-
     if USE_GPU:
         import torch
         return "GPU (" + torch.cuda.get_device_name(0) + ")"
@@ -54,7 +53,6 @@ STABILITY_CHANGE = 0.02
 
 
 def fit_verdict(train_accuracy, test_accuracy):
-
     gap = train_accuracy - test_accuracy
 
     if test_accuracy < GOOD_ACCURACY and train_accuracy < GOOD_ACCURACY:
@@ -70,7 +68,6 @@ def fit_verdict(train_accuracy, test_accuracy):
 
 
 def measure_test_performance(model, feature_names, labelled_dataset_path):
-
     import numpy as np
     import pandas as pd
     import torch
@@ -80,20 +77,17 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
         return None
 
     feature_names = [str(name) for name in feature_names]
-
     dataset = pd.read_csv(
         labelled_dataset_path,
         usecols=feature_names + ["Spending_Behaviour", "Split"]
     )
 
     start = time.perf_counter()
-
     scores = {}
 
     # Train = the 16,000 users the model learned from,
     # Test = the 4,000 users it never saw
     for split in ("Train", "Test"):
-
         rows = dataset[dataset["Split"] == split]
         features = rows[feature_names].to_numpy(np.float32)
         labels = rows["Spending_Behaviour"].to_numpy()
@@ -118,7 +112,6 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
     ])
 
     seconds = time.perf_counter() - start
-
     performance = {
         "model": "TabPFN v3 (pre-trained)",
         "configuration": "Deployed model (loaded from models/)",
@@ -165,9 +158,7 @@ def stability_check(model, user_features, predicted_class):
 
     import numpy as np
     import torch
-
     user_features = np.asarray(user_features, dtype=float).reshape(1, -1)
-
     rng = np.random.default_rng()
     versions = user_features * (
         1 + rng.uniform(-STABILITY_CHANGE, STABILITY_CHANGE, size=(STABILITY_VERSIONS, user_features.shape[1]))
@@ -235,7 +226,6 @@ def load_deployed_benchmark(results_dir):
 
 
 def load_model_performance(results_dir):
-
     inference_path = os.path.join(results_dir, "04_model_inference_time.csv")
     tuning_path = os.path.join(results_dir, "03_tabpfn_speed_tuning.csv")
 
@@ -286,7 +276,6 @@ def log_prediction(feature_set, result, model_features, elapsed_seconds, stabili
     line = "=" * 66
     behaviour = result["spending_behaviour"]
     confidence = result["probabilities"][behaviour]
-
     print(f"\n{line}")
     print(f" PREDICTION (Feature Set {feature_set})")
     print(line)

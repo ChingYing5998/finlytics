@@ -63,7 +63,6 @@ _commitment_references = None
 
 
 def commitment_references():
-
     global _commitment_references
 
     if _commitment_references is not None:
@@ -89,7 +88,6 @@ def commitment_references():
 
     import pandas as pd
     from sklearn.model_selection import train_test_split
-
     train_df, _ = train_test_split(
         pd.read_csv(DATASET_PATH),
         test_size=0.2,
@@ -99,14 +97,12 @@ def commitment_references():
     _commitment_references = {}
 
     for category in COMMITMENT_CATEGORIES:
-
         amounts = train_df[category]
 
         if category in PAYERS_ONLY:
             amounts = amounts[amounts > 0]
 
         ratios = amounts / train_df.loc[amounts.index, "Income"]
-
         _commitment_references[category] = {
             "q25": float(ratios.quantile(0.25)),
             "median": float(ratios.quantile(0.5)),
@@ -115,7 +111,6 @@ def commitment_references():
 
     # Miscellaneous (Other spending) gets its own Q25-Q75 range from the same training split.
     misc_ratios = train_df["Miscellaneous"] / train_df["Income"]
-
     _commitment_references["Miscellaneous"] = {
         "q25": float(misc_ratios.quantile(0.25)),
         "median": float(misc_ratios.quantile(0.5)),
@@ -156,7 +151,6 @@ def determine_level(feature, value):
     """Compare a user's feature value against the dataset Q25 and Q75 reference values."""
 
     reference = recommendation_reference[feature]
-
     q25 = reference["q25"]
     q75 = reference["q75"]
 
@@ -184,7 +178,6 @@ MODEL_FEATURES = [
 
 
 def feature_levels(profile):
-
     return {
         feature: determine_level(feature, profile[feature])
         for feature in MODEL_FEATURES
@@ -194,7 +187,6 @@ def feature_levels(profile):
 # The Q25-Q75 range behind each level, so the frontend can tell the user what "usual" means (e.g.
 # "most people save 6.7%-11.6%").
 def feature_ranges():
-
     return {
         feature: {
             "q25": float(recommendation_reference[feature]["q25"]),
@@ -237,7 +229,6 @@ def generate_recommendations(
     savings_label = "desired savings rate"
 
     if profile.get("Savings_Capped"):
-
         savings_label = "affordable savings rate"
 
         if profile["Affordable_Savings"] > 0:
@@ -264,7 +255,6 @@ def generate_recommendations(
         )
 
     if savings_level == "High":
-
         add_recommendation(
             f"Your {savings_label} of {format_percent(savings_rate)} is "
             f"above {format_reference(savings_ref)}. Maintaining this "
@@ -273,7 +263,6 @@ def generate_recommendations(
         )
 
     elif savings_level == "Low":
-
         shortfall = max(
             (savings_ref["q25"] - savings_rate) * income,
             0
@@ -288,7 +277,6 @@ def generate_recommendations(
         )
 
     else:
-
         add_recommendation(
             f"Your {savings_label} of {format_percent(savings_rate)} "
             f"sits within {format_reference(savings_ref)}. Nudging it a "
@@ -308,17 +296,13 @@ def generate_recommendations(
     overspent_categories = []
 
     for label, feature, amount in lifestyle_categories:
-
         ratio = profile[feature]
         reference = recommendation_reference[feature]
         level = determine_level(feature, ratio)
 
         if level == "High":
-
             target_amount = reference["q75"] * income
-
             monthly_savings = max(amount - target_amount, 0)
-
             overspent_categories.append({
                 "label": label,
                 "ratio": ratio,
@@ -334,7 +318,6 @@ def generate_recommendations(
     )
 
     for item in overspent_categories[:2]:
-
         add_recommendation(
             f"{item['label']} is taking up {format_percent(item['ratio'])} "
             f"of your income ({format_currency(item['amount'])}/month) "
@@ -358,7 +341,6 @@ def generate_recommendations(
     )
 
     if essential_level == "High":
-
         add_recommendation(
             f"Essential expenses account for {format_percent(essential_ratio)} "
             f"of your income, above {format_reference(essential_ref)}. "
@@ -368,7 +350,6 @@ def generate_recommendations(
         )
 
     elif essential_level == "Low":
-
         add_recommendation(
             f"Essential expenses only take up "
             f"{format_percent(essential_ratio)} of your income — "
@@ -392,7 +373,6 @@ def generate_recommendations(
         and not overspent_categories
         and essential_level != "High"
     ):
-
         add_recommendation(
             f"Your spending on essentials, eating out and entertainment "
             f"comes to {format_percent(expense_ratio)} of your income — "
@@ -407,19 +387,16 @@ def generate_recommendations(
     # ======================================================
 
     closing_messages = {
-
         "Healthy": (
             "Your spending behaviour is classified as Healthy. Continue "
             "monitoring your spending and savings patterns each month to "
             "identify changes early."
         ),
-
         "Moderate": (
             "Overall, your spending behaviour is classified as Moderate. "
             "Acting on the points above would help move you towards a "
             "healthier profile."
         ),
-
         "Unhealthy": (
             "Overall, your spending behaviour is classified as Unhealthy. "
             "Prioritise the largest gaps above first, and consider "
@@ -428,7 +405,6 @@ def generate_recommendations(
     }
 
     if spending_behaviour in closing_messages:
-
         add_recommendation(
             closing_messages[spending_behaviour]
         )
@@ -444,14 +420,12 @@ def generate_recommendations(
     top_feature = get_top_shap_feature(shap_explanation)
 
     if top_feature:
-
         prioritised = [
             item for item in scored_recommendations
             if item["driver"] == top_feature
         ]
 
         if prioritised:
-
             rest = [
                 item for item in scored_recommendations
                 if item["driver"] != top_feature
@@ -498,46 +472,35 @@ CATEGORY_DEFINITIONS = [
 
 
 def build_spending_plan(profile, miscellaneous_breakdown=None):
-
     income = profile["Income"]
-
     categories = []
     total_redirected = 0
     total_suggested_expenses = 0
     total_suggested_essential = 0
 
     for category, amount_key, reference_feature, is_essential in CATEGORY_DEFINITIONS:
-
         amount = profile[amount_key]
         percent_of_income = amount / income
-
         reference = recommendation_reference[reference_feature]
-
         reference_range = {
             "q25": reference["q25"],
             "q75": reference["q75"]
         }
 
         level = determine_level(reference_feature, percent_of_income)
-
         status = "Maintain"
         suggested_amount = amount
         redirected_amount = 0
 
         if level == "High":
-
             if is_essential:
-
                 # Essential/fixed costs (Rent, Groceries, Transport, Utilities) are flagged for
                 # the user to review, but never auto-reduced.
                 status = "Review"
 
             else:
-
                 status = "Reduce"
-
                 suggested_amount = amount * REDUCTION_FACTOR
-
                 redirected_amount = amount - suggested_amount
 
         total_redirected += redirected_amount
@@ -568,7 +531,6 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
     commitment_ranges = commitment_references()
 
     for category in COMMITMENT_CATEGORIES:
-
         amount = profile.get(category, 0)
 
         if amount <= 0:
@@ -586,7 +548,6 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
 
         total_suggested_expenses += amount
         total_suggested_essential += amount
-
         categories.append({
             "category": category,
             "amount": amount,
@@ -611,7 +572,6 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
     miscellaneous_amount = profile.get("Miscellaneous", 0)
 
     if miscellaneous_amount > 0:
-
         parts = [
             entry for entry in (miscellaneous_breakdown or [])
             if entry["amount"] > 0
@@ -647,7 +607,6 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
 
         total_redirected += redirected_amount
         total_suggested_expenses += suggested_amount
-
         categories.append({
             "category": "Miscellaneous",
             "amount": miscellaneous_amount,
@@ -705,7 +664,6 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
 # goal instead of just flagging the spending in isolation.
 
 def attach_savings_goals(categories, savings_goals):
-
     goals_by_category = {
         goal["linked_category"]: goal
         for goal in (savings_goals or [])
@@ -713,7 +671,6 @@ def attach_savings_goals(categories, savings_goals):
     }
 
     for item in categories:
-
         goal = goals_by_category.get(item["category"])
 
         # The Miscellaneous row is made of the user's custom categories, so a goal linked to one
@@ -754,7 +711,6 @@ def _feature_display_name(feature):
 # for this prediction.
 
 def get_top_shap_feature(shap_explanation):
-
     if not shap_explanation:
         return None
 
@@ -765,7 +721,6 @@ def get_top_shap_feature(shap_explanation):
 
 
 def describe_shap_explanation(shap_explanation, spending_behaviour):
-
     if not shap_explanation:
         return ""
 

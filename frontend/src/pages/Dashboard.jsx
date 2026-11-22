@@ -16,7 +16,6 @@ import ProgressSection from "../components/ProgressSection";
 import { clearLeftoverReminder, leftoverReminderActive } from "../components/leftoverReminder";
 import "../App.css";
 
-
 const BEHAVIOUR_META = {
   Healthy: { face: "sentiment_satisfied", className: "badge-healthy" },
   Moderate: { face: "sentiment_neutral", className: "badge-moderate" },
@@ -65,7 +64,6 @@ const defaultDateForMonth = (monthStr) =>
 
 // SQLite's datetime('now') stores UTC as "YYYY-MM-DD HH:MM:SS" (space separator, no zone).
 const formatNotificationTime = (sqliteTimestamp) => {
-
   if (!sqliteTimestamp) return "";
 
   const date = new Date(`${sqliteTimestamp.replace(" ", "T")}Z`);
@@ -81,22 +79,18 @@ const formatNotificationTime = (sqliteTimestamp) => {
   const day = date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
   return `${day}, ${time}`;
-
 };
 
 const getGreeting = () => {
-
   const hour = new Date().getHours();
 
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
 
   return "Good evening";
-
 };
 
 const TrendBadge = ({ percent }) => {
-
   if (percent === null || percent === undefined || !Number.isFinite(percent)) {
     return null;
   }
@@ -108,12 +102,9 @@ const TrendBadge = ({ percent }) => {
       {isUp ? "▲" : "▼"} {Math.abs(percent).toFixed(1)}%
     </span>
   );
-
 };
 
-
 function Dashboard() {
-
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -146,9 +137,7 @@ function Dashboard() {
   });
 
   const dismissBudgetNudge = (dismissKey) => {
-
     setBudgetNudgeDismissals((current) => {
-
       const next = { ...current, [dismissKey]: (current[dismissKey] || 0) + 1 };
 
       try {
@@ -158,9 +147,7 @@ function Dashboard() {
       }
 
       return next;
-
     });
-
   };
 
   // One-time "you haven't set a budget yet" tip shown right after the first expense logged in a
@@ -179,9 +166,7 @@ function Dashboard() {
   const [expenseBudgetTipMonth, setExpenseBudgetTipMonth] = useState(null);
 
   const markExpenseBudgetTipShown = (month) => {
-
     setExpenseBudgetTipShown((current) => {
-
       if (current[month]) return current;
 
       const next = { ...current, [month]: true };
@@ -193,9 +178,7 @@ function Dashboard() {
       }
 
       return next;
-
     });
-
   };
 
   const [summary, setSummary] = useState(null);
@@ -204,21 +187,16 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthStr());
-
   const [trendMonths, setTrendMonths] = useState(6);
   const [trendsData, setTrendsData] = useState(null);
-
   const [notifOpen, setNotifOpen] = useState(false);
   const [persistedNotifications, setPersistedNotifications] = useState([]);
-
   const [monthExpenses, setMonthExpenses] = useState([]);
   const [monthExpensesLoading, setMonthExpensesLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(() => defaultDateForMonth(getCurrentMonthStr()));
-
   const [donutRange, setDonutRange] = useState("this");
   const [prevMonthExpenses, setPrevMonthExpenses] = useState(null);
   const [prevMonthLoading, setPrevMonthLoading] = useState(false);
-
   const [modalState, setModalState] = useState(null);
 
   useEffect(() => {
@@ -227,11 +205,9 @@ function Dashboard() {
   }, [selectedMonth]);
 
   useEffect(() => {
-
     apiRequest(`/financial-trends?user_id=${user.user_id}&months=${trendMonths}`)
       .then((data) => setTrendsData(data))
       .catch(() => setTrendsData(null));
-
   }, [user.user_id, trendMonths]);
 
   // Reminder settings (Settings -> Preferences & Reminders), for the in-app "log your expenses"
@@ -239,20 +215,16 @@ function Dashboard() {
   const [reminderPrefs, setReminderPrefs] = useState(null);
 
   useEffect(() => {
-
     apiRequest(`/preferences?user_id=${user.user_id}`)
       .then((data) => setReminderPrefs(data.preferences || null))
       .catch(() => setReminderPrefs(null));
-
   }, [user.user_id]);
 
   // Persisted events (e.g. a savings goal reaching its target).
   useEffect(() => {
-
     apiRequest(`/notifications?user_id=${user.user_id}`)
       .then((data) => setPersistedNotifications(data.notifications))
       .catch(() => setPersistedNotifications([]));
-
   }, [user.user_id]);
 
   // Opening the bell just shows the list - a user might open it to look without having dealt with
@@ -263,11 +235,9 @@ function Dashboard() {
   // Adds signatures to the locally-tracked "read" set for live alerts (no DB row to update for
   // those) and persists it so it survives a reload.
   const markLiveSignaturesRead = (signatures) => {
-
     if (signatures.length === 0) return;
 
     setReadLiveSignatures((current) => {
-
       // Only today's entries are kept, so the saved list doesn't grow
       const next = Object.fromEntries(
         Object.entries(current).filter(([, day]) => day === todayKey)
@@ -282,15 +252,12 @@ function Dashboard() {
       }
 
       return next;
-
     });
-
   };
 
   // Marks a single notification read, e.g. because the user noticed it in the list - doesn't touch
   // any of the others.
   const markNotificationRead = (notification) => {
-
     if (!notification.notificationId) {
       markLiveSignaturesRead([notification.signature]);
       return;
@@ -309,25 +276,21 @@ function Dashboard() {
       // Best-effort - a failed sync here isn't worth surfacing to the user, the badge will just
       // reflect the server's state again next time notifications are refetched.
     });
-
   };
 
   // Clicking a notification both marks it read and takes the user to the page it's about.
   const handleNotificationClick = (notification) => {
-
     markNotificationRead(notification);
     setNotifOpen(false);
 
     if (notification.link) {
       navigate(notification.link);
     }
-
   };
 
   // "Mark all as read" button - a convenience for clearing everything at once, separate from
   // clicking through each notification.
   const markAllNotificationsRead = () => {
-
     setPersistedNotifications((items) =>
       items.map((item) => ({ ...item, is_read: 1 }))
     );
@@ -342,7 +305,6 @@ function Dashboard() {
     markLiveSignaturesRead(
       notifications.filter((item) => !item.notificationId).map((item) => item.signature)
     );
-
   };
 
   // Leftover reminder: bumped to show the card again, and to re-check whether the Available
@@ -360,7 +322,6 @@ function Dashboard() {
   };
 
   const loadDashboard = () => {
-
     setLoading(true);
     setError("");
 
@@ -378,11 +339,9 @@ function Dashboard() {
       .finally(() => {
         setLoading(false);
       });
-
   };
 
   useEffect(() => {
-
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/month-change loading pattern
     loadDashboard();
 
@@ -392,22 +351,18 @@ function Dashboard() {
   // How many Expense categories the user has at all - doesn't change per month, so it's fetched
   // once per user rather than folded into loadDashboard.
   useEffect(() => {
-
     apiRequest(`/categories?user_id=${user.user_id}&type=Expense`)
       .then((data) => setExpenseCategoryCount((data.categories || []).length))
       .catch(() => setExpenseCategoryCount(null));
-
   }, [user.user_id]);
 
   const loadMonthExpenses = () => {
-
     setMonthExpensesLoading(true);
 
     apiRequest(`/expenses?user_id=${user.user_id}&month=${selectedMonth}&type=Expense`)
       .then((data) => setMonthExpenses(data.expenses))
       .catch(() => setMonthExpenses([]))
       .finally(() => setMonthExpensesLoading(false));
-
   };
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/month-change pattern
@@ -420,19 +375,16 @@ function Dashboard() {
   }, [selectedMonth]);
 
   useEffect(() => {
-
     if (donutRange !== "last" || prevMonthExpenses !== null || prevMonthLoading) return;
 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lazy-loads last month's data only once "Last Month" is picked
     setPrevMonthLoading(true);
-
     const prevMonth = shiftMonthStr(selectedMonth, -1);
 
     apiRequest(`/expenses?user_id=${user.user_id}&month=${prevMonth}&type=Expense`)
       .then((data) => setPrevMonthExpenses(data.expenses))
       .catch(() => setPrevMonthExpenses([]))
       .finally(() => setPrevMonthLoading(false));
-
   }, [donutRange, prevMonthExpenses, prevMonthLoading, selectedMonth, user.user_id]);
 
   const reloadAfterExpenseChange = () => {
@@ -455,11 +407,8 @@ function Dashboard() {
   }
 
   const hasIncome = summary.income > 0;
-
   const totalSpending = summary.income_funded_expenses ?? summary.total_expenses;
-
   const savingsGoals = Array.isArray(summary.savings_goals) ? summary.savings_goals : [];
-
   const dayExpenses = monthExpenses.filter((expense) => expense.expense_date === selectedDate);
   const dayTotal = dayExpenses.reduce((sum, expense) => sum + splitFundingSource(expense).incomeFunded, 0);
   const daySavingsFundedTotal = dayExpenses.reduce((sum, expense) => sum + splitFundingSource(expense).savingsFunded, 0);
@@ -509,12 +458,9 @@ function Dashboard() {
     );
 
   const monthLabel = formatMonthLabel(selectedMonth);
-
   const behaviour = summary.ai_insight?.spending_behaviour;
   const behaviourMeta = behaviour && BEHAVIOUR_META[behaviour];
-
   const trendMonthlySummary = trendsData?.monthly_summary || [];
-
   const topCategorySource = donutRange === "last" ? (prevMonthExpenses || []) : monthExpenses;
   const topCategoryTotals = {};
   topCategorySource.forEach((expense) => {
@@ -564,7 +510,6 @@ function Dashboard() {
           : <>Set a budget to get a spending target here.</>;
 
   const showFocus = Boolean(behaviour) || focusTotal > 0;
-
   const notifications = [];
 
   // Live alerts carry no DB id - "read" is tracked locally by the exact text of the alert (see
@@ -582,7 +527,6 @@ function Dashboard() {
   };
 
   if (budgetData && budgetData.total_budget > 0) {
-
     if (budgetUsedRatio > 1) {
       pushLiveNotification({
         id: "budget-over",
@@ -630,7 +574,6 @@ function Dashboard() {
           link: "/budgets"
         });
       });
-
   }
 
   // Mirrors the nudge banner's condition but not its day-of-month/ dismiss cadence.
@@ -700,7 +643,6 @@ function Dashboard() {
 
   // Expense-logging reminder: same rule as the reminder emails (reminders.py).
   if (reminderPrefs?.reminder_enabled && reminderPrefs.reminder_frequency !== "off") {
-
     const frequency = reminderPrefs.reminder_frequency;
     const now = new Date();
     const [hour, minute] = (reminderPrefs.reminder_time || "20:00").split(":").map(Number);
@@ -723,7 +665,6 @@ function Dashboard() {
         link: "/expenses"
       });
     }
-
   }
 
   // Goal-completion notifications are raised once, backend-side, at the moment a contribution
@@ -747,24 +688,16 @@ function Dashboard() {
   const unreadCount = unreadNotifications.length;
 
   return (
-
     <div className="dashboard-page">
-
       <div className="dashboard-header">
-
         <div className="dashboard-header-top">
-
           <div>
             <h1 className="dashboard-title">{getGreeting()}, {user.name}</h1>
             <p className="dashboard-header-sub">Here's your financial overview for {monthLabel}.</p>
           </div>
-
           <div className="dashboard-header-controls">
-
             <MonthNav month={selectedMonth} onChange={setSelectedMonth} />
-
             <div className="notif-bell-wrap">
-
                             <button
                 type="button"
                 className="notif-bell-button"
@@ -776,27 +709,16 @@ function Dashboard() {
                   <span className="notif-bell-badge">{unreadCount}</span>
                 )}
               </button>
-
               {notifOpen && (
-
                 <>
-
                   <div className="notif-backdrop" onClick={() => setNotifOpen(false)} />
-
                   <div className="notif-dropdown">
-
                     <h4 className="notif-dropdown-title">Notifications</h4>
-
                     {unreadNotifications.length === 0 ? (
-
                       <p className="section-description">You're all caught up.</p>
-
                     ) : (
-
                       <ul className="notif-list">
-
                         {unreadNotifications.map((notification) => (
-
                           <li
                             className={`notif-item notif-item-${notification.tone} notif-item-clickable`}
                             key={notification.id}
@@ -815,11 +737,8 @@ function Dashboard() {
                             </span>
                             {!notification.isRead && <span className="notif-item-dot" aria-hidden="true" />}
                           </li>
-
                         ))}
-
                       </ul>
-
                     )}
 
                     {unreadCount > 0 && (
@@ -831,15 +750,10 @@ function Dashboard() {
                         Mark all as read
                       </button>
                     )}
-
                   </div>
-
                 </>
-
               )}
-
             </div>
-
             <button
               type="button"
               className="predict-button dashboard-header-action-button"
@@ -847,36 +761,26 @@ function Dashboard() {
             >
               + Add Expense
             </button>
-
           </div>
-
         </div>
-
       </div>
-
       {!hasIncome && (
-
         <div className="budget-nudge-card income-nudge-card">
-
           <span className="budget-nudge-icon">
             <span className="material-symbols-outlined" aria-hidden="true">payments</span>
           </span>
-
           <div className="budget-nudge-body">
             <p className="budget-nudge-title">No income logged for {monthLabel} yet</p>
             <p className="budget-nudge-text">
               The figures below show RM0 until you add this month&apos;s income.
             </p>
           </div>
-
           <div className="budget-nudge-actions">
             <Link to="/expenses" className="predict-button predict-button--compact">
               Log Income
             </Link>
           </div>
-
         </div>
-
       )}
 
       {/* Start of the month: offer to move last month's leftover money into a savings goal. */}
@@ -894,11 +798,8 @@ function Dashboard() {
       )}
 
       {showBudgetNudge && (
-
         <div className="budget-nudge-card">
-
           <span className="budget-nudge-icon"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span>
-
           <div className="budget-nudge-body">
             {budgetNudgeKind === "partial" ? (
               <>
@@ -920,7 +821,6 @@ function Dashboard() {
               </>
             )}
           </div>
-
           <div className="budget-nudge-actions">
             <Link to="/budgets" className="predict-button predict-button--compact">
               {budgetNudgeKind === "partial" ? "Review Budget" : "Set Monthly Budget"}
@@ -933,24 +833,18 @@ function Dashboard() {
               Not Now
             </button>
           </div>
-
         </div>
-
       )}
 
       {expenseBudgetTipMonth === selectedMonth && (
-
         <div className="budget-nudge-card budget-nudge-card-compact">
-
           <span className="budget-nudge-icon"><span className="material-symbols-outlined" aria-hidden="true">lightbulb</span></span>
-
           <div className="budget-nudge-body">
             <p className="budget-nudge-title">You haven't set a budget for {monthLabel} yet</p>
             <p className="budget-nudge-text">
               Set one to compare your spending with your planned limits.
             </p>
           </div>
-
           <div className="budget-nudge-actions">
             <Link
               to="/budgets"
@@ -967,19 +861,14 @@ function Dashboard() {
               Not Now
             </button>
           </div>
-
         </div>
-
       )}
 
       {showFocus && (
-
         <div className="focus-banner">
-
           <span className="focus-banner-icon" aria-hidden="true">
             <span className="material-symbols-outlined">track_changes</span>
           </span>
-
           <div>
             <p className="focus-banner-title">This Month&apos;s Focus</p>
             <p className="focus-banner-text">
@@ -991,13 +880,10 @@ function Dashboard() {
               {focusAction}
             </p>
           </div>
-
         </div>
-
       )}
 
       <div className="stat-grid">
-
         <div className="stat-card stat-card-income">
           <div className="stat-card-top">
             <span className="stat-card-icon">
@@ -1014,7 +900,6 @@ function Dashboard() {
           <span className="stat-value">{formatCurrency(summary.income)}</span>
           <span className="stat-card-count">{summary.transaction_counts?.income ?? 0} {(summary.transaction_counts?.income ?? 0) === 1 ? "transaction" : "transactions"}</span>
         </div>
-
         <div className="stat-card stat-card-expense">
           <div className="stat-card-top">
             <span className="stat-card-icon">
@@ -1031,7 +916,6 @@ function Dashboard() {
           <span className="stat-value">{formatCurrency(totalSpending)}</span>
           <span className="stat-card-count">{summary.transaction_counts?.expenses ?? 0} {(summary.transaction_counts?.expenses ?? 0) === 1 ? "transaction" : "transactions"}</span>
         </div>
-
         <div className="stat-card stat-card-goals">
           <div className="stat-card-top">
             <span className="stat-card-icon">
@@ -1050,7 +934,6 @@ function Dashboard() {
           </span>
           <span className="stat-card-count">{summary.transaction_counts?.saved_to_goals ?? 0} {(summary.transaction_counts?.saved_to_goals ?? 0) === 1 ? "transaction" : "transactions"}</span>
         </div>
-
         <div className="stat-card stat-card-remaining">
           <div className="stat-card-top">
             <span className="stat-card-icon">
@@ -1089,11 +972,8 @@ function Dashboard() {
             </span>
           )}
         </div>
-
       </div>
-
       {summary.closing_balance < 0 && (
-
         <p className="section-description dashboard-notice dashboard-notice-warning">
           <span className="material-symbols-outlined inline-icon inline-icon-inherit" aria-hidden="true">warning</span> Your available balance is negative by{" "}
           {formatCurrency(Math.abs(summary.closing_balance))}
@@ -1104,27 +984,19 @@ function Dashboard() {
             </>
           ) : "."}
         </p>
-
       )}
 
-
       <div className="dashboard-grid-row">
-
         <div className="card">
-
           <h3>
             <span className="section-icon-badge section-icon-badge-accent">
               <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
             </span>
             Monthly Calendar
           </h3>
-
           {monthExpensesLoading && monthExpenses.length === 0 ? (
-
             <p className="section-description">Loading...</p>
-
           ) : (
-
             <ExpenseCalendar
               monthStr={selectedMonth}
               expenses={monthExpenses}
@@ -1132,26 +1004,18 @@ function Dashboard() {
               onSelectDate={setSelectedDate}
               todayStr={todayStr()}
             />
-
           )}
-
         </div>
-
         <div className="card">
-
           <div className="day-panel-header">
-
             <h3 className="day-panel-title">
               {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
                 day: "numeric", month: "long", year: "numeric"
               })}
               {selectedDate === todayStr() && <span className="day-panel-today-badge">Today</span>}
             </h3>
-
           </div>
-
           <div className="day-panel-total-box">
-
               <span className="day-panel-total-icon">
                 <span className="material-symbols-outlined" aria-hidden="true">payments</span>
               </span>
@@ -1166,40 +1030,28 @@ function Dashboard() {
                 )}
               </p>
             </div>
-
           </div>
-
           {dayExpenses.length === 0 && (
-
             <div className="dashboard-empty-state day-panel-empty-state">
               <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">event_busy</span></span>
               <p>No expenses logged for this day.</p>
             </div>
-
           )}
 
           {Object.keys(dayCategoryTotals).length > 0 && (
-
             <div className="day-panel-categories-row">
-
               {Object.entries(dayCategoryTotals).map(([category, amount]) => {
-
                 const meta = getCategoryMeta(category);
 
                 return (
-
                   <div className="day-panel-category-chip" key={category}>
                     <CategoryIcon category={category} size={36} />
                     <span className="day-panel-category-amount">{formatCurrency(amount)}</span>
                     <span className="day-panel-category-label">{meta.label}</span>
                   </div>
-
                 );
-
               })}
-
             </div>
-
           )}
 
           <button
@@ -1209,20 +1061,13 @@ function Dashboard() {
           >
             + Add Expense for This Date
           </button>
-
           <Link to={`/expenses?month=${selectedMonth}`} className="card-wide-button">
             View All Transactions
           </Link>
-
         </div>
-
       </div>
-
-
       <div className="dashboard-grid-row-3">
-
         <div className="card">
-
           <div className="trend-chart-card-header">
               <h3>
                 <span className="section-icon-badge section-icon-badge-accent">
@@ -1241,16 +1086,12 @@ function Dashboard() {
               <option value={12}>Last 12 Months</option>
             </select>
           </div>
-
           <p className="section-description cash-flow-description">
             How much money came in (income) and went out (spending) each month.
           </p>
           <IncomeExpensesChart monthlySummary={trendMonthlySummary} compact />
-
         </div>
-
         <div className="card">
-
           <div className="category-donut-header">
               <h3>
                 <span className="section-icon-badge section-icon-badge-accent">
@@ -1269,28 +1110,18 @@ function Dashboard() {
               </select>
             </div>
           </div>
-
           {topCategoryLoading ? (
-
             <p className="section-description">Loading...</p>
-
           ) : topCategoryEntries.length === 0 ? (
-
             <p className="section-description">No expenses logged for this period.</p>
-
           ) : (
-
             <>
-
               <ul className="category-bar-list">
-
                 {topCategoryEntries.map(([category, amount]) => {
-
                   const meta = getCategoryMeta(category);
                   const share = topCategoryTotal > 0 ? amount / topCategoryTotal : 0;
 
                   return (
-
                     <li className="category-bar-row" key={category}>
                       <span className="category-bar-icon" style={{ background: meta.color }} />
                       <span className="category-bar-label">{meta.label}</span>
@@ -1303,42 +1134,28 @@ function Dashboard() {
                       </div>
                       <span className="category-bar-amount">{formatCurrency(amount)}</span>
                     </li>
-
                   );
-
                 })}
-
               </ul>
-
               <Link to="/expenses" className="card-wide-button">
                 View All Categories
               </Link>
-
             </>
-
           )}
-
         </div>
-
         <div className="card">
-
           <div className="card-header-row">
             <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span>Spending Behaviour</h3>
             {summary.ai_insight && (
               <Link to="/monthly-analysis" className="card-header-link">View Analysis</Link>
             )}
           </div>
-
           {summary.ai_insight ? (
-
             <>
-
               <div className={`behaviour-banner behaviour-banner-row ${behaviourMeta.className}`}>
-
                 <span className="behaviour-banner-icon">
                   <span className="material-symbols-outlined" aria-hidden="true">{behaviourMeta.face}</span>
                 </span>
-
                 <div className="behaviour-banner-text">
                   <p className="behaviour-banner-title">{behaviour}</p>
                   <p className="behaviour-banner-caption">{BEHAVIOUR_SHORT_CAPTIONS[behaviour]}</p>
@@ -1353,9 +1170,7 @@ function Dashboard() {
                     <span className="behaviour-banner-confidence-label">Confidence</span>
                   </div>
                 )}
-
               </div>
-
               {summary.ai_top_shap_feature && (
                 <div className="ai-main-factor-box">
                   <span className="ai-main-factor-icon"><span className="material-symbols-outlined" aria-hidden="true">lightbulb</span></span>
@@ -1370,15 +1185,11 @@ function Dashboard() {
                 </div>
               )}
 
-
               <p className="ai-card-meta">
                 Analysed for {monthLabel}
               </p>
-
             </>
-
           ) : (
-
             <div className="dashboard-empty-state">
               <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span>
               <p>No analysis yet. Add enough data to see your spending behaviour.</p>
@@ -1386,25 +1197,15 @@ function Dashboard() {
                 Analyse My Spending
               </Link>
             </div>
-
           )}
-
         </div>
-
       </div>
-
-
       <ProgressSection userId={user.user_id} />
-
-
       <div className="dashboard-grid-row">
         <BudgetProgressCard budgetData={budgetData} />
         <SavingsGoalsCard goals={savingsGoals} />
       </div>
-
-
       {modalState && (
-
         <AddExpenseModal
           userId={user.user_id}
           initialType={modalState.type || "Expense"}
@@ -1412,7 +1213,6 @@ function Dashboard() {
           savingsGoals={savingsGoals}
           onClose={() => setModalState(null)}
           onSaved={(info) => {
-
             reloadAfterExpenseChange();
             setModalState(null);
 
@@ -1428,16 +1228,11 @@ function Dashboard() {
               setExpenseBudgetTipMonth(selectedMonth);
               markExpenseBudgetTipShown(selectedMonth);
             }
-
           }}
         />
-
       )}
-
     </div>
-
   );
-
 }
 
 export default Dashboard;

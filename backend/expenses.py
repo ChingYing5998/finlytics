@@ -42,7 +42,6 @@ def _resolve_funded_by_goal_id(data, user_id, amount, already_withdrawn=0):
         return None, 0, "Savings goal not found."
 
     available = goal["saved_amount"] + already_withdrawn
-
     funded_amount = min(amount, max(available, 0))
 
     if funded_amount <= 0:
@@ -57,7 +56,6 @@ def _resolve_funded_by_goal_id(data, user_id, amount, already_withdrawn=0):
 
 @expenses_bp.route("/expenses", methods=["POST"])
 def create_expense():
-
     data = request.get_json()
 
     if not data:
@@ -93,14 +91,11 @@ def create_expense():
 
     # spending_type is never taken from the client.
     spending_type = category_row.get("spending_type") or "Essential" if expense_type == "Expense" else None
-
     description = data.get("description") or ""
-
     funded_by_goal_id = None
     funded_amount = None
 
     if expense_type == "Expense":
-
         funded_by_goal_id, funded_amount, error = _resolve_funded_by_goal_id(data, user_id, amount)
 
         if error:
@@ -123,7 +118,6 @@ def create_expense():
 
 @expenses_bp.route("/expenses", methods=["GET"])
 def get_expenses():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -157,7 +151,6 @@ def get_expenses():
 
 @expenses_bp.route("/expenses/<int:expense_id>", methods=["PUT"])
 def edit_expense(expense_id):
-
     data = request.get_json()
 
     if not data:
@@ -192,16 +185,12 @@ def edit_expense(expense_id):
         return jsonify({"error": "Unknown category."}), 400
 
     spending_type = category_row.get("spending_type") or "Essential" if expense_type == "Expense" else None
-
     description = data.get("description") or ""
-
     funded_by_goal_id = None
     funded_amount = None
 
     if expense_type == "Expense":
-
         existing = get_expense_by_id(expense_id, user_id)
-
         already_withdrawn = 0
 
         if existing and existing.get("funded_by_goal_id") == data.get("funded_by_goal_id"):
@@ -233,7 +222,6 @@ def edit_expense(expense_id):
 
 @expenses_bp.route("/expenses/<int:expense_id>", methods=["DELETE"])
 def remove_expense(expense_id):
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:

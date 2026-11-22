@@ -9,13 +9,11 @@ import GoogleSignInButton, { isGoogleSignInEnabled } from "../components/GoogleS
 function Signup() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
-
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -25,13 +23,10 @@ function Signup() {
   // clicking the link in whatever other tab/app the email opened in) so this tab updates itself
   // instead of the user having to remember to switch back to it.
   useEffect(() => {
-
     if (!result) return undefined;
 
     const interval = setInterval(async () => {
-
       try {
-
         const data = await apiRequest("/verification-status", {
           method: "POST",
           body: JSON.stringify({ email })
@@ -41,25 +36,20 @@ function Signup() {
           clearInterval(interval);
           setJustVerified(true);
         }
-
       } catch {
         // Transient network hiccup - just try again on the next tick.
       }
-
     }, 3000);
 
     return () => clearInterval(interval);
-
   }, [result, email]);
 
   useEffect(() => {
-
     if (!justVerified) return undefined;
 
     const timeout = setTimeout(() => navigate("/login"), 1800);
 
     return () => clearTimeout(timeout);
-
   }, [justVerified, navigate]);
 
   if (user) {
@@ -68,7 +58,6 @@ function Signup() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     setError("");
 
     if (password !== confirmPassword) {
@@ -119,63 +108,45 @@ function Signup() {
     return (
       <div className="auth-page">
         <section className="card auth-card auth-card--status">
-
           {justVerified ? (
-
             <>
-
               <div className="status-icon status-icon--success">
                 <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
               </div>
-
               <h2>
                 Email Verified
               </h2>
-
               <p className="section-description">
                 Your email has been verified. Taking you to log in...
               </p>
-
             </>
-
           ) : (
-
             <>
-
               <div className="status-icon status-icon--pending">
                 <span className="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>
               </div>
-
               <h2>
                 Check Your Email
               </h2>
-
               <p className="section-description">
                 {result.message}
               </p>
-
               <p className="section-description">
                 This page will update on its own once you've clicked
                 the link, so there's no need to come back and refresh.
               </p>
-
               {result.verify_link && (
                 <div className="dev-reset-note">
-
                   <p>
                     Email sending isn't set up yet, so here's your
                     verification link for now:
                   </p>
-
                   <Link to={result.verify_link}>
                     Verify your email
                   </Link>
-
                 </div>
               )}
-
             </>
-
           )}
 
           <p className="auth-switch">
@@ -183,7 +154,6 @@ function Signup() {
               Back to log in
             </Link>
           </p>
-
         </section>
       </div>
     );
@@ -192,21 +162,16 @@ function Signup() {
   return (
     <div className="auth-page">
       <section className="card auth-card">
-
         <h2>Create Your Account</h2>
-
         <p className="section-description">
           Sign up to start tracking your finances and get
           Smart spending insights.
         </p>
-
         <form onSubmit={handleSubmit}>
-
           <div className="form-group">
             <label htmlFor="name">
               Full Name
             </label>
-
             <input
               id="name"
               type="text"
@@ -217,12 +182,10 @@ function Signup() {
               required
             />
           </div>
-
           <div className="form-group">
             <label htmlFor="email">
               Email
             </label>
-
             <input
               id="email"
               type="email"
@@ -233,7 +196,6 @@ function Signup() {
               required
             />
           </div>
-
           <PasswordField
             id="password"
             label="Password"
@@ -244,7 +206,6 @@ function Signup() {
             autoComplete="new-password"
             required
           />
-
           <PasswordField
             id="confirm-password"
             label="Confirm Password"
@@ -257,7 +218,6 @@ function Signup() {
             autoComplete="new-password"
             required
           />
-
           <label className="terms-checkbox">
             <input
               type="checkbox"
@@ -266,7 +226,6 @@ function Signup() {
                 setAgreeTerms(event.target.checked)
               }
             />
-
             <span>
               I agree to the{" "}
               <Link to="/terms">
@@ -279,7 +238,6 @@ function Signup() {
               .
             </span>
           </label>
-
           {error && (
             <p className="form-error">
               {error}
@@ -295,26 +253,19 @@ function Signup() {
               ? "Creating account..."
               : "Create Account"}
           </button>
-
         </form>
-
         {isGoogleSignInEnabled && (
-
           <>
-
             <div className="auth-divider">
               <span>or</span>
             </div>
-
             <div className="google-signin-wrapper">
               <GoogleSignInButton
                 onSuccess={handleGoogleSuccess}
                 onError={handleGoogleError}
               />
             </div>
-
           </>
-
         )}
 
         <p className="auth-switch">
@@ -323,7 +274,6 @@ function Signup() {
             Log in
           </Link>
         </p>
-
       </section>
     </div>
   );

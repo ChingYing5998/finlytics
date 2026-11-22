@@ -13,8 +13,6 @@ import numpy as np
 # engine.
 
 def compute_financial_profile(data):
-
-
     # ------------------------------------------------------
     # Get user input
     # ------------------------------------------------------
@@ -56,26 +54,20 @@ def compute_financial_profile(data):
     )
 
     healthcare = float(data.get("Healthcare", 0) or 0)
-
     education = float(data.get("Education", 0) or 0)
-
     insurance = float(data.get("Insurance", 0) or 0)
-
     loan_repayment = float(data.get("Loan_Repayment", 0) or 0)
-
 
     # ------------------------------------------------------
     # Validate income
     # ------------------------------------------------------
 
     if income <= 0:
-
         raise ValueError(
             "No income has been logged for this month yet, so there's "
             "nothing to analyse. Log your income, or turn on Recurring "
             "Income in Settings so it's added automatically."
         )
-
 
     # ------------------------------------------------------
     # Essential / Lifestyle / Total spending amounts
@@ -111,7 +103,6 @@ def compute_financial_profile(data):
 
     total_expenses = model_expenses
 
-
     # ------------------------------------------------------
     # Savings the user can actually afford
     # ------------------------------------------------------
@@ -125,7 +116,6 @@ def compute_financial_profile(data):
 
     plan_shortfall = max(desired_savings + total_expenses - income, 0)
 
-
     # ------------------------------------------------------
     # Ratios
     # ------------------------------------------------------
@@ -134,20 +124,13 @@ def compute_financial_profile(data):
 
     # CHANGED: uses model_expenses instead of total_expenses
     expense_ratio = model_expenses / income
-
     essential_spending_ratio = essential_spending / income
-
     entertainment_ratio = entertainment / income
-
     eating_out_ratio = eating_out / income
-
     lifestyle_ratio = lifestyle_spending / income
-
     commitment_ratio = (insurance + loan_repayment) / income
 
-
     return {
-
         "Income": income,
         "Desired_Savings": desired_savings,
         "Affordable_Savings": affordable_savings,
@@ -164,12 +147,10 @@ def compute_financial_profile(data):
         "Education": education,
         "Insurance": insurance,
         "Loan_Repayment": loan_repayment,
-
         "Essential_Spending": essential_spending,
         "Lifestyle_Spending": lifestyle_spending,
         "Model_Expenses": model_expenses,
         "Total_Expenses": total_expenses,
-
         "Savings_Rate": savings_rate,
         "Expense_Ratio": expense_ratio,
         "Essential_Spending_Ratio": essential_spending_ratio,
@@ -186,16 +167,11 @@ def compute_financial_profile(data):
 # IMPORTANT: The order must be exactly the same as Feature Set E used during model training.
 
 def build_model_input(profile):
-
     return np.array(
         [[
-
             profile["Savings_Rate"],
-
             profile["Expense_Ratio"],
-
             profile["Essential_Spending_Ratio"]
-
         ]],
         dtype=np.float32
     )
@@ -206,7 +182,6 @@ def build_model_input(profile):
 # ==========================================================
 
 def preprocess_user_data(data):
-
     profile = compute_financial_profile(data)
 
     return build_model_input(profile)

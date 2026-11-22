@@ -10,7 +10,6 @@ import AnalysisProgress from "../components/AnalysisProgress";
 import { PLAN_STAGES, PLAN_EXPECTED_SECONDS } from "./aiAnalysisShared";
 import "../App.css";
 
-
 const QUICK_STAGES = [
   "Reading your amounts…",
   "Calculating your spending ratios…",
@@ -18,8 +17,6 @@ const QUICK_STAGES = [
   "Preparing your explanation…",
   "Checking how stable your result is…"
 ];
-
-
 
 // The amounts the model needs (Feature Set E). The backend turns them into the three model
 // features (Savings_Rate, Expense_Ratio, Essential_Spending_Ratio) in preprocessing.py.
@@ -46,11 +43,8 @@ const currentMonth = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 };
 
-
 function QuickAnalysis() {
-
   const { user } = useAuth();
-
   const [form, setForm] = useState(EMPTY_FORM);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -67,7 +61,6 @@ function QuickAnalysis() {
   };
 
   const handleSubmit = async (event) => {
-
     event.preventDefault();
 
     if (Number(form.Income) <= 0) {
@@ -81,7 +74,6 @@ function QuickAnalysis() {
     setPlanResult(null);
 
     try {
-
       const body = { user_id: user.user_id };
 
       for (const field of FIELDS) {
@@ -95,21 +87,15 @@ function QuickAnalysis() {
 
       setResult(data);
       setSubmittedInput(body);
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setLoading(false);
-
     }
-
   };
 
   const handleReset = () => {
@@ -122,7 +108,6 @@ function QuickAnalysis() {
   // Same amounts, but categories the plan reduces use their suggested amount and the savings
   // target includes the money redirected to it.
   const handlePredictPlan = async () => {
-
     const planInput = { ...submittedInput, save: false };
 
     for (const item of result.spending_plan.categories) {
@@ -130,40 +115,29 @@ function QuickAnalysis() {
     }
 
     planInput.Desired_Savings = result.spending_plan.savings.suggested_amount;
-
     setPredictingPlan(true);
     setError("");
 
     try {
-
       const data = await apiRequest("/predict", {
         method: "POST",
         body: JSON.stringify(planInput)
       });
 
       setPlanResult(data);
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setPredictingPlan(false);
-
     }
-
   };
 
-
   return (
-
     <div>
-
       <div className="dashboard-header">
         <div>
           <h1 className="dashboard-title">Quick Analysis</h1>
@@ -172,11 +146,8 @@ function QuickAnalysis() {
           </p>
         </div>
       </div>
-
       <section className="card">
-
         <form onSubmit={handleSubmit}>
-
           <div className="quick-analysis-grid">
             {FIELDS.map((field) => (
               <CurrencyField
@@ -189,7 +160,6 @@ function QuickAnalysis() {
               />
             ))}
           </div>
-
           {error && <p className="form-error">{error}</p>}
 
           <div className="quick-analysis-actions">
@@ -200,19 +170,12 @@ function QuickAnalysis() {
               Clear
             </button>
           </div>
-
           {loading && <AnalysisProgress stages={QUICK_STAGES} />}
-
         </form>
-
       </section>
-
       {result && (
-
         <section className="card">
-
           <AnalysisSummary result={result} month={currentMonth()} isQuickAnalysis />
-
           <RecommendationsBody
             result={result}
             month={currentMonth()}
@@ -222,11 +185,8 @@ function QuickAnalysis() {
             onPredictPlan={handlePredictPlan}
             predictingPlan={predictingPlan}
           />
-
           {predictingPlan && <AnalysisProgress stages={PLAN_STAGES} expectedSeconds={PLAN_EXPECTED_SECONDS} />}
-
         </section>
-
       )}
 
       {result && planResult && (
@@ -235,11 +195,8 @@ function QuickAnalysis() {
           after={planResult}
         />
       )}
-
     </div>
-
   );
-
 }
 
 export default QuickAnalysis;

@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import { API_BASE } from "../api";
 
-
 // The PDF report offered here. A spending analysis is exported on its own instead, from its page
 // in Financial History (Export PDF), so it isn't repeated in this pop-up.
 const REPORT_TYPES = [
@@ -42,20 +41,16 @@ const shiftMonthStr = (monthStr, delta) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 };
 
-
 // Period is independent from Compare Periods / Financial History's own "Last N Months" trend
 // selector.
 function ExportReportModal({ userId, onClose }) {
-
   const [periodMode, setPeriodMode] = useState("last_6");
   const [customFrom, setCustomFrom] = useState(shiftMonthStr(todayMonthStr(), -2));
   const [customTo, setCustomTo] = useState(todayMonthStr());
-
   const [reportType, setReportType] = useState("spending");
   const [includeTransactions, setIncludeTransactions] = useState(false);
   // "pdf" (report) or "csv" (raw data) - one export pop-up for both
   const [format, setFormat] = useState("pdf");
-
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
 
@@ -92,12 +87,10 @@ function ExportReportModal({ userId, onClose }) {
   };
 
   const handleCsvExport = async () => {
-
     setGenerating(true);
     setError("");
 
     try {
-
       const response = await fetch(
         `${API_BASE}/export/data?user_id=${userId}&groups=${CSV_GROUPS_QUERY}&${periodQuery()}`
       );
@@ -109,25 +102,18 @@ function ExportReportModal({ userId, onClose }) {
 
       downloadBlob(await response.blob(), `Finlytics Data ${periodLabel()}.zip`);
       onClose();
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setGenerating(false);
-
     }
-
   };
 
   const handleGenerate = async () => {
-
     if (format === "csv") {
       handleCsvExport();
       return;
@@ -139,7 +125,6 @@ function ExportReportModal({ userId, onClose }) {
     setError("");
 
     try {
-
       const periodParams = periodMode === "custom"
         ? `from_month=${customFrom}&to_month=${customTo}`
         : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`;
@@ -156,55 +141,40 @@ function ExportReportModal({ userId, onClose }) {
 
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
-
       const link = document.createElement("a");
       link.href = url;
       link.download = `Finlytics Spending and Budget Report ${periodLabel()}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();
-
       URL.revokeObjectURL(url);
-
       onClose();
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setGenerating(false);
-
     }
-
   };
 
   return (
-
     <div className="modal-overlay" onClick={onClose}>
-
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
-
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">description</span>
           </span>
           Export
         </h3>
-
         <p className="section-description">
           {format === "pdf"
             ? "A ready-made report to read, print or share."
             : "Your transactions and a month-by-month summary, ready to open in Excel."}
         </p>
-
         <div className="transaction-type-tabs export-format-tabs">
-
           <button
             type="button"
             className={`transaction-type-tab ${format === "pdf" ? "transaction-type-tab-active" : ""}`}
@@ -212,7 +182,6 @@ function ExportReportModal({ userId, onClose }) {
           >
             PDF Report
           </button>
-
           <button
             type="button"
             className={`transaction-type-tab ${format === "csv" ? "transaction-type-tab-active" : ""}`}
@@ -220,20 +189,15 @@ function ExportReportModal({ userId, onClose }) {
           >
             Excel Data
           </button>
-
         </div>
-
         <p className="export-report-subheading">Period</p>
-
         <div className="export-report-period-options">
-
           {[
             { key: "this_month", label: "This Month" },
             { key: "last_3", label: "Last 3 Months" },
             { key: "last_6", label: "Last 6 Months" },
             { key: "custom", label: "Custom" }
           ].map((option) => (
-
             <label className="export-report-period-radio" key={option.key}>
               <input
                 type="radio"
@@ -243,15 +207,10 @@ function ExportReportModal({ userId, onClose }) {
               />
               {option.label}
             </label>
-
           ))}
-
         </div>
-
         {periodMode === "custom" && (
-
           <div className="export-report-custom-range">
-
             <div className="form-group">
               <label htmlFor="export_report_from">From</label>
               <input
@@ -262,7 +221,6 @@ function ExportReportModal({ userId, onClose }) {
                 onChange={(event) => setCustomFrom(event.target.value)}
               />
             </div>
-
             <div className="form-group">
               <label htmlFor="export_report_to">To</label>
               <input
@@ -273,9 +231,7 @@ function ExportReportModal({ userId, onClose }) {
                 onChange={(event) => setCustomTo(event.target.value)}
               />
             </div>
-
           </div>
-
         )}
 
         {customRangeInvalid && (
@@ -283,15 +239,10 @@ function ExportReportModal({ userId, onClose }) {
         )}
 
         {format === "pdf" ? (
-
           <>
-
         <p className="export-report-subheading">Report</p>
-
         <div className="export-report-type-list">
-
           {REPORT_TYPES.map((type) => (
-
             <label
               className={`export-report-type ${reportType === type.key ? "export-report-type-active" : ""}`}
               key={type.key}
@@ -310,24 +261,18 @@ function ExportReportModal({ userId, onClose }) {
               <span className="section-icon-badge section-icon-badge-accent">
                 <span className="material-symbols-outlined" aria-hidden="true">{type.icon}</span>
               </span>
-
               <span className="export-report-type-text">
                 <span className="export-report-type-title">{type.label}</span>
                 <span className="export-report-type-use">{type.useFor}</span>
                 <span className="export-report-type-includes">{type.includes}</span>
               </span>
-
             </label>
-
           ))}
-
         </div>
-
         <p className="export-report-analysis-hint">
           <span className="material-symbols-outlined" aria-hidden="true">info</span>
           To export a spending analysis, open it in Financial History and select Export PDF.
         </p>
-
         {reportType === "spending" && (
           <label className="paid-from-savings-toggle export-include-transactions">
             <input
@@ -338,15 +283,10 @@ function ExportReportModal({ userId, onClose }) {
             <span>Also include the full list of transactions</span>
           </label>
         )}
-
           </>
-
         ) : (
-
           <>
-
         <p className="export-report-subheading">Your download includes</p>
-
         <div className="export-csv-files">
           {CSV_FILES.map((file) => (
             <div className="export-csv-file" key={file.label}>
@@ -360,20 +300,16 @@ function ExportReportModal({ userId, onClose }) {
             </div>
           ))}
         </div>
-
         <p className="form-hint export-csv-hint">
           Both files open in Excel and only cover the period above. They come together in one
           ZIP download.
         </p>
-
           </>
-
         )}
 
         {error && <p className="form-error">{error}</p>}
 
         <div className="modal-actions">
-
           <button
             type="button"
             className="predict-button secondary-button"
@@ -382,7 +318,6 @@ function ExportReportModal({ userId, onClose }) {
           >
             Cancel
           </button>
-
           <button
             type="button"
             className="predict-button"
@@ -393,15 +328,10 @@ function ExportReportModal({ userId, onClose }) {
           >
             {generating ? "Generating..." : format === "pdf" ? "Export PDF" : "Download for Excel"}
           </button>
-
         </div>
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default ExportReportModal;

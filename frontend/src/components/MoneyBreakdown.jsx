@@ -3,17 +3,12 @@ import { useState } from "react";
 import { formatCurrency } from "../pages/aiAnalysisShared";
 import { MONEY_PARTS as PARTS, share } from "./moneyParts";
 
-
 // "Where Your Money Goes": the user's money for the month split into needs, wants, saving and
 // what's left over.
-
-
-
 
 // amounts: { income, needs, wants, other, saving } in RM activeKey / onSelect are optional:
 // Compare Months uses them so tapping a part (or its legend entry) shows that part's amounts.
 export function MoneyBar({ amounts, activeKey = null, onSelect = null }) {
-
   const { income, needs, wants, other = 0, saving } = amounts;
   const left = Math.max(income - needs - wants - other - saving, 0);
   const values = { needs, wants, other, saving, left };
@@ -23,7 +18,6 @@ export function MoneyBar({ amounts, activeKey = null, onSelect = null }) {
   const total = Math.max(income, needs + wants + other + saving);
 
   return (
-
     <div className="money-bar">
       {PARTS.filter((part) => values[part.key] > 0).map((part) => (
         <div
@@ -35,19 +29,14 @@ export function MoneyBar({ amounts, activeKey = null, onSelect = null }) {
         />
       ))}
     </div>
-
   );
-
 }
 
-
 export function MoneyLegend({ amounts, showValues = true, activeKey = null, onSelect = null }) {
-
   const { income, needs, wants, other = 0, saving } = amounts;
   const values = { needs, wants, other, saving, left: Math.max(income - needs - wants - other - saving, 0) };
 
   return (
-
     <div className="money-legend">
       {PARTS.filter((part) => values[part.key] > 0).map((part) => (
         <div
@@ -68,11 +57,8 @@ export function MoneyLegend({ amounts, showValues = true, activeKey = null, onSe
         </div>
       ))}
     </div>
-
   );
-
 }
-
 
 const PART_COLOURS = {
   needs: "#2a78d6",
@@ -85,7 +71,6 @@ const PART_COLOURS = {
 // Donut version of the bar for the AI Analysis page: each part's share of the month's money, with
 // the money in shown in the middle.
 function MoneyDonut({ amounts, activeKey = null, onSelect = () => {} }) {
-
   const { income, needs, wants, other = 0, saving } = amounts;
   const values = { needs, wants, other, saving, left: Math.max(income - needs - wants - other - saving, 0) };
   const total = Math.max(income, needs + wants + other + saving);
@@ -93,7 +78,6 @@ function MoneyDonut({ amounts, activeKey = null, onSelect = () => {} }) {
   // The hole is about 124px wide: a long amount (RM12,345.67) gets a smaller font so it never
   // touches the ring.
   const centreFontSize = (text) => (text.length > 10 ? { fontSize: 14 } : undefined);
-
   const size = 168;
   const stroke = 22;
   const radius = (size - stroke) / 2;
@@ -150,19 +134,14 @@ function MoneyDonut({ amounts, activeKey = null, onSelect = () => {} }) {
       </div>
     </div>
   );
-
 }
-
 
 const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
 
-
 function MoneyBreakdown({ result }) {
-
   // The part (Needs, Wants…) tapped on the donut or legend - its amount and share replace "Money
   // in" in the middle of the donut.
   const [activePart, setActivePart] = useState(null);
-
   const income = result.features.Income;
   const categories = result.spending_plan?.categories || [];
 
@@ -170,7 +149,6 @@ function MoneyBreakdown({ result }) {
   // bar above (and the model's features).
   const savingsFunded = result.savings_funded_categories || [];
   const sumOf = (items) => items.reduce((total, item) => total + item.amount, 0);
-
   const needs = sumOf(categories.filter((item) => item.is_essential));
   const wants = sumOf(categories.filter((item) => WANT_CATEGORIES.includes(item.category)));
   const other = sumOf(categories.filter((item) => !item.is_essential && !WANT_CATEGORIES.includes(item.category)));
@@ -183,7 +161,6 @@ function MoneyBreakdown({ result }) {
   );
 
   const amounts = { income, needs, wants, other, saving };
-
   const left = income - amounts.needs - amounts.wants - amounts.other - amounts.saving;
 
   const insight = left < 0
@@ -197,22 +174,16 @@ function MoneyBreakdown({ result }) {
       : <>Most of your spending goes on needs. You save <strong>{formatCurrency(amounts.saving)}</strong> ({share(amounts.saving, income)}).</>;
 
   return (
-
     <div className="result-section">
-
       <h3>Where Your Money Goes</h3>
-
       <p className="money-income">
         <span className="material-symbols-outlined inline-icon" aria-hidden="true">money_bag</span> Money in (income or allowance): <strong>{formatCurrency(income)}</strong>
       </p>
-
       <div className="money-donut-layout">
         <MoneyDonut amounts={amounts} activeKey={activePart} onSelect={setActivePart} />
         <MoneyLegend amounts={amounts} activeKey={activePart} onSelect={setActivePart} />
       </div>
-
       <p className="money-insight"><span className="material-symbols-outlined inline-icon" aria-hidden="true">lightbulb</span> {insight}</p>
-
       {savingsFunded.length > 0 && (
         <p className="money-insight money-insight-savings">
           <span className="material-symbols-outlined inline-icon" aria-hidden="true">savings</span> Paid from your savings goals this month (not counted above):{" "}
@@ -225,11 +196,8 @@ function MoneyBreakdown({ result }) {
           . This was money you had already saved, not this month&apos;s income.
         </p>
       )}
-
     </div>
-
   );
-
 }
 
 export default MoneyBreakdown;

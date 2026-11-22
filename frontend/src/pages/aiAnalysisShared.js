@@ -48,18 +48,15 @@ const MONTH_NAMES = [
 ];
 
 export const formatMonthLabel = (monthStr) => {
-
   // Quick Analysis results are saved without a month
   if (!monthStr) return "";
 
   const [year, month] = monthStr.split("-").map(Number);
 
   return `${MONTH_NAMES[month - 1]} ${year}`;
-
 };
 
 export const formatFullDate = (isoString) => {
-
   if (!isoString) return "";
 
   const date = new Date(isoString);
@@ -67,13 +64,11 @@ export const formatFullDate = (isoString) => {
   if (Number.isNaN(date.getTime())) return "";
 
   return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
-
 };
 
 // Includes the time, not just the date - distinguishes same-day runs (e.g. re-analysing a month
 // twice in one afternoon) from each other, which the date alone can't.
 export const formatFullDateTime = (isoString) => {
-
   if (!isoString) return "";
 
   const date = new Date(isoString);
@@ -86,9 +81,7 @@ export const formatFullDateTime = (isoString) => {
   });
 
   return `${formatFullDate(isoString)}, ${time}`;
-
 };
-
 
 // This month and next month as YYYY-MM, for "Apply this plan to:" (PlanMonthPicker).
 const toMonthKey = (date) =>
@@ -101,7 +94,6 @@ export const planMonthOptions = () => {
     nextMonth: toMonthKey(new Date(now.getFullYear(), now.getMonth() + 1, 1))
   };
 };
-
 
 // The plan preview skips the stability check, so it is shorter (Quick Analysis, and a saved Quick
 // Analysis in Financial History).

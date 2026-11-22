@@ -1,7 +1,6 @@
 import { BEHAVIOUR_META } from "../pages/aiAnalysisShared";
 import BehaviourIcon from "./BehaviourIcon";
 
-
 // "If You Follow the Suggested Plan" on the Quick Analysis pages: the model's result for the
 // user's own amounts next to its result for the suggested plan, kept simple for first-time users -
 // the answer first, one chart, then what changes.
@@ -25,19 +24,12 @@ const percent = (value) => `${(value * 100).toFixed(1)}%`;
 // name them.
 const LABEL_MIN_SHARE = 0.18;
 
-
 function ProbabilityBar({ label, probabilities }) {
-
   return (
-
     <div className="plan-chart-row">
-
       <span className="plan-chart-row-label">{label}</span>
-
       <div className="plan-chart-bar">
-
         {GROUPS.map((group) => {
-
           const share = probabilities[group] ?? 0;
 
           return (
@@ -50,26 +42,18 @@ function ProbabilityBar({ label, probabilities }) {
               {share >= LABEL_MIN_SHARE && `${group} ${percent(share)}`}
             </div>
           );
-
         })}
-
       </div>
-
     </div>
-
   );
-
 }
 
-
 function ChangeBox({ icon, label, before, after, betterWhenHigher, sameNote }) {
-
   const diff = after - before;
   const same = Math.abs(diff) < 0.0005;
   const better = betterWhenHigher ? diff > 0 : diff < 0;
 
   return (
-
     <div className="plan-change-box">
       <span className="plan-change-label"><span className="material-symbols-outlined inline-icon" aria-hidden="true">{icon}</span> {label}</span>
       <span className="plan-change-value">{percent(before)} → {percent(after)}</span>
@@ -77,14 +61,10 @@ function ChangeBox({ icon, label, before, after, betterWhenHigher, sameNote }) {
         {same ? sameNote : `${diff > 0 ? "▲" : "▼"} ${percent(Math.abs(diff))}`}
       </span>
     </div>
-
   );
-
 }
 
-
 function PlanComparison({ before, after, featureSet = "C" }) {
-
   const keys = FEATURE_KEYS[featureSet];
   const changed = before.spending_behaviour !== after.spending_behaviour;
 
@@ -95,16 +75,13 @@ function PlanComparison({ before, after, featureSet = "C" }) {
   const movedCloser = betterScore(after.probabilities) > betterScore(before.probabilities);
 
   return (
-
     <section className="card">
-
       <h2>
         <span className="section-icon-badge section-icon-badge-accent">
           <span className="material-symbols-outlined" aria-hidden="true">compare_arrows</span>
         </span>
         If You Follow the Suggested Plan
       </h2>
-
       <div className={`plan-answer ${changed ? "plan-answer-changed" : ""}`}>
         <span className={`status-badge ${BEHAVIOUR_META[before.spending_behaviour]?.className || ""}`}><BehaviourIcon behaviour={before.spending_behaviour} /> {before.spending_behaviour}</span>
         <span className="plan-answer-arrow">→</span>
@@ -118,21 +95,16 @@ function PlanComparison({ before, after, featureSet = "C" }) {
           }
         </span>
       </div>
-
       <p className="plan-chart-title">Chance of each result</p>
       <p className="section-description">How sure the model is, now and after the plan.</p>
-
       <ProbabilityBar label="Now" probabilities={before.probabilities} />
       <ProbabilityBar label="With the plan" probabilities={after.probabilities} />
-
       <div className="plan-chart-legend">
         {GROUPS.map((group) => (
           <span key={group}><i className={GROUP_CLASS[group]} />{group}</span>
         ))}
       </div>
-
       <p className="plan-chart-title">What changes</p>
-
       <div className="plan-change-grid">
         <ChangeBox
           icon="savings" label="You save"
@@ -150,15 +122,11 @@ function PlanComparison({ before, after, featureSet = "C" }) {
           betterWhenHigher={false} sameNote="no change, as needs aren't cut"
         />
       </div>
-
       <p className="section-description how-it-works-note">
         This is a preview only. Nothing is saved.
       </p>
-
     </section>
-
   );
-
 }
 
 export default PlanComparison;

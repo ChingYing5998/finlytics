@@ -48,7 +48,6 @@ GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
 
 @auth_bp.route("/register", methods=["POST"])
 def register():
-
     data = request.get_json()
 
     if not data:
@@ -74,16 +73,13 @@ def register():
         }), 409
 
     password_hash = generate_password_hash(password)
-
     user_id = create_user(
         name, email, password_hash,
         auth_provider="manual", email_verified=False
     )
 
     seed_default_categories(user_id)
-
     email_sent, verify_link = send_verification_for_user(user_id, email)
-
     response = {
         "success": True,
         "message": (
@@ -95,7 +91,6 @@ def register():
     }
 
     if not email_sent:
-
         # No SMTP credentials configured (or sending failed), so instead of emailing the link we
         # return it directly.
         response["verify_link"] = verify_link
@@ -116,7 +111,6 @@ def register():
 
 @auth_bp.route("/auth/google", methods=["POST"])
 def google_sign_in():
-
     data = request.get_json()
 
     if not data or not data.get("credential"):
@@ -128,7 +122,6 @@ def google_sign_in():
         }), 500
 
     try:
-
         payload = google_id_token.verify_oauth2_token(
             data["credential"],
             google_requests.Request(),
@@ -136,7 +129,6 @@ def google_sign_in():
         )
 
     except ValueError:
-
         return jsonify({"error": "Invalid Google credential."}), 401
 
     if not payload.get("email_verified"):
@@ -146,12 +138,10 @@ def google_sign_in():
 
     email = payload["email"].strip().lower()
     name = payload.get("name") or email.split("@")[0]
-
     user = get_user_by_email(email)
 
     # Checked before the auth_provider mismatch below.
     if user and user["auth_provider"] == "manual" and user["locked_until"]:
-
         locked_until = datetime.fromisoformat(user["locked_until"])
 
         if datetime.now() < locked_until:
@@ -170,7 +160,6 @@ def google_sign_in():
         }), 409
 
     if not user:
-
         # A Google account never logs in with a password, but the column stays NOT NULL.
         password_hash = generate_password_hash(secrets.token_urlsafe(32))
 
@@ -208,13 +197,13 @@ def google_sign_in():
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-
     data = request.get_json()
+
     if not data:
         return jsonify({"error": "No login data was provided."}), 400
+
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
-
     user = get_user_by_email(email)
 
     if user and user["auth_provider"] == "google":
@@ -227,6 +216,7 @@ def login():
 
     if user and user["locked_until"]:
         locked_until = datetime.fromisoformat(user["locked_until"])
+
         if datetime.now() < locked_until:
             # locked_until is the actual server-side lock expiry (also what's stored in SQLite).
             return jsonify({
@@ -242,6 +232,7 @@ def login():
     if not user or not check_password_hash(user["password"], password):
         if user:
             attempts = increment_failed_login_attempts(user["user_id"])
+
             if attempts >= FAILED_LOGIN_LOCKOUT_THRESHOLD:
                 locked_until = (
                     datetime.now() + timedelta(minutes=LOCKOUT_MINUTES)
@@ -309,9 +300,10 @@ def login():
 # The frontend keeps whoever's logged in in localStorage so it survives a page refresh.
 
 @auth_bp.route("/session/validate", methods=["GET"])
-
 def validate_session():
     user_id = request.args.get("user_id", type=int)
+
     if not user_id:
         return jsonify({"valid": False}), 400
+
     return jsonify({"valid": user_exists(user_id)})

@@ -22,7 +22,6 @@ const BEHAVIOUR_DESCRIPTIONS = {
 };
 
 const formatGeneratedAt = (isoString) => {
-
   const date = isoString ? new Date(isoString) : new Date();
 
   if (Number.isNaN(date.getTime())) return "";
@@ -32,7 +31,6 @@ const formatGeneratedAt = (isoString) => {
   }) + ", " + date.toLocaleTimeString(undefined, {
     hour: "2-digit", minute: "2-digit"
   });
-
 };
 
 // Offline benchmark of the deployed model (accuracy needs a known label, so it describes the
@@ -45,14 +43,11 @@ const DEFAULT_BENCHMARK = {
 };
 
 function ModelBenchmarkInfo({ benchmark }) {
-
   const figures = { ...DEFAULT_BENCHMARK, ...(benchmark || {}) };
   const [open, setOpen] = useState(false);
 
   return (
-
     <div className={`model-info${open ? " is-open" : ""}`}>
-
       <button
         type="button"
         className="model-info-trigger"
@@ -65,23 +60,18 @@ function ModelBenchmarkInfo({ benchmark }) {
         <span className="material-symbols-outlined" aria-hidden="true">info</span>
         <span className="model-info-label">About the model</span>
       </button>
-
       <div id="model-info-tip" role="tooltip" className="model-info-tip">
         TabPFN model using {figures.reference_profiles.toLocaleString()} reference profiles;
         achieves {(figures.test_macro_f1 * 100).toFixed(1)}% macro F1 ({formatPercent(figures.test_accuracy)}{" "}
         accuracy) on {figures.test_users.toLocaleString()} independent test profiles.
       </div>
-
     </div>
-
   );
-
 }
 
 // Prediction stability (sensitivity analysis): how many of 100 slightly changed versions of the
 // user's amounts (+/-2%) keep the same category.
 function PredictionStabilityCard({ result }) {
-
   const stability = result.stability;
 
   if (!stability) return null;
@@ -92,15 +82,11 @@ function PredictionStabilityCard({ result }) {
     .filter(([category]) => category !== behaviour);
 
   return (
-
     <div className="analysis-period-card prediction-stability-card">
-
       <p className="analysis-period-label">Prediction Stability (Sensitivity Analysis)</p>
-
       <p className="prediction-stability-value">
         {Math.round(stability.stability * 100)}% stable
       </p>
-
       <p className="analysis-period-generated">
         {others.length === 0
           ? `The category stayed ${behaviour} for all ${stability.versions} slightly changed versions of your amounts (±${changePercent}%).`
@@ -108,27 +94,21 @@ function PredictionStabilityCard({ result }) {
             + others.map(([category, total]) => `${category} (${total})`).join(", ")
             + ". Your result is close to the border between categories, so a small change in your spending could change it."}
       </p>
-
     </div>
-
   );
-
 }
 
 // Downloads the one-page PDF for this saved prediction (monthly or Quick Analysis).
 function ExportPredictionButton({ predictionId, month, isQuickAnalysis }) {
-
   const { user } = useAuth();
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
 
   const handleExport = async () => {
-
     setExporting(true);
     setError("");
 
     try {
-
       const response = await fetch(
         `${API_BASE}/export/prediction?user_id=${user.user_id}&prediction_id=${predictionId}`
       );
@@ -151,21 +131,15 @@ function ExportPredictionButton({ predictionId, month, isQuickAnalysis }) {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setExporting(false);
-
     }
-
   };
 
   return (
@@ -177,15 +151,11 @@ function ExportPredictionButton({ predictionId, month, isQuickAnalysis }) {
       </button>
     </div>
   );
-
 }
 
 function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
-
   const predictionId = result.prediction_id ?? result.database?.prediction_id ?? null;
-
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
-
   const shapEntries = Object.entries(result.shap_explanation || {});
 
   // Each ratio exactly as the SHAP plot shows it (the backend sends the plot's own rounded
@@ -226,79 +196,54 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
   // Wrapped so the table can switch to a compact layout (no bar, shorter pills) when the card is
   // narrow, instead of the Impact column being cut off.
   const shapTable = (
-
     <div className="table-scroll-wrap shap-table-wrap">
-
     <table className="data-table shap-table">
-
       <thead>
-
         <tr>
           <th>Feature</th>
           <th>Value</th>
           <th>SHAP <span className="shap-table-header-long">Contribution</span></th>
           <th>Impact</th>
         </tr>
-
       </thead>
-
       <tbody>
-
         {/* Biggest effect first - the same order as the plot */}
         {[...shapEntries].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([feature, value]) => (
-
           <tr key={feature}>
-
             <td>
               {featureDisplayName(feature)}
             </td>
-
             <td>
               {shapRatioText(feature)}
             </td>
-
             <td>
-
               <div className="shap-bar-cell">
-
                 <span className={value >= 0 ? "value-positive" : "value-negative"}>
                   {value >= 0 ? "+" : ""}{value.toFixed(4)}
                 </span>
-
                 <div className="shap-bar-track">
                   <div
                     className={`shap-bar-fill ${value >= 0 ? "shap-bar-fill-positive" : "shap-bar-fill-negative"}`}
                     style={{ width: `${(Math.abs(value) / maxAbsShap) * 100}%` }}
                   />
                 </div>
-
               </div>
-
             </td>
-
             <td>
               <span className={`shap-impact-pill ${value >= 0 ? "shap-impact-positive" : "shap-impact-negative"}`}>
                 {value >= 0 ? "↑ Increases" : "↓ Decreases"}
                 <span className="shap-impact-pill-long"> chance</span>
               </span>
             </td>
-
           </tr>
-
         ))}
-
       </tbody>
-
     </table>
-
     </div>
-
   );
 
   return (
-
     <>
-
       {/* =================================================
           Behaviour + Prediction Probabilities + Analysis Period
           ================================================= */}
@@ -330,80 +275,52 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
       )}
 
       <div className="analysis-header-row analysis-header-row-3col">
-
         <div className={`behaviour-banner analysis-behaviour-banner ${behaviourMeta.className}`}>
-
           <p className="analysis-behaviour-label"><BehaviourIcon behaviour={result.spending_behaviour} /> Your Spending Behaviour</p>
-
           <p className="analysis-behaviour-value">{result.spending_behaviour}</p>
-
           <p className="behaviour-banner-caption">
             {BEHAVIOUR_DESCRIPTIONS[result.spending_behaviour]}
           </p>
-
           {typeof result.probabilities?.[result.spending_behaviour] === "number" && (
             <p className="analysis-behaviour-confidence">
               Confidence: <strong>{formatPercent(result.probabilities[result.spending_behaviour])}</strong>
             </p>
           )}
-
         </div>
-
         <div className="analysis-period-card">
-
           <p className="analysis-period-label">Prediction Probabilities</p>
-
           <div className="probability-mini-list">
-
             {Object.entries(result.probabilities).map(([className, probability]) => (
-
               <div className="probability-mini-row" key={className}>
-
                 <span className="probability-mini-label">
                   <BehaviourIcon behaviour={className} /> {className}
                 </span>
-
                 <div className="probability-bar-track">
                   <div
                     className={`probability-bar-fill ${BEHAVIOUR_META[className]?.className || ""}`}
                     style={{ width: `${probability * 100}%` }}
                   />
                 </div>
-
                 <span className="probability-mini-value">
                   {formatPercent(probability)}
                 </span>
-
               </div>
-
             ))}
-
           </div>
-
         </div>
-
         <div className="analysis-period-card">
-
           <p className="analysis-period-label">
             <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">calendar_month</span></span>
             Analysis Period
           </p>
-
           <p className="analysis-period-month">{formatMonthLabel(month)}</p>
-
           <p className="analysis-period-generated">
             Generated on {formatGeneratedAt(result.created_at)}
           </p>
-
         </div>
-
       </div>
-
-
       <ModelBenchmarkInfo benchmark={result.model_benchmark} />
-
       <PredictionStabilityCard result={result} />
-
 
       {/* =================================================
           Where Your Money Goes
@@ -411,20 +328,16 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
 
       <MoneyBreakdown result={result} />
 
-
       {/* =================================================
           SHAP Explanation
           ================================================= */}
 
       {shapEntries.length > 0 && (
-
         <div className="result-section">
-
           <h3>
             Why did the system classify you as{" "}
             {result.spending_behaviour}?
           </h3>
-
           <p className="section-description">
             {result.shap_waterfall_png
               ? "The SHAP plot below shows"
@@ -432,16 +345,12 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
             contributed to the spending behaviour classification
             using SHapley Additive exPlanations (SHAP), an explainable AI method.
           </p>
-
           {result.shap_waterfall_png && (
-
             <figure className="shap-waterfall-figure">
-
               <img
                 src={`data:image/png;base64,${result.shap_waterfall_png}`}
                 alt={`SHAP waterfall plot showing how each ratio moved the probability of ${result.spending_behaviour}`}
               />
-
               <figcaption>
                 <strong>How to read it:</strong> start at the bottom, which is the average
                 person{baseProbability !== null && <> ({Math.round(baseProbability * 100)}% chance of
@@ -449,16 +358,12 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
                 your chance, blue bars lower it, and longer bars matter more. The top is where you end
                 up{predictedProbability !== null && <> ({Math.round(predictedProbability * 100)}%)</>}.
               </figcaption>
-
             </figure>
-
           )}
 
           <div className="shap-plain-words">
-
             <p className="shap-plain-words-title">In plain words</p>
             <p className="shap-plain-words-hint">The number on the right is each ratio&apos;s SHAP value, the same as its bar in the plot.</p>
-
             <ul>
               {shapInPlainWords.map((item) => (
                 <li key={item.feature}>
@@ -472,7 +377,6 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
                 </li>
               ))}
             </ul>
-
             {shapInPlainWords[0] && (
               <p className="shap-plain-words-summary">
                 So your <strong>{featureDisplayName(shapInPlainWords[0].feature)}</strong> was the main
@@ -480,21 +384,15 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
                 with it.
               </p>
             )}
-
           </div>
 
           {/* The plain-words list already gives each ratio's SHAP value (same 2 decimals as the
              plot), so the table is only needed when there's no plot to show. */}
           {!result.shap_waterfall_png && shapTable}
-
         </div>
-
       )}
-
     </>
-
   );
-
 }
 
 export default AnalysisSummary;

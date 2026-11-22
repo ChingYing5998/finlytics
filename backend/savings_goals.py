@@ -34,7 +34,6 @@ FREQUENCY_MULTIPLIERS = {
 
 
 def _parse_goal_fields(data):
-
     name = (data.get("name") or "").strip()
     icon = (data.get("icon") or "🎯").strip()
     target_date = (data.get("target_date") or "").strip()
@@ -83,7 +82,6 @@ def _parse_goal_fields(data):
 
 @savings_goals_bp.route("/savings-goals", methods=["GET"])
 def list_goals():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -101,7 +99,6 @@ def list_goals():
 
 @savings_goals_bp.route("/savings-goals", methods=["POST"])
 def create_goal():
-
     data = request.get_json()
 
     if not data:
@@ -143,7 +140,6 @@ def create_goal():
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>", methods=["PUT"])
 def edit_goal(goal_id):
-
     data = request.get_json()
 
     if not data:
@@ -185,7 +181,6 @@ def edit_goal(goal_id):
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>", methods=["DELETE"])
 def remove_goal(goal_id):
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -211,7 +206,6 @@ def remove_goal(goal_id):
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/pause", methods=["PUT"])
 def pause_goal(goal_id):
-
     data = request.get_json() or {}
 
     try:
@@ -236,7 +230,6 @@ def pause_goal(goal_id):
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/resume", methods=["PUT"])
 def resume_goal(goal_id):
-
     data = request.get_json() or {}
 
     try:
@@ -267,7 +260,6 @@ def resume_goal(goal_id):
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/finish", methods=["POST"])
 def finish_goal(goal_id):
-
     data = request.get_json()
 
     if not data:
@@ -293,7 +285,6 @@ def finish_goal(goal_id):
         return jsonify({"error": "resolution must be 'keep', 'transfer' or 'return'."}), 400
 
     transfer_to_goal_id = data.get("transfer_to_goal_id")
-
     success, error = finish_savings_goal(
         goal_id, user_id, new_status, resolution, transfer_to_goal_id
     )
@@ -315,7 +306,6 @@ def finish_goal(goal_id):
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/contribute", methods=["POST"])
 def contribute(goal_id):
-
     data = request.get_json()
 
     if not data:
@@ -348,7 +338,6 @@ def contribute(goal_id):
     # 'Initial' is only ever set by create_goal() recording savings the user already had before
     # creating the goal - anything else from a client is a regular top-up.
     contribution_type = "Initial" if data.get("type") == "Initial" else "Manual"
-
     add_goal_contribution(user_id, goal_id, amount, contribution_date, contribution_type)
 
     return jsonify({
@@ -363,7 +352,6 @@ def contribute(goal_id):
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/contributions", methods=["GET"])
 def contribution_history(goal_id):
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:

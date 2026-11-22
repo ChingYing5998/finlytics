@@ -43,7 +43,6 @@ def _hash_token(token):
 
 
 def _send_reset_email(to_email, reset_url):
-
     body = (
         "We received a request to reset the password for your "
         "account.\n\n"
@@ -98,7 +97,6 @@ def _send_reset_email(to_email, reset_url):
 
 @password_reset_bp.route("/forgot-password", methods=["POST"])
 def forgot_password():
-
     data = request.get_json()
 
     if not data:
@@ -143,7 +141,6 @@ def forgot_password():
     token = secrets.token_urlsafe(32)
     now = datetime.now()
     expires_at = now + timedelta(minutes=RESET_TOKEN_LIFETIME_MINUTES)
-
     create_password_reset(
         user["user_id"],
         _hash_token(token),
@@ -152,9 +149,7 @@ def forgot_password():
     )
 
     reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
-
     email_sent = _send_reset_email(email, reset_url)
-
     response = {
         "success": True,
         "message": (
@@ -165,7 +160,6 @@ def forgot_password():
     }
 
     if not email_sent:
-
         # No SMTP credentials configured (or sending failed), so instead of emailing the link we
         # return it directly.
         response["reset_link"] = f"/reset-password?token={token}"
@@ -184,7 +178,6 @@ def forgot_password():
 
 @password_reset_bp.route("/reset-password", methods=["POST"])
 def reset_password():
-
     data = request.get_json()
 
     if not data:
@@ -202,7 +195,6 @@ def reset_password():
         }), 400
 
     token_hash = _hash_token(token)
-
     reset_entry = get_valid_password_reset(token_hash, datetime.now().isoformat())
 
     if not reset_entry:
@@ -211,7 +203,6 @@ def reset_password():
         }), 400
 
     password_hash = generate_password_hash(new_password)
-
     update_user_password(reset_entry["user_id"], password_hash)
     mark_password_reset_used(token_hash)
 

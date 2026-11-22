@@ -19,7 +19,6 @@ notifications_bp = Blueprint("notifications", __name__)
 
 @notifications_bp.route("/notifications", methods=["GET"])
 def view_notifications():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -33,7 +32,6 @@ def view_notifications():
 
 @notifications_bp.route("/notifications/read-all", methods=["PUT"])
 def read_all_notifications():
-
     data = request.get_json() or {}
 
     try:
@@ -49,7 +47,6 @@ def read_all_notifications():
 
 @notifications_bp.route("/notifications/<int:notification_id>/read", methods=["PUT"])
 def read_notification(notification_id):
-
     data = request.get_json() or {}
 
     try:

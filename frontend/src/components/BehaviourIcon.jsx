@@ -2,7 +2,6 @@ import { BEHAVIOUR_META } from "../pages/aiAnalysisShared";
 
 // Face line icon for a spending behaviour (smile / neutral / sad), in the behaviour's own colour.
 function BehaviourIcon({ behaviour }) {
-
   const meta = BEHAVIOUR_META[behaviour];
 
   if (!meta) return null;
@@ -12,7 +11,6 @@ function BehaviourIcon({ behaviour }) {
       {meta.icon}
     </span>
   );
-
 }
 
 export default BehaviourIcon;

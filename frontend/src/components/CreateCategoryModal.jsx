@@ -2,23 +2,18 @@ import { useState } from "react";
 
 import { apiRequest } from "../api";
 
-
 // Every custom category is shown with the same line "tag" icon across the app (see CategoryIcon),
 // so there's no icon to pick.
 const DEFAULT_ICON = "📦";
 
-
 function CreateCategoryModal({ userId, type, onClose, onCreated }) {
-
   const [name, setName] = useState("");
   const [spendingType, setSpendingType] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const handleCreate = async (event) => {
-
     event.preventDefault();
-
     const trimmedName = name.trim();
 
     if (!trimmedName) {
@@ -35,7 +30,6 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
     setError("");
 
     try {
-
       const data = await apiRequest("/categories", {
         method: "POST",
         body: JSON.stringify({
@@ -56,42 +50,29 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
         is_default: 0,
         spending_type: type === "Expense" ? spendingType : null
       });
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setSaving(false);
-
     }
-
   };
 
   return (
-
     <div className="modal-overlay" onClick={onClose}>
-
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
-
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">category</span>
           </span>
           Create {type} Category
         </h3>
-
         <form onSubmit={handleCreate}>
-
           <div className="form-group">
-
             <label htmlFor="categoryName">Category Name</label>
-
             <input
               id="categoryName"
               type="text"
@@ -100,17 +81,11 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
               placeholder="e.g. Pet Food"
               autoFocus
             />
-
           </div>
-
           {type === "Expense" && (
-
             <div className="form-group">
-
               <label>Spending Type</label>
-
               <div className="spending-type-toggle">
-
                 <label
                   className={`spending-type-option ${spendingType === "Essential" ? "spending-type-option-selected" : ""}`}
                 >
@@ -123,7 +98,6 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
                   />
                   <span className="spending-type-option-title">Essential</span>
                 </label>
-
                 <label
                   className={`spending-type-option ${spendingType === "Discretionary" ? "spending-type-option-selected" : ""}`}
                 >
@@ -136,15 +110,12 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
                   />
                   <span className="spending-type-option-title">Discretionary</span>
                 </label>
-
               </div>
-
               <p className="form-hint">
                 Expenses in this category will use the selected spending type. In the analysis it
                 counts as Other Spending, and Essential categories are never suggested for cuts.
                 You can change it later in Settings.
               </p>
-
               <div className="budget-modal-tip category-modal-tip">
                 <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
                 <span>
@@ -152,15 +123,12 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
                   optional or lifestyle-related spending.
                 </span>
               </div>
-
             </div>
-
           )}
 
           {error && <p className="form-error">{error}</p>}
 
           <div className="modal-actions">
-
             <button
               type="button"
               className="predict-button secondary-button"
@@ -169,7 +137,6 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
             >
               Cancel
             </button>
-
             <button
               type="submit"
               className="predict-button"
@@ -177,17 +144,11 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
             >
               {saving ? "Creating..." : "Create"}
             </button>
-
           </div>
-
         </form>
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default CreateCategoryModal;

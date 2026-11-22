@@ -1,7 +1,5 @@
 function BrandMark({ size = 34 }) {
-
   return (
-
     <span
       className="brand-mark"
       style={{ width: size, height: size }}
@@ -16,9 +14,7 @@ function BrandMark({ size = 34 }) {
         />
       </svg>
     </span>
-
   );
-
 }
 
 export default BrandMark;

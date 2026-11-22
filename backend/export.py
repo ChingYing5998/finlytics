@@ -54,11 +54,8 @@ def _need_or_want(category):
     return "Other"
 
 
-
 def _csv_bytes(fieldnames, rows):
-
     buffer = io.StringIO()
-
     writer = csv.DictWriter(buffer, fieldnames=fieldnames)
     writer.writeheader()
 
@@ -71,14 +68,11 @@ def _csv_bytes(fieldnames, rows):
 
 
 def _build_transactions_csv(user_id):
-
     # Clear columns for Excel: the month, whether each expense was a need or a want, and whether
     # it was paid from income or from a savings goal.
     goal_names = {goal["goal_id"]: goal["name"] for goal in get_savings_goals(user_id)}
-
     connection = get_connection()
     cursor = connection.cursor()
-
     cursor.execute("""
         SELECT expense_date, type, category, amount, description,
                funded_by_goal_id, funded_amount
@@ -88,15 +82,11 @@ def _build_transactions_csv(user_id):
     """, (user_id,))
 
     rows = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
-
     output_rows = []
 
     for row in rows:
-
         is_expense = row["type"] == "Expense"
-
         paid_from = ""
         if is_expense:
             if row["funded_by_goal_id"]:
@@ -124,12 +114,10 @@ def _build_transactions_csv(user_id):
 
 
 def _build_monthly_summary_csv(user_id):
-
     # One row per month: money in, money out (split into needs, wants and other), money saved to
     # goals, what was left and the result of that month's Monthly Analysis.
     connection = get_connection()
     cursor = connection.cursor()
-
     cursor.execute("""
         SELECT DISTINCT substr(expense_date, 1, 7) AS month FROM expenses WHERE user_id = ?
         UNION
@@ -138,30 +126,23 @@ def _build_monthly_summary_csv(user_id):
     """, (user_id, user_id))
 
     months = [row["month"] for row in cursor.fetchall() if row["month"]]
-
     connection.close()
-
     output_rows = []
 
     for month in months:
-
         needs = wants = other = 0
         paid_from_savings = 0
         total_expenses = 0
-
         income = sum(
             (row["amount"] or 0)
             for row in list_expenses(user_id, month=month, expense_type="Income")
         )
 
         for expense in list_expenses(user_id, month=month):
-
             amount = expense["amount"] or 0
-
             total_expenses += amount
             income_part, savings_part = split_expense_by_funding_source(expense)
             paid_from_savings += savings_part
-
             kind = _need_or_want(expense["category"])
             if kind == "Need":
                 needs += income_part
@@ -174,9 +155,7 @@ def _build_monthly_summary_csv(user_id):
 
         # Same as the Dashboard: income - all spending - net goal savings
         left_over = income - total_expenses - get_goal_contributions_total(user_id, month)
-
         assessment = get_latest_assessment(user_id, month)
-
         output_rows.append({
             "Month": month,
             "Income (RM)": round(income, 2),
@@ -200,10 +179,8 @@ def _build_monthly_summary_csv(user_id):
 
 
 def _build_financial_analysis_csv(user_id):
-
     connection = get_connection()
     cursor = connection.cursor()
-
     cursor.execute("""
         SELECT
             p.created_at, p.spending_behaviour,
@@ -227,13 +204,10 @@ def _build_financial_analysis_csv(user_id):
     """, (user_id,))
 
     rows = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
-
     output_rows = []
 
     for row in rows:
-
         try:
             profile = compute_financial_profile(row)
         except (ValueError, KeyError, TypeError):
@@ -263,10 +237,8 @@ def _build_financial_analysis_csv(user_id):
 
 
 def _build_recommendations_csv(user_id):
-
     connection = get_connection()
     cursor = connection.cursor()
-
     cursor.execute("""
         SELECT f.month AS analysed_month, p.created_at, p.spending_behaviour,
                r.recommendation
@@ -287,7 +259,6 @@ def _build_recommendations_csv(user_id):
     """, (user_id,))
 
     rows = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
 
     return _csv_bytes(
@@ -304,37 +275,28 @@ def _build_recommendations_csv(user_id):
 
 
 def _build_budgets_csv(user_id):
-
     connection = get_connection()
     cursor = connection.cursor()
-
     cursor.execute("""
         SELECT DISTINCT month FROM budgets WHERE user_id = ? ORDER BY month ASC
     """, (user_id,))
 
     months = [row["month"] for row in cursor.fetchall()]
-
     connection.close()
-
     output_rows = []
 
     for month in months:
-
         budget_amounts = get_budgets(user_id, month)
         expenses = list_expenses(user_id, month=month)
-
         actual_totals = {}
 
         for expense in expenses:
-
             income_funded_amount, _ = split_expense_by_funding_source(expense)
-
             actual_totals[expense["category"]] = (
                 actual_totals.get(expense["category"], 0) + income_funded_amount
             )
 
         for category in sorted(budget_amounts):
-
             budget_amount = budget_amounts[category]
             actual_amount = actual_totals.get(category, 0)
 
@@ -360,7 +322,6 @@ def _build_budgets_csv(user_id):
 
 
 def _build_savings_goals_csv(user_id):
-
     goals = get_savings_goals(user_id)
 
     return _csv_bytes(
@@ -384,10 +345,8 @@ def _build_savings_goals_csv(user_id):
 
 
 def _build_savings_goal_contributions_csv(user_id):
-
     connection = get_connection()
     cursor = connection.cursor()
-
     cursor.execute("""
         SELECT g.name AS goal_name, c.amount, c.contribution_date, c.type, c.note
         FROM savings_goal_contributions c
@@ -397,7 +356,6 @@ def _build_savings_goal_contributions_csv(user_id):
     """, (user_id,))
 
     rows = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
 
     return _csv_bytes(
@@ -449,7 +407,6 @@ def _period_label(month_list):
 
 # Keeps only the rows in the chosen period - by the file's "Date" or "Month" column.
 def _filter_csv_to_months(csv_text, month_list):
-
     if month_list is None:
         return csv_text
 
@@ -485,14 +442,12 @@ def _filter_csv_to_months(csv_text, month_list):
 
 @export_bp.route("/export/data", methods=["GET"])
 def export_data():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 
     groups = [group for group in request.args.get("groups", "").split(",") if group]
-
     invalid_groups = [group for group in groups if group not in VALID_GROUPS]
 
     if invalid_groups:
@@ -505,7 +460,6 @@ def export_data():
     from_month = request.args.get("from_month")
     to_month = request.args.get("to_month")
     months = request.args.get("months", type=int)
-
     month_list = None
 
     try:
@@ -520,14 +474,11 @@ def export_data():
     period_label = _period_label(month_list)
 
     try:
-
         buffer = io.BytesIO()
 
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
-
             for group in groups:
                 for base_name, builder in _GROUP_FILES[group]:
-
                     filename = f"{base_name} {period_label}.csv" if base_name[0].isupper() else f"{base_name}.csv"
 
                     try:
@@ -552,7 +503,6 @@ def export_data():
         )
 
     except Exception as error:
-
         traceback.print_exc()
 
         return jsonify({"error": f"Export failed: {error}"}), 500

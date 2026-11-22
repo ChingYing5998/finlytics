@@ -4,7 +4,6 @@ import { apiRequest } from "../api";
 import { useAuth } from "./useAuth";
 import { AIAnalysisContext } from "./aiAnalysisContextValue";
 
-
 // Date/toISOString converts to UTC, which can land on the wrong side of a month boundary in any
 // timezone ahead or behind UTC.
 const currentMonth = () => {
@@ -12,9 +11,7 @@ const currentMonth = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 };
 
-
 export function AIAnalysisProvider({ children }) {
-
   const { user } = useAuth();
 
   // ==========================================================
@@ -28,13 +25,11 @@ export function AIAnalysisProvider({ children }) {
     setError("");
   };
 
-
   // ==========================================================
   // Prediction Result
   // ==========================================================
 
   const [result, setResult] = useState(null);
-
 
   // ==========================================================
   // Loading State
@@ -42,13 +37,11 @@ export function AIAnalysisProvider({ children }) {
 
   const [loading, setLoading] = useState(false);
 
-
   // ==========================================================
   // Error Message
   // ==========================================================
 
   const [error, setError] = useState("");
-
 
   // ==========================================================
   // Load Whatever Was Already Analysed For This Month
@@ -58,7 +51,6 @@ export function AIAnalysisProvider({ children }) {
   const [checkingExisting, setCheckingExisting] = useState(true);
 
   useEffect(() => {
-
     let cancelled = false;
 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-month-change loading pattern
@@ -78,22 +70,17 @@ export function AIAnalysisProvider({ children }) {
     return () => {
       cancelled = true;
     };
-
   }, [user.user_id, month]);
-
 
   // ==========================================================
   // Run Prediction Against Flask Backend
   // ==========================================================
 
   const runPrediction = async (path, body) => {
-
     setLoading(true);
-
     setError("");
 
     try {
-
       const data = await apiRequest(path, {
         method: "POST",
         body: JSON.stringify({
@@ -105,25 +92,18 @@ export function AIAnalysisProvider({ children }) {
       setResult(data);
 
       return data;
-
     }
 
     catch (err) {
-
       setError(err.message);
 
       return null;
-
     }
 
     finally {
-
       setLoading(false);
-
     }
-
   };
-
 
   // ==========================================================
   // Analyse My Spending
@@ -132,11 +112,8 @@ export function AIAnalysisProvider({ children }) {
   // backend aggregates them into the same input the model expects.
 
   const handleAnalyse = async () => {
-
     await runPrediction("/analyse", { month });
-
   };
-
 
   const value = {
     month,
@@ -153,5 +130,4 @@ export function AIAnalysisProvider({ children }) {
       {children}
     </AIAnalysisContext.Provider>
   );
-
 }

@@ -9,38 +9,28 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 // showing one with nothing beneath it.
 export const isGoogleSignInEnabled = Boolean(GOOGLE_CLIENT_ID);
 
-
 function GoogleSignInButton({ onSuccess, onError }) {
-
   const buttonRef = useRef(null);
 
   useEffect(() => {
-
     if (!GOOGLE_CLIENT_ID) return undefined;
 
     let cancelled = false;
 
     const handleCredentialResponse = async (response) => {
-
       try {
-
         const data = await apiRequest("/auth/google", {
           method: "POST",
           body: JSON.stringify({ credential: response.credential })
         });
 
         onSuccess(data);
-
       } catch (err) {
-
         onError(err);
-
       }
-
     };
 
     const renderButton = () => {
-
       if (cancelled || !window.google || !buttonRef.current) return;
 
       window.google.accounts.id.initialize({
@@ -60,32 +50,26 @@ function GoogleSignInButton({ onSuccess, onError }) {
         text: "continue_with",
         width
       });
-
     };
 
     // The GIS script tag loads async - it may not be ready the instant this component mounts, so
     // poll briefly until it is.
     if (window.google?.accounts?.id) {
-
       renderButton();
       return () => { cancelled = true; };
-
     }
 
     const interval = setInterval(() => {
-
       if (window.google?.accounts?.id) {
         clearInterval(interval);
         renderButton();
       }
-
     }, 100);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
-
   }, [onSuccess, onError]);
 
   if (!GOOGLE_CLIENT_ID) {
@@ -93,7 +77,6 @@ function GoogleSignInButton({ onSuccess, onError }) {
   }
 
   return <div ref={buttonRef} className="google-signin-button" />;
-
 }
 
 export default GoogleSignInButton;

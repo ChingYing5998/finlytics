@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-
 const DEFAULT_STAGES = [
   "Reading your transactions…",
   "Calculating your spending ratios…",
@@ -31,7 +30,6 @@ const SLOW_TIME_CONSTANT_SECONDS = 10;
 const CEILING = 99;
 
 function progressAt(elapsedSeconds, expectedSeconds) {
-
   if (elapsedSeconds <= expectedSeconds) {
     // Ease-out: fast at the start, slowing down toward EXPECTED_PERCENT
     const fraction = elapsedSeconds / expectedSeconds;
@@ -41,46 +39,34 @@ function progressAt(elapsedSeconds, expectedSeconds) {
   const extraSeconds = elapsedSeconds - expectedSeconds;
   return EXPECTED_PERCENT +
     (CEILING - EXPECTED_PERCENT) * (1 - Math.exp(-extraSeconds / SLOW_TIME_CONSTANT_SECONDS));
-
 }
-
 
 // expectedSeconds: a shorter run (no stability check) can pass its own
 // pace so the bar doesn't stop far from the end
 function AnalysisProgress({ stages = DEFAULT_STAGES, expectedSeconds = EXPECTED_SECONDS }) {
-
   const [progress, setProgress] = useState(0);
   const [label, setLabel] = useState(stages[0]);
   const startRef = useRef(null);
 
   useEffect(() => {
-
     startRef.current = Date.now();
 
     const timer = setInterval(() => {
-
       const elapsedMs = Date.now() - startRef.current;
       const elapsedSeconds = elapsedMs / 1000;
-
       setProgress(progressAt(elapsedSeconds, expectedSeconds));
-
       const normalStagesDuration = expectedSeconds * 1000;
       const stageIntervalMs = normalStagesDuration / stages.length;
 
       if (elapsedMs < normalStagesDuration) {
-
         setLabel(stages[Math.floor(elapsedMs / stageIntervalMs)]);
-
       } else {
-
         const longWaitIndex =
           Math.floor((elapsedMs - normalStagesDuration) / LONG_WAIT_INTERVAL_MS) %
           LONG_WAIT_STAGES.length;
 
         setLabel(LONG_WAIT_STAGES[longWaitIndex]);
-
       }
-
     }, TICK_MS);
 
     return () => clearInterval(timer);
@@ -89,25 +75,19 @@ function AnalysisProgress({ stages = DEFAULT_STAGES, expectedSeconds = EXPECTED_
   }, []);
 
   return (
-
     <div className="analysis-progress">
-
       <div className="analysis-progress-top">
         <span>{label}</span>
         <span className="analysis-progress-percent">{Math.round(progress)}%</span>
       </div>
-
       <div className="analysis-progress-track">
         <div
           className="analysis-progress-fill"
           style={{ width: `${progress}%` }}
         />
       </div>
-
     </div>
-
   );
-
 }
 
 export default AnalysisProgress;

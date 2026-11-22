@@ -4,7 +4,9 @@
 # ==========================================================
 
 from datetime import date
+
 from flask import Blueprint, request, jsonify
+
 from auth_guard import verified_email_required
 from database import (
     upsert_budget,
@@ -20,6 +22,7 @@ from database import (
     get_savings_goal,
     previous_month_str
 )
+
 
 budgets_bp = Blueprint("budgets", __name__)
 
@@ -63,6 +66,7 @@ def _round_to(amount, step=5):
 
 def dataset_recommended_budgets(user_id, month):
     from recommendation import recommendation_reference, commitment_references
+
     # This month's income, or last month's while this month has none
     income_month = month
     income = get_income_total(user_id, month)
@@ -94,7 +98,6 @@ def dataset_recommended_budgets(user_id, month):
     ranges = {}
 
     for category, reference in references.items():
-
         if not reference:
             continue
 
@@ -102,7 +105,6 @@ def dataset_recommended_budgets(user_id, month):
             continue
 
         median = reference.get("median", (reference["q25"] + reference["q75"]) / 2)
-
         amounts[category] = _round_to(income * float(median))
         ranges[category] = {
             "low": _round_to(income * float(reference["q25"])),
@@ -131,7 +133,6 @@ def dataset_recommended_budgets(user_id, month):
 
 @budgets_bp.route("/budgets", methods=["POST"])
 def set_budget():
-
     data = request.get_json()
 
     if not data:
@@ -168,39 +169,30 @@ def set_budget():
 
 @budgets_bp.route("/budgets", methods=["GET"])
 def view_budgets():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 
     month = request.args.get("month") or date.today().strftime("%Y-%m")
-
     budget_amounts = get_budgets(user_id, month)
-
     expenses = list_expenses(user_id, month=month)
-
     actual_totals = {}
 
     for expense in expenses:
-
         income_funded_amount, _ = split_expense_by_funding_source(expense)
-
         actual_totals[expense["category"]] = (
             actual_totals.get(expense["category"], 0) + income_funded_amount
         )
 
     categories = sorted(set(budget_amounts) | set(actual_totals))
-
     rows = []
     total_budget = 0
     total_actual = 0
 
     for category in categories:
-
         budget_amount = budget_amounts.get(category, 0)
         actual_amount = actual_totals.get(category, 0)
-
         total_budget += budget_amount
         total_actual += actual_amount
 
@@ -229,7 +221,6 @@ def view_budgets():
     # Monthly plan: income minus the savings target is what's available to spend, so the page can
     # warn when the category budgets add up to more than that.
     ensure_recurring_income_for_month(user_id, month)
-
     income = get_income_total(user_id, month)
     savings_target = get_savings_goal(user_id)
     available_to_spend = income - savings_target
@@ -250,7 +241,6 @@ def view_budgets():
 
 
 def _recommendation_fields(user_id, month):
-
     recommended = dataset_recommended_budgets(user_id, month)
 
     return {
@@ -268,14 +258,12 @@ def _recommendation_fields(user_id, month):
 
 @budgets_bp.route("/budgets", methods=["DELETE"])
 def reset_budgets():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 
     month = request.args.get("month") or date.today().strftime("%Y-%m")
-
     guard = verified_email_required(user_id)
     if guard:
         return guard
@@ -291,7 +279,6 @@ def reset_budgets():
 
 @budgets_bp.route("/budgets/history", methods=["GET"])
 def budget_history():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:

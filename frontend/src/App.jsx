@@ -21,19 +21,12 @@ import FinancialHistoryDetail from "./pages/FinancialHistoryDetail";
 import Settings from "./pages/Settings";
 import QuickAnalysis from "./pages/QuickAnalysis";
 
-
 function App() {
-
   return (
-
     <ThemeProvider>
-
       <AuthProvider>
-
         <BrowserRouter>
-
           <Routes>
-
             <Route path="/" element={<Welcome />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
@@ -41,7 +34,6 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/onboarding" element={<Onboarding />} />
-
             <Route element={<Layout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/expenses" element={<Expenses />} />
@@ -51,7 +43,6 @@ function App() {
               <Route path="/financial-history/:predictionId" element={<FinancialHistoryDetail />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/quick-analysis" element={<QuickAnalysis />} />
-
               <Route element={<AIAnalysisProvider><Outlet /></AIAnalysisProvider>}>
                 <Route path="/monthly-analysis" element={<AIAnalysis />} />
               </Route>
@@ -63,17 +54,11 @@ function App() {
             {/* Unknown or removed addresses (e.g. an old bookmark) go to the start page, which
                sends logged-in users to the dashboard. */}
             <Route path="*" element={<Navigate to="/" replace />} />
-
           </Routes>
-
         </BrowserRouter>
-
       </AuthProvider>
-
     </ThemeProvider>
-
   );
-
 }
 
 export default App;

@@ -24,7 +24,6 @@ const displayName = categoryLabel;
 
 const isCatchAll = (name) => name === "Others" || name === "Other";
 
-
 // Add/Edit form for a single Expense or Income entry, as a modal so it can be triggered from the
 // page header, a transaction row's edit icon, or the Calendar View's day panel - all three just
 // pass in different initialType/initialDate/editingExpense combinations.
@@ -38,9 +37,7 @@ function AddExpenseModal({
   onSaved,
   onCategoryCreated
 }) {
-
   const isEditing = Boolean(editingExpense);
-
   const [activeType, setActiveType] = useState(editingExpense?.type || initialType);
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -57,13 +54,10 @@ function AddExpenseModal({
     editingExpense?.funded_by_goal_id ? String(editingExpense.funded_by_goal_id) : ""
   );
   const [showMismatchConfirm, setShowMismatchConfirm] = useState(false);
-
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-
   const loadCategories = (type) => {
-
     setCategoriesLoading(true);
 
     return apiRequest(`/categories?user_id=${userId}&type=${type}`)
@@ -72,16 +66,12 @@ function AddExpenseModal({
         return data.categories;
       })
       .finally(() => setCategoriesLoading(false));
-
   };
 
   useEffect(() => {
-
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/tab-change pattern
     loadCategories(activeType).then((loadedCategories) => {
-
       if (!isEditing) {
-
         // Keep the chosen category only if it belongs to this tab;
         // switching Expense -> Income must not keep "Rent"
         setFormData((current) => ({
@@ -90,27 +80,20 @@ function AddExpenseModal({
             ? current.category
             : loadedCategories[0]?.name || ""
         }));
-
       }
-
     });
 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs whenever the active tab changes
   }, [activeType, userId]);
 
-
   const handleFormChange = (event) => {
-
     const { name, value } = event.target;
-
     setFormData({ ...formData, [name]: value });
 
     if (name === "category") {
       setShowMismatchConfirm(false);
     }
-
   };
-
 
   // Only a Completed goal's money can fund an expense - an Active/Paused goal's savings are still
   // earmarked for its own target, not spendable yet.
@@ -146,9 +129,7 @@ function AddExpenseModal({
     selectedGoal?.linked_category && selectedGoal.linked_category !== formData.category
   );
 
-
   const submitExpense = async () => {
-
     setError("");
 
     const payload = {
@@ -164,23 +145,18 @@ function AddExpenseModal({
     setSaving(true);
 
     try {
-
       if (isEditing) {
-
         await apiRequest(`/expenses/${editingExpense.expense_id}`, {
           method: "PUT",
           body: JSON.stringify(payload)
         });
-
       }
 
       else {
-
         await apiRequest("/expenses", {
           method: "POST",
           body: JSON.stringify(payload)
         });
-
       }
 
       onSaved({
@@ -192,31 +168,22 @@ function AddExpenseModal({
       if (activeType === "Expense") {
         warnIfOverBudget(formData.category, formData.expense_date.slice(0, 7));
       }
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setSaving(false);
-
     }
-
   };
-
 
   // Overspending alert: after an expense is saved, check that category's budget for the month and
   // pop up a warning at 80% used or over the limit.
   const warnIfOverBudget = (category, month) => {
-
     apiRequest(`/budgets?user_id=${userId}&month=${month}`)
       .then((data) => {
-
         const row = (data.categories || []).find((item) => item.category === category);
 
         if (!row || !(row.budget_amount > 0)) return;
@@ -237,14 +204,11 @@ function AddExpenseModal({
             text: `Heads up! You've used ${(used * 100).toFixed(1)}% of your ${label} budget this month.`
           });
         }
-
       })
       .catch(() => {});
-
   };
 
   const handleSubmit = (event) => {
-
     event.preventDefault();
 
     if (goalCategoryMismatch && !showMismatchConfirm) {
@@ -253,22 +217,14 @@ function AddExpenseModal({
     }
 
     submitExpense();
-
   };
-
 
   const handleCategoryCreated = (newCategory) => {
-
     setCategories((current) => [...current, newCategory]);
-
     setFormData((current) => ({ ...current, category: newCategory.name }));
-
     setShowCreateCategory(false);
-
     onCategoryCreated?.(newCategory);
-
   };
-
 
   const sortedCategories = [...categories].sort((a, b) => {
     if (isCatchAll(a.name)) return 1;
@@ -276,13 +232,9 @@ function AddExpenseModal({
     return displayName(a.name).localeCompare(displayName(b.name));
   });
 
-
   return (
-
     <div className="modal-overlay" onClick={onClose}>
-
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
-
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -291,11 +243,8 @@ function AddExpenseModal({
           </span>
           {isEditing ? `Edit ${activeType}` : `Add ${activeType}`}
         </h3>
-
         {!isEditing && (
-
           <div className="transaction-type-tabs">
-
             <button
               type="button"
               className={`transaction-type-tab ${activeType === "Expense" ? "transaction-type-tab-active" : ""}`}
@@ -303,7 +252,6 @@ function AddExpenseModal({
             >
               Expense
             </button>
-
             <button
               type="button"
               className={`transaction-type-tab ${activeType === "Income" ? "transaction-type-tab-active" : ""}`}
@@ -311,17 +259,12 @@ function AddExpenseModal({
             >
               Income
             </button>
-
           </div>
-
         )}
 
         <form onSubmit={handleSubmit}>
-
           <div className="form-group">
-
             <label htmlFor="modal_expense_date">Date</label>
-
             <input
               id="modal_expense_date"
               type="date"
@@ -330,17 +273,13 @@ function AddExpenseModal({
               onChange={handleFormChange}
               required
             />
-
           </div>
-
           <div className="form-group">
-
             <label htmlFor="modal_category">Category</label>
 
             {/* The browser's dropdown list itself can only show text, so the chosen category's
                icon sits inside the closed box. */}
             <div className="select-with-icon">
-
             {formData.category && <CategoryIcon category={formData.category} size={26} />}
 
             <select
@@ -356,17 +295,12 @@ function AddExpenseModal({
                   {displayName(category.name)}
                 </option>
               ))}
-
             </select>
-
             </div>
-
             {formData.category && (
               <p className="form-hint">{categoryHint(formData.category)}</p>
             )}
-
           </div>
-
           <button
             type="button"
             className="create-category-button"
@@ -375,7 +309,6 @@ function AddExpenseModal({
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Create Category
           </button>
-
           <CurrencyField
             id="modal_amount"
             name="amount"
@@ -384,11 +317,8 @@ function AddExpenseModal({
             onChange={handleFormChange}
             required
           />
-
           {availableGoals.length === 1 && (
-
             <label className="paid-from-savings-toggle">
-
               <input
                 type="checkbox"
                 checked={Boolean(selectedGoal)}
@@ -397,24 +327,17 @@ function AddExpenseModal({
                   setShowMismatchConfirm(false);
                 }}
               />
-
               <span>
                 Use my {availableGoals[0].name} savings{" "}
                 for this expense ({formatCurrency(availableGoals[0].saved_amount)} available)
               </span>
-
             </label>
-
           )}
 
           {availableGoals.length > 1 && (
-
             <div className="paid-from-savings-toggle paid-from-savings-picker">
-
               <div className="form-group">
-
                 <label htmlFor="modal_fundingGoal">Use Savings Goal for this expense</label>
-
                 <select
                   id="modal_fundingGoal"
                   value={fundingGoalId}
@@ -430,16 +353,12 @@ function AddExpenseModal({
                     </option>
                   ))}
                 </select>
-
               </div>
-
               <span>
                 Use money you saved earlier for this expense. It will
                 not be deducted from your current monthly income.
               </span>
-
             </div>
-
           )}
 
           {activeType === "Expense" && hasLockedGoals && !selectedGoal && (
@@ -453,24 +372,19 @@ function AddExpenseModal({
           )}
 
           {selectedGoal && fundingAmount > 0 && (
-
             <div className="funding-goal-breakdown">
-
               <div className="funding-goal-breakdown-row">
                 <span>{selectedGoal.name} savings</span>
                 <span>{formatCurrency(selectedGoal.saved_amount)}</span>
               </div>
-
               <div className="funding-goal-breakdown-row">
                 <span>Used from savings</span>
                 <span>-{formatCurrency(plannedFundedAmount)}</span>
               </div>
-
               <div className="funding-goal-breakdown-row funding-goal-breakdown-total">
                 <span>Remaining goal money</span>
                 <span>{formatCurrency(selectedGoal.saved_amount - plannedFundedAmount)}</span>
               </div>
-
               {fundingShortfall > 0 && (
                 <p className="funding-goal-split-note">
                   <span className="material-symbols-outlined inline-icon inline-icon-inherit" aria-hidden="true">warning</span>{" "}{selectedGoal.name} only has {formatCurrency(selectedGoal.saved_amount)}{" "}
@@ -478,19 +392,14 @@ function AddExpenseModal({
                   your current income.
                 </p>
               )}
-
             </div>
-
           )}
 
           {goalCategoryMismatch && showMismatchConfirm && (
-
             <div className="goal-mismatch-warning">
-
               <p className="goal-mismatch-warning-title">
                 <span className="material-symbols-outlined inline-icon inline-icon-inherit" aria-hidden="true">warning</span> Different from goal purpose
               </p>
-
               <p className="goal-mismatch-warning-text">
                 This expense is categorised as <strong>{displayName(formData.category)}</strong>,
                 while {selectedGoal.name} was created for{" "}
@@ -498,9 +407,7 @@ function AddExpenseModal({
                 reduce the available balance from {formatCurrency(selectedGoal.saved_amount)} to{" "}
                 {formatCurrency(Math.max(selectedGoal.saved_amount - plannedFundedAmount, 0))}.
               </p>
-
               <div className="goal-mismatch-warning-actions">
-
                 <button
                   type="button"
                   className="predict-button secondary-button"
@@ -508,7 +415,6 @@ function AddExpenseModal({
                 >
                   Cancel
                 </button>
-
                 <button
                   type="button"
                   className="predict-button"
@@ -520,17 +426,12 @@ function AddExpenseModal({
                 >
                   {saving ? "Saving..." : "Continue"}
                 </button>
-
               </div>
-
             </div>
-
           )}
 
           <div className="form-group">
-
             <label htmlFor="modal_description">Description</label>
-
             <input
               id="modal_description"
               type="text"
@@ -539,13 +440,10 @@ function AddExpenseModal({
               onChange={handleFormChange}
               placeholder="Optional note"
             />
-
           </div>
-
           {error && <p className="form-error">{error}</p>}
 
           <div className="modal-actions">
-
             <button
               type="button"
               className="predict-button secondary-button"
@@ -554,32 +452,22 @@ function AddExpenseModal({
             >
               Cancel
             </button>
-
             <button type="submit" className="predict-button" disabled={saving}>
               {saving ? "Saving..." : isEditing ? "Save Changes" : `+ Add ${activeType}`}
             </button>
-
           </div>
-
         </form>
-
         {showCreateCategory && (
-
           <CreateCategoryModal
             userId={userId}
             type={activeType}
             onClose={() => setShowCreateCategory(false)}
             onCreated={handleCategoryCreated}
           />
-
         )}
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default AddExpenseModal;

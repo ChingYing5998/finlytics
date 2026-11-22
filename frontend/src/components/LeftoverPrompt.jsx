@@ -7,7 +7,6 @@ import CurrencyField from "./CurrencyField";
 import { goalSymbol } from "./categorySymbols";
 import { keptKey, laterKey, leftoverReminderActive, todayStr, writeStorage } from "./leftoverReminder";
 
-
 // Exact amount with cents, e.g. RM5,999.51
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -22,7 +21,6 @@ const lastDayOf = (month) => {
 // Reminds the user about money left over from earlier months (their available balance at the start
 // of this month) and lets them move it into a savings goal, so it counts as saved.
 function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, onHide, onMoved }) {
-
   const activeGoals = goals.filter((goal) => goal.status === "Active");
   const navigate = useNavigate();
 
@@ -68,7 +66,6 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
   }
 
   const handleMove = async () => {
-
     const value = Number(amount);
 
     if (!goalId || !(value > 0)) {
@@ -86,7 +83,6 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
     setError("");
 
     try {
-
       await apiRequest(`/savings-goals/${goalId}/contribute`, {
         method: "POST",
         body: JSON.stringify({
@@ -102,7 +98,6 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
       writeStorage(keptKey(userId, currentMonth), "1");
       setMessage(`${formatCurrency(value)} moved to ${goal?.name || "your goal"}.`);
       onMoved?.();
-
     }
     catch (err) {
       setError(err.message);
@@ -110,19 +105,14 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
     finally {
       setSaving(false);
     }
-
   };
 
   return (
-
     <div className="leftover-card">
-
       <div className="leftover-header">
-
         <span className="leftover-header-icon">
           <span className="material-symbols-outlined" aria-hidden="true">savings</span>
         </span>
-
         <div className="leftover-header-text">
           <p className="leftover-title">Money left over from previous months</p>
           <p className="leftover-text">
@@ -131,21 +121,13 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
             month&apos;s analysis.
           </p>
         </div>
-
         <p className="leftover-amount">{formatCurrency(leftover)}</p>
-
       </div>
-
       {activeGoals.length > 0 ? (
-
         <>
-
           <p className="leftover-step">Choose a goal</p>
-
           <div className="leftover-goal-grid" role="radiogroup" aria-label="Savings goal">
-
             {activeGoals.map((goal) => {
-
               const selected = Number(goalId) === goal.goal_id;
 
               return (
@@ -171,7 +153,6 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
                   )}
                 </button>
               );
-
             })}
 
             <button
@@ -182,18 +163,14 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
               <span className="material-symbols-outlined" aria-hidden="true">add</span>
               <span className="leftover-goal-name">New goal</span>
             </button>
-
           </div>
-
           <div className="leftover-move-row">
-
             <CurrencyField
               id="leftoverAmount"
               label="Amount to move"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
             />
-
             <button
               type="button"
               className="predict-button leftover-move-button"
@@ -202,19 +179,14 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
             >
               {saving ? "Moving..." : "Move to Goal"}
             </button>
-
           </div>
-
         </>
-
       ) : (
-
         <div className="leftover-move-row">
           <Link to="/savings-goals?new=1" className="predict-button leftover-move-button">
             Create a Savings Goal
           </Link>
         </div>
-
       )}
 
       {error && <p className="form-error">{error}</p>}
@@ -232,11 +204,8 @@ function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, 
           Keep it as balance
         </button>
       </div>
-
     </div>
-
   );
-
 }
 
 export default LeftoverPrompt;

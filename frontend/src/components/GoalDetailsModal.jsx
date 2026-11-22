@@ -4,7 +4,6 @@ import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import { GoalIcon } from "./CategoryIcon";
 
-
 const FREQUENCY_UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
 
 const displayName = (name) => name.replace(/_/g, " ");
@@ -24,18 +23,14 @@ const formatDate = (isoDate) =>
     year: "numeric"
   });
 
-
 function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
-
   const [contributions, setContributions] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-
     apiRequest(`/savings-goals/${goal.goal_id}/contributions?user_id=${userId}`)
       .then((data) => setContributions(data.contributions))
       .catch((err) => setError(err.message));
-
   }, [goal.goal_id, userId]);
 
   // total_contributed only ever grows (it ignores withdrawals), so progress/"goal reached" is
@@ -43,7 +38,6 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
   const totalContributed = goal.total_contributed ?? goal.saved_amount;
   const totalUsed = goal.total_used ?? 0;
   const hasUsage = totalUsed > 0;
-
   const remaining = Math.max(goal.target_amount - totalContributed, 0);
 
   const progress = goal.target_amount > 0
@@ -53,7 +47,6 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
   // The date the running total of contributions first reached the target - distinct from Target
   // Date (when the user meant to reach it by).
   const reachedDate = (() => {
-
     if (!contributions || goal.target_amount <= 0 || totalContributed < goal.target_amount) {
       return null;
     }
@@ -65,17 +58,14 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
     let running = 0;
 
     for (const contribution of chronological) {
-
       running += contribution.amount;
 
       if (running >= goal.target_amount) {
         return contribution.contribution_date;
       }
-
     }
 
     return null;
-
   })();
 
   const reachedEarly = Boolean(
@@ -83,30 +73,22 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
   );
 
   return (
-
     <div className="modal-overlay" onClick={onClose}>
-
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
-
         <h3 className="goal-modal-title"><GoalIcon emoji={goal.icon} size={32} />{goal.name}</h3>
-
         <div className="goal-details-summary">
-
           <div className="goal-details-summary-row">
             <span>Target</span>
             <span>{formatCurrency(goal.target_amount)}</span>
           </div>
-
           <div className="goal-details-summary-row">
             <span>Goal Reached</span>
             <span>{(progress * 100).toFixed(1)}%</span>
           </div>
-
           <div className="goal-details-summary-row">
             <span>{hasUsage ? <><span className="material-symbols-outlined inline-icon" aria-hidden="true">savings</span> Originally Saved</> : "Saved"}</span>
             <span>{formatCurrency(totalContributed)}</span>
           </div>
-
           {hasUsage && (
             <div className="goal-details-summary-row">
               <span>Used</span>
@@ -125,7 +107,6 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
             <span>Remaining To Save</span>
             <span>{formatCurrency(remaining)}</span>
           </div>
-
           {reachedDate && (
             <div className="goal-details-summary-row">
               <span>{reachedEarly ? "Completed Early" : "Completed"}</span>
@@ -163,37 +144,26 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
               <span>{goal.status}</span>
             </div>
           )}
-
         </div>
-
         <p className="form-hint form-hint-with-icon goal-details-edit-hint">
           <span className="material-symbols-outlined" aria-hidden="true">info</span>
           <span>You can change the target, date and monthly amount with Edit on the goal card.</span>
         </p>
-
         <p className="flag-card-label goal-details-history-label">
           Goal Activity
         </p>
-
         {error && <p className="form-error">{error}</p>}
 
         {!contributions ? (
-
           <p className="section-description">Loading...</p>
-
         ) : contributions.length === 0 ? (
-
           <p className="section-description">
             No activity yet. Add money to start tracking your savings
             progress.
           </p>
-
         ) : (
-
           <>
-
             <table className="data-table">
-
               <thead>
                 <tr>
                   <th>Date</th>
@@ -201,14 +171,11 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
                   <th>Type</th>
                 </tr>
               </thead>
-
               <tbody>
                 {contributions.map((contribution) => {
-
                   const isWithdrawal = contribution.amount < 0;
 
                   return (
-
                     <tr key={contribution.contribution_id}>
                       <td>{formatDate(contribution.contribution_date)}</td>
                       <td className={isWithdrawal ? "value-negative" : "value-positive"}>
@@ -217,26 +184,18 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
                       </td>
                       <td>{formatTypeLabel(contribution.type)}</td>
                     </tr>
-
                   );
-
                 })}
               </tbody>
-
             </table>
-
             <p className="goal-details-total">
               {hasUsage ? "Available" : "Total Saved"} <strong>{formatCurrency(goal.saved_amount)}</strong>
             </p>
-
           </>
-
         )}
 
         {goal.status !== "Closed" && (
-
           <div className="goal-details-lifecycle-actions">
-
             <button
               type="button"
               className="predict-button goal-details-add-money"
@@ -244,13 +203,10 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
             >
               {goal.status === "Completed" ? "+ Add More Money" : "+ Add Money"}
             </button>
-
           </div>
-
         )}
 
         <div className="modal-actions">
-
           <button
             type="button"
             className="predict-button secondary-button"
@@ -258,15 +214,10 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
           >
             Close
           </button>
-
         </div>
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default GoalDetailsModal;

@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import { formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
 
-
 const MONTH_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
@@ -13,10 +12,8 @@ const shortMonthLabel = (monthStr) => {
   return MONTH_SHORT[month - 1];
 };
 
-
 // Shared by Dashboard and Financial History.
 function IncomeExpensesChart({ monthlySummary, compact = false }) {
-
   const [activeBar, setActiveBar] = useState(null);
 
   const hasAnyData = monthlySummary.some(
@@ -39,16 +36,13 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
   };
 
   return (
-
     <>
-
       <div
         className={`trend-bar-chart ${compact ? "trend-bar-chart-sm" : ""}`}
         onClick={() => setActiveBar(null)}
       >
 
         {monthlySummary.map((entry) => {
-
           const hasData = entry.income > 0 || entry.total_expenses > 0;
           const monthLabel = formatMonthLabel(entry.month);
           const incomeKey = `${entry.month}-income`;
@@ -58,13 +52,9 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
             : null;
 
           return (
-
             <div className={`trend-bar-group ${hasData ? "" : "trend-bar-group-empty"}`} key={entry.month}>
-
               {hasData ? (
-
                 <div className="trend-bar-pair">
-
                   <div
                     className="trend-bar-wrap"
                     onMouseEnter={() => setActiveBar(incomeKey)}
@@ -76,7 +66,6 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
                       className="trend-bar trend-bar-income"
                       style={{ height: `${(entry.income / maxValue) * 100}%` }}
                     />
-
                     {activeBar === incomeKey && (
                       <div className="trend-bar-tooltip">
                         <p className="trend-bar-tooltip-month">{monthLabel}</p>
@@ -87,9 +76,7 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
                         </p>
                       </div>
                     )}
-
                   </div>
-
                   <div
                     className="trend-bar-wrap"
                     onMouseEnter={() => setActiveBar(expenseKey)}
@@ -101,7 +88,6 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
                       className="trend-bar trend-bar-expense"
                       style={{ height: `${(entry.total_expenses / maxValue) * 100}%` }}
                     />
-
                     {activeBar === expenseKey && (
                       <div className="trend-bar-tooltip">
                         <p className="trend-bar-tooltip-month">{monthLabel}</p>
@@ -117,36 +103,23 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
                         )}
                       </div>
                     )}
-
                   </div>
-
                 </div>
-
               ) : (
-
                 <div className="trend-bar-nodata" title={`No data for ${monthLabel}`}>—</div>
-
               )}
 
               <span className="trend-bar-label">{shortMonthLabel(entry.month)}</span>
-
             </div>
-
           );
-
         })}
-
       </div>
-
       <div className="trend-chart-legend">
         <span><span className="trend-legend-dot trend-legend-dot-income" /> Income</span>
         <span><span className="trend-legend-dot trend-legend-dot-expense" /> Expenses</span>
       </div>
-
     </>
-
   );
-
 }
 
 export default IncomeExpensesChart;

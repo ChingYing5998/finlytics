@@ -5,7 +5,6 @@ import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CurrencyField from "./CurrencyField";
 import { goalSymbol } from "./categorySymbols";
 
-
 const ICON_CHOICES = [
   "🎯", "✈️", "🏠", "🚗", "🎓", "💍", "👶", "🏥",
   "💻", "📱", "🎉", "🛡️", "🐾", "🏖️", "🎁", "📦"
@@ -45,7 +44,6 @@ const currentMonth = () => {
 // Whole months from today through the target month, inclusive of the target month itself (so "this
 // month" as a target still gives at least 1, never 0 or negative).
 const monthsUntil = (targetDateStr) => {
-
   if (!targetDateStr) return null;
 
   const [targetYear, targetMonth] = targetDateStr.split("-").map(Number);
@@ -57,12 +55,9 @@ const monthsUntil = (targetDateStr) => {
     1;
 
   return Math.max(months, 1);
-
 };
 
-
 function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarget = 0, unassignedTarget = 0, startFlexible = false, onClose, onSaved }) {
-
   // initialName comes from a goal type picked during onboarding (e.g. "Emergency Fund"), so the
   // new goal starts with that name and icon.
   const suggestedIcon = GOAL_NAME_SUGGESTIONS.find(
@@ -128,11 +123,8 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
     ? initialGoal.contribution_amount
     : liveSuggestion;
 
-
   const handleSubmit = async (event) => {
-
     event.preventDefault();
-
     const trimmedName = name.trim();
 
     if (!trimmedName) {
@@ -151,7 +143,6 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
     }
 
     if (!isFullyReached) {
-
       if (!targetDate) {
         setError("Please choose a target date.");
         return;
@@ -161,7 +152,6 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
         setError("Please choose a target date to calculate the required contribution.");
         return;
       }
-
     }
 
     setSaving(true);
@@ -179,25 +169,20 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
     };
 
     try {
-
       if (isEditing) {
-
         await apiRequest(`/savings-goals/${initialGoal.goal_id}`, {
           method: "PUT",
           body: JSON.stringify(payload)
         });
-
       }
 
       else {
-
         const created = await apiRequest("/savings-goals", {
           method: "POST",
           body: JSON.stringify(payload)
         });
 
         if (hasExistingSavings && Number(existingSavingsAmount) > 0) {
-
           await apiRequest(`/savings-goals/${created.goal_id}/contribute`, {
             method: "POST",
             body: JSON.stringify({
@@ -207,35 +192,24 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
               type: "Initial"
             })
           });
-
         }
-
       }
 
       onSaved();
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setSaving(false);
-
     }
-
   };
 
   return (
-
     <div className="modal-overlay" onClick={onClose}>
-
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
-
         <h3>{isEditing ? "Edit Savings Goal" : "New Savings Goal"}</h3>
 
         {/* How much of the monthly savings target is still free for a new goal, so goals don't
@@ -249,11 +223,8 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
         )}
 
         <form onSubmit={handleSubmit}>
-
           <div className="form-group">
-
             <label htmlFor="goalName">Goal Name</label>
-
             <input
               id="goalName"
               type="text"
@@ -262,17 +233,11 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
               placeholder="e.g. Japan Trip"
               autoFocus
             />
-
           </div>
-
           <div className="form-group">
-
             <label>What you're saving towards:</label>
-
             <div className="goal-name-suggestions">
-
               {GOAL_NAME_SUGGESTIONS.map((suggestion) => (
-
                 <button
                   key={suggestion.name}
                   type="button"
@@ -286,21 +251,13 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                 >
                   {suggestion.name}
                 </button>
-
               ))}
-
             </div>
-
           </div>
-
           <div className="form-group">
-
             <label>Icon</label>
-
             <div className="icon-picker-grid">
-
               {ICON_CHOICES.map((choice) => (
-
                 <button
                   key={choice}
                   type="button"
@@ -310,13 +267,9 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                 >
                   <span className="material-symbols-outlined">{goalSymbol(choice)}</span>
                 </button>
-
               ))}
-
             </div>
-
           </div>
-
           <CurrencyField
             id="targetAmount"
             label="Target Amount"
@@ -327,36 +280,25 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
             }}
             required
           />
-
           {isEditing && (
-
             <div className="form-group">
               <label>Already Saved</label>
               <p className="modal-readonly-value">{formatCurrency(alreadySaved)}</p>
             </div>
-
           )}
 
           {!isEditing && (
-
             <>
-
               <label className="paid-from-savings-toggle">
-
                 <input
                   type="checkbox"
                   checked={hasExistingSavings}
                   onChange={(event) => setHasExistingSavings(event.target.checked)}
                 />
-
                 <span>I already have savings for this goal</span>
-
               </label>
-
               {hasExistingSavings && (
-
                 <>
-
                   <CurrencyField
                     id="existingSavingsAmount"
                     label="Amount Already Saved"
@@ -364,11 +306,8 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                     onChange={(event) => setExistingSavingsAmount(event.target.value)}
                     required
                   />
-
                   <div className="form-group">
-
                     <label htmlFor="existingSavingsDate">Date Already Saved</label>
-
                     <input
                       id="existingSavingsDate"
                       type="date"
@@ -376,31 +315,20 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                       onChange={(event) => setExistingSavingsDate(event.target.value)}
                       required
                     />
-
                   </div>
-
                 </>
-
               )}
-
             </>
-
           )}
 
           {isFullyReached ? (
-
             <p className="section-description goal-already-reached">
               <span className="material-symbols-outlined inline-icon inline-icon-inherit" aria-hidden="true">check_circle</span> Goal already reached
             </p>
-
           ) : (
-
             <>
-
               <div className="form-group">
-
                 <label htmlFor="targetDate">Target Date</label>
-
                 <input
                   id="targetDate"
                   type="month"
@@ -411,13 +339,9 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                   }}
                   required
                 />
-
               </div>
-
               <div className="form-group">
-
                 <label>How will you save?</label>
-
                 <div className="spending-type-toggle goal-plan-toggle">
                   <label className="spending-type-option">
                     <input
@@ -438,21 +362,16 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                     <span>Only when I have extra money</span>
                   </label>
                 </div>
-
                 {flexible && (
                   <p className="form-hint">
                     No fixed amount: add money with Add Money whenever you have some left over.
                     This goal gets no monthly reminders and isn&apos;t part of your monthly savings target.
                   </p>
                 )}
-
               </div>
-
               {!flexible && (
               <div className="form-group">
-
                 <label htmlFor="contributionFrequency">Contribution Frequency</label>
-
                 <select
                   id="contributionFrequency"
                   value={frequency}
@@ -465,12 +384,10 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                   <option value="Weekly">Weekly</option>
                   <option value="Daily">Daily</option>
                 </select>
-
               </div>
               )}
 
               {!flexible && requiredContribution !== null && targetAmount && (
-
                 <p className="section-description">
                   You need approximately{" "}
                   <strong>
@@ -479,17 +396,13 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                   to reach {formatCurrency(targetAmount)} by{" "}
                   {formatMonthLabel(targetDate)}.
                 </p>
-
               )}
-
             </>
-
           )}
 
           {error && <p className="form-error">{error}</p>}
 
           <div className="modal-actions">
-
             <button
               type="button"
               className="predict-button secondary-button"
@@ -498,21 +411,14 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
             >
               Cancel
             </button>
-
             <button type="submit" className="predict-button" disabled={saving}>
               {saving ? "Saving..." : isEditing ? "Save Changes" : "Create Goal"}
             </button>
-
           </div>
-
         </form>
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default CreateSavingsGoalModal;

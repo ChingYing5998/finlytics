@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../api";
 import { BEHAVIOUR_META, formatMonthLabel } from "../pages/aiAnalysisShared";
 
-
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const shortMonth = (month) => MONTH_SHORT[Number(month.split("-")[1]) - 1];
@@ -24,10 +23,8 @@ const WIDTH = 520;
 const HEIGHT = 210;
 const PAD = { left: 44, right: 16, top: 24, bottom: 28 };
 
-
 // One summary sentence from the user's own months
 function describeProgress(months, range) {
-
   const withRate = months.filter((entry) => entry.savings_rate !== null);
 
   if (withRate.length === 0) {
@@ -36,9 +33,7 @@ function describeProgress(months, range) {
 
   const latest = withRate[withRate.length - 1];
   const lowest = withRate.reduce((low, entry) => (entry.savings_rate < low.savings_rate ? entry : low));
-
   let sentence = `In ${formatMonthLabel(latest.month)}, you saved ${money(latest.savings_rate * latest.income)}, which is ${percent(latest.savings_rate)} of your income.`;
-
   const rangeText = `${percent1(range.q25)} to ${percent1(range.q75)} of their income`;
 
   if (latest.savings_rate > range.q75) {
@@ -54,12 +49,9 @@ function describeProgress(months, range) {
   }
 
   return sentence;
-
 }
 
-
 function SavingsRateChart({ months, range }) {
-
   const [hovered, setHovered] = useState(null);
 
   // Top of the chart: the next 5% step above the highest value
@@ -68,10 +60,8 @@ function SavingsRateChart({ months, range }) {
   const plotWidth = WIDTH - PAD.left - PAD.right;
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
   const step = months.length > 1 ? plotWidth / (months.length - 1) : 0;
-
   const x = (index) => PAD.left + (months.length > 1 ? index * step : plotWidth / 2);
   const y = (rate) => PAD.top + plotHeight - (rate / maxRate) * plotHeight;
-
   const tickStep = maxRate > 0.5 ? 0.1 : 0.05;
   const ticks = Array.from(
     { length: Math.round(maxRate / tickStep) + 1 },
@@ -90,11 +80,8 @@ function SavingsRateChart({ months, range }) {
   const hoveredEntry = hovered !== null ? months[hovered] : null;
 
   return (
-
     <div className="progress-chart" onMouseLeave={() => setHovered(null)}>
-
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Savings rate by month">
-
         {ticks.map((tick) => (
           <g key={tick}>
             <line className="progress-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} />
@@ -110,9 +97,7 @@ function SavingsRateChart({ months, range }) {
           y={y(range.q75)}
           height={y(range.q25) - y(range.q75)}
         />
-
         <path className="progress-line" d={segments.join(" ")} />
-
         {months.map((entry, index) => (
           <g key={entry.month}>
             <text className="progress-axis" x={x(index)} y={HEIGHT - 8} textAnchor="middle">
@@ -137,9 +122,7 @@ function SavingsRateChart({ months, range }) {
             />
           </g>
         ))}
-
       </svg>
-
       {hoveredEntry && (
         <div
           className="progress-tooltip"
@@ -170,27 +153,20 @@ function SavingsRateChart({ months, range }) {
           Healthy users usually save {percent1(range.q25)} to {percent1(range.q75)}
         </span>
       </div>
-
     </div>
-
   );
-
 }
-
 
 // "Your Progress" on the Dashboard: savings rate per month compared with healthy users in the
 // dataset, and each month's Monthly Analysis result.
 function ProgressSection({ userId }) {
-
   const [months, setMonths] = useState(6);
   const [data, setData] = useState(null);
 
   useEffect(() => {
-
     apiRequest(`/financial-progress?user_id=${userId}&months=${months}`)
       .then(setData)
       .catch(() => setData(null));
-
   }, [userId, months]);
 
   if (!data) return null;
@@ -201,11 +177,8 @@ function ProgressSection({ userId }) {
   });
 
   return (
-
     <section className="progress-section">
-
       <div className="progress-section-header">
-
         <div>
           <h2>
             <span className="section-icon-badge section-icon-badge-accent">
@@ -215,7 +188,6 @@ function ProgressSection({ userId }) {
           </h2>
           <p className="section-description">How your saving and spending behaviour has changed over time.</p>
         </div>
-
         <select
           className="trend-months-select"
           value={months}
@@ -226,11 +198,8 @@ function ProgressSection({ userId }) {
           <option value={6}>Last 6 Months</option>
           <option value={12}>Last 12 Months</option>
         </select>
-
       </div>
-
       <div className="progress-cards">
-
         <div className="card">
           <h3>Savings rate by month</h3>
           <p className="section-description">
@@ -238,12 +207,9 @@ function ProgressSection({ userId }) {
           </p>
           <SavingsRateChart months={data.months} range={data.healthy_range} />
         </div>
-
         <div className="card">
-
           <h3>Spending behaviour history</h3>
           <p className="section-description">Result of each Monthly Analysis.</p>
-
           <div className="progress-history">
             {data.months.map((entry) => {
               const meta = BEHAVIOUR_META[entry.spending_behaviour];
@@ -262,7 +228,6 @@ function ProgressSection({ userId }) {
               );
             })}
           </div>
-
           <div className="progress-counts">
             {Object.entries(counts).map(([behaviour, count]) => (
               <div key={behaviour}>
@@ -271,20 +236,14 @@ function ProgressSection({ userId }) {
               </div>
             ))}
           </div>
-
           <p className="progress-summary">
             <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
             {describeProgress(data.months, data.healthy_range)}
           </p>
-
         </div>
-
       </div>
-
     </section>
-
   );
-
 }
 
 export default ProgressSection;

@@ -13,6 +13,7 @@ import sqlite3
 import sys
 from datetime import datetime
 
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_PATH = os.path.join(BASE_DIR, "finance.db")
 
@@ -24,6 +25,7 @@ def main():
     if not os.path.exists(DATABASE_PATH):
         print(f"No database found at {DATABASE_PATH}")
         return
+
     user_id = int(sys.argv[1]) if len(sys.argv) > 1 else None
     who = f"user {user_id}" if user_id else "ALL users"
     answer = input(f"Delete the spending analysis history of {who}? Type YES to continue: ")
@@ -34,9 +36,9 @@ def main():
     backup = os.path.join(BASE_DIR, f"finance_backup_{datetime.now():%Y%m%d_%H%M%S}.db")
     shutil.copyfile(DATABASE_PATH, backup)
     print(f"Backup saved: {backup}")
-
     connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
+
     if user_id:
         ids = [row[0] for row in cursor.execute(
             "SELECT prediction_id FROM predictions WHERE user_id = ?", (user_id,)
@@ -53,12 +55,14 @@ def main():
             cursor.execute("DELETE FROM sqlite_sequence WHERE name = ?", (table,))
 
     connection.commit()
+
     for table in ANALYSIS_TABLES:
         count = cursor.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         print(f"  {table}: {count} rows left")
 
     connection.close()
     print("Done. Expenses, budgets, categories, goals and settings were kept.")
+
 
 if __name__ == "__main__":
     main()

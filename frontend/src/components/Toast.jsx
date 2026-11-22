@@ -7,11 +7,9 @@ import { TOAST_EVENT } from "./toastEvents";
 const TONE_ICONS = { danger: "error", warning: "warning", success: "check_circle", accent: "info" };
 
 function Toast() {
-
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
-
     let timer = null;
 
     const handle = (event) => {
@@ -26,7 +24,6 @@ function Toast() {
       window.removeEventListener(TOAST_EVENT, handle);
       clearTimeout(timer);
     };
-
   }, []);
 
   if (!toast) return null;
@@ -42,7 +39,6 @@ function Toast() {
       </button>
     </div>
   );
-
 }
 
 export default Toast;

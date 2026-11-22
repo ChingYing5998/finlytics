@@ -67,25 +67,21 @@ const categoryShapDriver = (item) => {
 
 // Names which goal(s) paid for a category's savings-funded spending.
 const describeSavingsFundedGoals = (goals) => {
-
   if (!goals || goals.length === 0) return "savings";
 
   if (goals.length === 1) return `${goals[0].name} savings`;
 
   return `${goals.length} savings goals`;
-
 };
 
 // Badge shown on each compact category tile in "Your Spending Categories".
 const categoryTileBadge = (item) => {
-
   if (item.status === "Reduce") return { label: "Above Your Usual Range", className: "category-tile-badge-danger" };
   if (item.status === "Review") return { label: "Worth Reviewing", className: "category-tile-badge-warning" };
   if (item.status === "No Reference Range") return { label: "No Usual Range to Compare", className: "category-tile-badge-neutral" };
   if (item.level === "Low") return { label: "Below Your Usual Range", className: "category-tile-badge-neutral" };
 
   return { label: "Within Your Usual Range", className: "category-tile-badge-success" };
-
 };
 
 // Shared by Recommendations (a live result, with "Try Suggested Plan" and Before/After) and
@@ -102,7 +98,6 @@ function RecommendationsBody({
   onPredictPlan = null,
   predictingPlan = false
 }) {
-
   // null | "preview" | "simulate" | "confirm" - which step of the suggested-plan modal is showing,
   // if any.
   const [planModalStep, setPlanModalStep] = useState(null);
@@ -244,7 +239,6 @@ function RecommendationsBody({
     : null;
 
   const buildCategoryCard = (item) => {
-
     const meta = categoryDisplay(item.category);
     const goal = item.linked_goal;
     const savingsFunded = savingsFundedFor(item);
@@ -340,7 +334,6 @@ function RecommendationsBody({
         redirected: item.redirected_amount
       } : null
     };
-
   };
 
   const FEATURE_CARD_META = {
@@ -396,7 +389,6 @@ function RecommendationsBody({
   };
 
   const buildFeatureCard = (feature) => {
-
     const level = result.feature_levels?.[feature] || "Typical";
     const concern = level === CONCERN_LEVEL[feature];
     const meta = { ...FEATURE_CARD_META[feature], ...(concern ? FEATURE_CARD_META[feature][level] : {}) };
@@ -448,7 +440,6 @@ function RecommendationsBody({
       recommendationText: meta.recommendationText,
       footer: null
     };
-
   };
 
   const allRecommendationCards = [
@@ -503,7 +494,6 @@ function RecommendationsBody({
   const withinRangeCount = result.spending_plan.categories.filter((item) => item.status === "Maintain").length;
   const specialNoteCount = result.spending_plan.categories.filter((item) => !item.has_reference_range).length;
 
-
   // Only categories with spending: an RM0 category would otherwise be labelled "Below Your Usual
   // Range", which is misleading.
   const spentCategories = result.spending_plan.categories.filter((item) => item.amount > 0);
@@ -511,17 +501,14 @@ function RecommendationsBody({
     ? spentCategories
     : spentCategories.slice(0, 6);
 
-
   // Only ever writes category budgets + the monthly savings target.
   const handleApplyToBudget = async () => {
-
     if (!userId || reducibleCategories.length === 0) return;
 
     setApplyingBudget(true);
     setApplyBudgetError("");
 
     try {
-
       await Promise.all(budgetItems(reducibleCategories).map((item) =>
         apiRequest("/budgets", {
           method: "POST",
@@ -547,48 +534,35 @@ function RecommendationsBody({
       // Show a success screen with a button to that month's budget, instead of just closing (the
       // message was easy to miss).
       setPlanModalStep("done");
-
     }
 
     catch (err) {
-
       setApplyBudgetError(`Could not apply to budget: ${err.message}`);
-
     }
 
     finally {
-
       setApplyingBudget(false);
-
     }
-
   };
 
-
   return (
-
     <>
-
       {showHeader && (
         <AnalysisPeriodHeader result={result} month={month} />
       )}
-
 
       {/* =================================================
           Overview
           ================================================= */}
 
       <div className="result-section">
-
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">analytics</span>
           </span>
           Overview
         </h3>
-
         <div className="recommendations-overview-grid">
-
           {[
             {
               tone: "danger",
@@ -612,7 +586,6 @@ function RecommendationsBody({
               hint: "Not enough data to compare against, or paid from savings."
             }
           ].map((tile) => (
-
             <div className={`overview-tile overview-tile-${tile.tone}`} key={tile.tone} title={tile.hint}>
               <span className="overview-tile-icon" aria-hidden="true">
                 <span className="material-symbols-outlined">{tile.icon}</span>
@@ -622,43 +595,31 @@ function RecommendationsBody({
                 <span className="overview-tile-label">{tile.label}</span>
               </span>
             </div>
-
           ))}
-
         </div>
-
       </div>
-
 
       {/* =================================================
           Unnecessary Spending
           ================================================= */}
 
       {wantItems.length > 0 && (
-
         <div className="result-section">
-
           <h3>
             <span className="section-icon-badge section-icon-badge-accent">
               <span className="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
             </span>
             Your Unnecessary Spending
           </h3>
-
           <p className="section-description">
             Spending on things you <strong>want</strong> (not need) that is more than usual.
           </p>
-
           {wantsExcess > 0 ? (
-
             <>
-
               <div className="unnecessary-summary">
-
                 <span className="unnecessary-summary-icon">
                   <span className="material-symbols-outlined" aria-hidden="true">savings</span>
                 </span>
-
                 <div className="unnecessary-summary-text">
                   <p className="unnecessary-summary-label">You could save up to</p>
                   <p className="unnecessary-summary-amount">{formatCurrency(wantsExcess)} <span>a month</span></p>
@@ -667,21 +628,15 @@ function RecommendationsBody({
                     the same monthly money (income or allowance) as you.
                   </p>
                 </div>
-
               </div>
-
               <div className="unnecessary-card-grid">
-
                 {wantItems.map((item) => {
-
                   const meta = categoryDisplay(item.category);
                   const usualMax = item.reference_range.q75 * income;
                   const above = Math.max(item.amount - usualMax, 0);
 
                   return (
-
                     <div className="unnecessary-card" key={item.category}>
-
                       <div className="unnecessary-card-header">
                         <h4 className="category-label-with-icon"><CategoryIcon category={item.category} size={28} />{meta.label}</h4>
                         <span className={`unnecessary-card-amount ${above > 0 ? "unnecessary-card-amount-over" : ""}`}>
@@ -697,7 +652,6 @@ function RecommendationsBody({
                           ? <> · <span className="unnecessary-card-over">{formatCurrency(above)} over</span></>
                           : <> · <span className="unnecessary-card-ok">within range</span></>}
                       </p>
-
                       {above <= 0 && (
                         <p className="unnecessary-card-keep">
                           <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
@@ -718,19 +672,12 @@ function RecommendationsBody({
                           </div>
                         </div>
                       )}
-
                     </div>
-
                   );
-
                 })}
-
               </div>
-
             </>
-
           ) : (
-
             <div className="unnecessary-hero unnecessary-hero-ok">
               <p className="unnecessary-hero-title">
                 <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
@@ -741,40 +688,30 @@ function RecommendationsBody({
                 normal for people with the same monthly money as you.
               </p>
             </div>
-
           )}
-
         </div>
-
       )}
-
 
       {/* =================================================
           Your Top Recommendations
           ================================================= */}
 
       <div className="result-section">
-
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">star</span>
           </span>
           Your Top Recommendations
         </h3>
-
         <p className="section-description">
           Up to 3 suggestions, most important first.
           {recommendationCards.some((card) => card.key === topPriorityKey) && (
             <> <span className="material-symbols-outlined inline-icon" aria-hidden="true">star</span> marks the one that affected your {result.spending_behaviour} result the most.</>
           )}
         </p>
-
         <div className="rec-card-grid">
-
           {recommendationCards.map((card) => (
-
             <div className={`rec-card ${card.flagged ? "rec-card-flagged" : ""}`} key={card.key}>
-
               <div className="rec-card-header">
                 <span className="rec-card-icon">
                   {typeof card.icon === "string" ? (
@@ -785,7 +722,6 @@ function RecommendationsBody({
                 </span>
                 <span className="rec-card-title">{card.title}</span>
               </div>
-
               <span className={`status-badge ${card.flagged ? "status-badge-danger" : "status-badge-success"}`}>
                 {card.badgeLabel}
               </span>
@@ -793,12 +729,10 @@ function RecommendationsBody({
               {/* Short version: one key line and one tip. The full explanation stays one tap
                  away under "Why?". */}
               <p className="rec-card-summary">{card.summary}</p>
-
               <p className="rec-card-tip">
                 <span className="material-symbols-outlined label-icon" aria-hidden="true">lightbulb</span>
                 <span>{card.recommendationText}</span>
               </p>
-
               {card.key === topPriorityKey && (
                 <p className="flag-card-shap-relevance">
                   <span className="material-symbols-outlined label-icon" aria-hidden="true">star</span>Biggest factor in your result (SHAP)
@@ -813,7 +747,6 @@ function RecommendationsBody({
               >
                 {openWhyKeys.includes(card.key) ? "Hide details ▴" : "Why? ▾"}
               </button>
-
               {openWhyKeys.includes(card.key) && (
                 <div className="rec-card-why">
                   <p className="rec-card-description">{card.description}</p>
@@ -825,9 +758,7 @@ function RecommendationsBody({
               )}
 
               {card.footer && (
-
                 <div className="rec-card-footer">
-
                   <div>
                     <p className="rec-card-footer-label">Try spending</p>
                     <p className="rec-card-footer-value">
@@ -835,7 +766,6 @@ function RecommendationsBody({
                       {card.footer.redirected > 0 && <span className="rec-card-footer-note"> (25% less)</span>}
                     </p>
                   </div>
-
                   {card.footer.redirected > 0 && (
                     <div>
                       <p className="rec-card-footer-label">Extra you can save</p>
@@ -844,30 +774,19 @@ function RecommendationsBody({
                       </p>
                     </div>
                   )}
-
                 </div>
-
               )}
-
             </div>
-
           ))}
-
         </div>
-
         {overflowFlaggedCards.length > 0 && (
-
           <div className="rec-overflow">
-
             <p className="section-description rec-overflow-intro">
               + {overflowFlaggedCards.length} more{" "}
               {overflowFlaggedCards.length === 1 ? "category needs" : "categories need"} attention:
             </p>
-
             <ul className="rec-overflow-list">
-
               {overflowFlaggedCards.map((card) => {
-
                 const meta = card.key.startsWith("feature-")
                   ? { icon: card.icon, label: card.title }
                   : categoryDisplay(card.key);
@@ -875,9 +794,7 @@ function RecommendationsBody({
                 const isOpen = openOverflowKey === card.key;
 
                 return (
-
                   <li className={`rec-overflow-item ${isOpen ? "rec-overflow-item-open" : ""}`} key={card.key}>
-
                     <button
                       type="button"
                       className="rec-overflow-row rec-overflow-toggle"
@@ -897,15 +814,11 @@ function RecommendationsBody({
                         <span className="material-symbols-outlined rec-overflow-chevron" aria-hidden="true">expand_more</span>
                       </span>
                     </button>
-
                     {isOpen && (
-
                       <div className="rec-overflow-details">
-
                         {/* Same layout as the Top Recommendations cards: key line, tip, details,
                            then the amounts. */}
                         <p className="rec-card-summary">{card.summary}</p>
-
                         <p className="rec-card-tip">
                           <span className="material-symbols-outlined label-icon" aria-hidden="true">lightbulb</span>
                           <span>{card.recommendationText}</span>
@@ -920,7 +833,6 @@ function RecommendationsBody({
                         >
                           {openWhyKeys.includes(card.key) ? "Hide details ▴" : "Why? ▾"}
                         </button>
-
                         {openWhyKeys.includes(card.key) && (
                           <div className="rec-card-why">
                             <p className="rec-card-description">{card.description}</p>
@@ -950,32 +862,21 @@ function RecommendationsBody({
                             )}
                           </div>
                         )}
-
                       </div>
-
                     )}
-
                   </li>
-
                 );
-
               })}
-
             </ul>
-
           </div>
-
         )}
-
       </div>
-
 
       {/* =================================================
           Your Spending Categories
           ================================================= */}
 
       <div className="result-section">
-
         <div className="card-header-row">
           <h3>
             <span className="section-icon-badge section-icon-badge-accent">
@@ -993,49 +894,36 @@ function RecommendationsBody({
             </button>
           )}
         </div>
-
         <p className="section-description">
           How much you spent in each category this month, compared with what
           people with the same monthly money usually spend. Categories with no
           spending are not shown.
         </p>
-
         {spentCategories.length === 0 && (
           <p className="section-description">No spending was recorded this month.</p>
         )}
 
         <div className="category-tile-grid">
-
           {visibleCategories.map((item) => {
-
             const meta = categoryDisplay(item.category);
             const savingsFunded = savingsFundedFor(item);
             const badge = categoryTileBadge(item);
 
             return (
-
               <div className="category-tile" key={item.category}>
-
                 <div className="category-tile-head">
                   <span className="category-tile-name category-label-with-icon"><CategoryIcon category={item.category} size={26} />{meta.label}</span>
                   {savingsFunded && (
                     <span title="Also has savings-funded spending this month" className="material-symbols-outlined inline-icon savings-funded-mark">savings</span>
                   )}
                 </div>
-
                 <p className="category-tile-amount">{formatCurrency(item.amount)}</p>
                 <p className="category-tile-percent">{formatPercent1(item.percent_of_income)} of income</p>
-
                 <span className={`category-tile-badge ${badge.className}`}>{badge.label}</span>
-
               </div>
-
             );
-
           })}
-
         </div>
-
         {Object.keys(savingsFundedByCategory).length > 0 && (
           <p className="section-description">
             <span className="material-symbols-outlined inline-icon savings-funded-mark" aria-hidden="true">savings</span> marks a category with additional savings-funded spending
@@ -1043,23 +931,19 @@ function RecommendationsBody({
             excluded from the income-based figures above.
           </p>
         )}
-
       </div>
-
 
       {/* =================================================
           Suggested Financial Plan
           ================================================= */}
 
       <div className="result-section">
-
         <h3>
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">event_note</span>
           </span>
           Suggested Financial Plan
         </h3>
-
         {applyBudgetMessage && (
           <>
             <p className="section-description plan-apply-message"><span className="material-symbols-outlined inline-icon inline-icon-inherit" aria-hidden="true">check_circle</span> {applyBudgetMessage}</p>
@@ -1075,19 +959,13 @@ function RecommendationsBody({
         )}
 
         {reducibleCategories.length > 0 ? (
-
           <>
-
             <p className="section-description">
-
               This plan suggests adjustments to discretionary spending to help reduce
               your expenses and increase potential savings. Essential expenses remain
               unchanged, but those above their usual ranges are highlighted for review.
-
             </p>
-
             <table className="data-table plan-table">
-
               <thead>
                 <tr>
                   <th>Category</th>
@@ -1095,67 +973,47 @@ function RecommendationsBody({
                   <th>Suggested</th>
                 </tr>
               </thead>
-
               <tbody>
-
                 <tr>
-
                   <td>
                     <span className="category-label-with-icon"><span className="category-icon" style={{ "--category-colour": "var(--purple)", width: 26, height: 26 }} aria-hidden="true"><span className="material-symbols-outlined" style={{ fontSize: 16 }}>savings</span></span>Savings</span>
                   </td>
-
                   <td>
                     {formatCurrency(
                       result.spending_plan.savings.current_amount
                     )}
                   </td>
-
                   <td>
                     {formatCurrency(
                       result.spending_plan.savings.suggested_amount
                     )}
                   </td>
-
                 </tr>
-
                 {result.spending_plan.categories.filter((item) => item.amount > 0).map((item) => {
-
                   const meta = categoryDisplay(item.category);
 
                   return (
-
                     <tr key={item.category}>
-
                       <td>
                         <span className="category-label-with-icon">
                           <CategoryIcon category={item.category} size={26} />
                           {meta.label}
                         </span>
                       </td>
-
                       <td>
                         {formatCurrency(item.amount)}
                       </td>
-
                       <td>
-
                         {item.status === "Review"
                           ? <span className="plan-review-cell">Review spending*</span>
                           : formatCurrency(item.suggested_amount)
                         }
-
                       </td>
-
                     </tr>
-
                   );
-
                 })}
-
               </tbody>
-
             </table>
-
             {result.spending_plan.categories.some((item) => item.status === "Review") && (
               <p className="section-description plan-review-footnote">
                 * An essential expense above its usual range. It is not reduced
@@ -1164,9 +1022,7 @@ function RecommendationsBody({
             )}
 
             <div className="plan-summary plan-summary-highlight">
-
               <p className="plan-summary-title">If you follow this plan:</p>
-
               <p>
                 Money freed from discretionary
                 spending:{" "}
@@ -1177,7 +1033,6 @@ function RecommendationsBody({
                   /month
                 </strong>
               </p>
-
               <p>
                 Savings:{" "}
                 <strong>
@@ -1191,7 +1046,6 @@ function RecommendationsBody({
                   /month
                 </strong>
               </p>
-
               {result.spending_plan.savings.suggested_amount < (result.features.Desired_Savings || 0) - 0.005 && (
                 <p className="plan-summary-note">
                   This is the savings you can reach with this plan, not your full{" "}
@@ -1219,7 +1073,6 @@ function RecommendationsBody({
                   )}
                 </strong>
               </p>
-
               <p>
                 Share of income spent:{" "}
                 <strong>
@@ -1232,13 +1085,9 @@ function RecommendationsBody({
                   )}
                 </strong>
               </p>
-
             </div>
-
             {onPredictPlan && (
-
               <>
-
                 <button
                   type="button"
                   className="predict-button try-plan-button"
@@ -1247,14 +1096,11 @@ function RecommendationsBody({
                 >
                   {predictingPlan ? "Predicting..." : "Predict with Suggested Plan"}
                 </button>
-
                 <p className="section-description">
                   Runs the model again with the suggested amounts to see how your spending
                   behaviour would change. Nothing is saved.
                 </p>
-
               </>
-
             )}
 
             {/* Quick Analysis has its own Predict with Suggested Plan preview (onPredictPlan),
@@ -1274,9 +1120,7 @@ function RecommendationsBody({
             )}
 
             {(interactive || (userId && !onPredictPlan && result.analysed_month)) && reducibleCategories.length > 0 && (
-
               <>
-
                 <button
                   type="button"
                   className="predict-button try-plan-button"
@@ -1288,32 +1132,23 @@ function RecommendationsBody({
                     ? "Review Suggested Plan"
                     : "Try Suggested Plan"
                   }
-
                 </button>
-
                 <p className="section-description">
                   See how the suggested changes could affect your
                   budget before making any changes. Simulating is a
                   preview only, applying actually updates your budget.
                 </p>
-
               </>
-
             )}
-
           </>
-
         ) : (
-
           <>
-
             {/* No reductions: 3 short priorities instead of the cuts table */}
             <p className="section-description">
               Your discretionary spending is within the usual ranges, so no automatic
               reductions are suggested. Instead, focus on maintaining your savings target,
               reviewing essential expenses where appropriate, and monitoring your monthly spending.
             </p>
-
             <ol className="financial-plan-priorities">
               {planPriorities.map((priority) => (
                 <li
@@ -1331,13 +1166,9 @@ function RecommendationsBody({
                 </li>
               ))}
             </ol>
-
           </>
-
         )}
-
       </div>
-
 
       {/* =================================================
          Suggested Plan Modal - preview, then either a
@@ -1345,44 +1176,32 @@ function RecommendationsBody({
          Simulate Only readout or an Apply confirmation. */}
 
       {planModalStep && (
-
         <div className="modal-overlay" onClick={() => !applyingBudget && setPlanModalStep(null)}>
-
           <div className="modal-card" onClick={(event) => event.stopPropagation()}>
-
             {planModalStep === "preview" && (
-
               <>
-
                 <h3 className="modal-title">
                   <span className="section-icon-badge section-icon-badge-accent">
                     <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
                   </span>
                   Suggested Plan Preview
                 </h3>
-
                 <p className="section-description">
                   This is a planning scenario based on your{" "}
                   {month ? formatMonthLabel(month) : "current"} spending.
                 </p>
-
                 <ul className="plan-preview-list">
-
                   {reducibleCategories.map((item) => {
-
                     const meta = categoryDisplay(item.category);
 
                     return (
-
                       <li className="plan-preview-row" key={item.category}>
                         <span className="category-label-with-icon"><CategoryIcon category={item.category} size={24} />{meta.label}</span>
                         <span>
                           {formatCurrency(item.amount)} → {formatCurrency(item.suggested_amount)}
                         </span>
                       </li>
-
                     );
-
                   })}
 
                   <li className="plan-preview-row plan-preview-row-savings">
@@ -1392,18 +1211,14 @@ function RecommendationsBody({
                       {formatCurrency(result.spending_plan.savings.suggested_amount)}
                     </span>
                   </li>
-
                 </ul>
-
                 <p className="plan-preview-note plan-preview-note-with-icon">
                   <span className="material-symbols-outlined" aria-hidden="true">warning</span>
                   <span>Select <strong>Simulate Scenario</strong> to preview the suggested
                   changes without updating your budget, or <strong>Apply to Budget</strong> to
                   save the changes. Your existing transactions will remain unchanged.</span>
                 </p>
-
                 <div className="modal-actions">
-
                   <button
                     type="button"
                     className="predict-button secondary-button"
@@ -1411,7 +1226,6 @@ function RecommendationsBody({
                   >
                     Cancel
                   </button>
-
                   <button
                     type="button"
                     className="predict-button secondary-button"
@@ -1419,7 +1233,6 @@ function RecommendationsBody({
                   >
                     Simulate Scenario
                   </button>
-
                   <button
                     type="button"
                     className="predict-button"
@@ -1428,45 +1241,33 @@ function RecommendationsBody({
                   >
                     Apply to Budget
                   </button>
-
                 </div>
-
               </>
-
             )}
 
             {planModalStep === "simulate" && (
-
               <>
-
                 <h3 className="modal-title">
                   <span className="section-icon-badge section-icon-badge-accent">
                     <span className="material-symbols-outlined" aria-hidden="true">search</span>
                   </span>
                   What-if Simulation
                 </h3>
-
                 <p className="section-description">
                   If you follow this suggested plan:
                 </p>
-
                 <ul className="plan-preview-list">
-
                   {reducibleCategories.map((item) => {
-
                     const meta = categoryDisplay(item.category);
 
                     return (
-
                       <li className="plan-preview-row" key={item.category}>
                         <span className="category-label-with-icon"><CategoryIcon category={item.category} size={24} />{meta.label}</span>
                         <span>
                           {formatCurrency(item.amount)} → {formatCurrency(item.suggested_amount)}
                         </span>
                       </li>
-
                     );
-
                   })}
 
                   <li className="plan-preview-row plan-preview-row-savings">
@@ -1476,7 +1277,6 @@ function RecommendationsBody({
                       {formatCurrency(result.spending_plan.savings.suggested_amount)}
                     </span>
                   </li>
-
                   <li className="plan-preview-row">
                     <span>Savings Rate</span>
                     <span>
@@ -1484,7 +1284,6 @@ function RecommendationsBody({
                       {formatPercent1(result.spending_plan.savings.suggested_rate)}
                     </span>
                   </li>
-
                   <li className="plan-preview-row">
                     <span>Share of Income Spent</span>
                     <span>
@@ -1492,17 +1291,13 @@ function RecommendationsBody({
                       {formatPercent1(result.spending_plan.projected.expense_ratio)}
                     </span>
                   </li>
-
                 </ul>
-
                 <p className="plan-preview-note plan-preview-note-with-icon">
                   <span className="material-symbols-outlined" aria-hidden="true">info</span>
                   <span>This is a preview only. Your budget and existing
                   transactions will remain unchanged.</span>
                 </p>
-
                 <div className="modal-actions">
-
                   <button
                     type="button"
                     className="predict-button secondary-button"
@@ -1510,43 +1305,31 @@ function RecommendationsBody({
                   >
                     Close
                   </button>
-
                 </div>
-
               </>
-
             )}
 
             {planModalStep === "confirm" && (
-
               <>
-
                 <h3 className="modal-title">
                   <span className="section-icon-badge section-icon-badge-warning">
                     <span className="material-symbols-outlined" aria-hidden="true">warning</span>
                   </span>
                   Confirm Budget Update
                 </h3>
-
                 <PlanMonthPicker value={applyMonth} onChange={setApplyMonth} disabled={applyingBudget} />
-
                 <ul className="plan-preview-list">
-
                   {reducibleCategories.map((item) => {
-
                     const meta = categoryDisplay(item.category);
 
                     return (
-
                       <li className="plan-preview-row" key={item.category}>
                         <span className="category-label-with-icon"><CategoryIcon category={item.category} size={24} />{meta.label}</span>
                         <span>
                           {formatCurrency(item.amount)} → <strong>{formatCurrency(item.suggested_amount)}</strong>
                         </span>
                       </li>
-
                     );
-
                   })}
 
                   <li className="plan-preview-row plan-preview-row-savings">
@@ -1556,21 +1339,17 @@ function RecommendationsBody({
                       <strong>{formatCurrency(result.spending_plan.savings.suggested_amount)}</strong>
                     </span>
                   </li>
-
                 </ul>
-
                 <p className="plan-preview-note">
                   The suggested amounts will be applied to your {formatMonthLabel(applyMonth)} budget.
                   Only the categories above and your savings target change. Your existing
                   transactions will remain unchanged.
                 </p>
-
                 {applyBudgetError && (
                   <p className="form-error">{applyBudgetError}</p>
                 )}
 
                 <div className="modal-actions">
-
                   <button
                     type="button"
                     className="predict-button secondary-button"
@@ -1579,7 +1358,6 @@ function RecommendationsBody({
                   >
                     Cancel
                   </button>
-
                   <button
                     type="button"
                     className="predict-button"
@@ -1588,32 +1366,24 @@ function RecommendationsBody({
                   >
                     {applyingBudget ? "Applying..." : "Apply Changes"}
                   </button>
-
                 </div>
-
               </>
-
             )}
 
             {planModalStep === "done" && (
-
               <>
-
                 <h3 className="modal-title">
                   <span className="section-icon-badge section-icon-badge-success">
                     <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
                   </span>
                   Plan Applied
                 </h3>
-
                 <p className="section-description">
                   Your {formatMonthLabel(applyMonth)} budget and monthly savings target of{" "}
                   {formatCurrency(result.spending_plan.savings.suggested_amount)} have been updated
                   successfully. Your existing transactions remain unchanged.
                 </p>
-
                 <div className="modal-actions">
-
                   <button
                     type="button"
                     className="predict-button secondary-button"
@@ -1621,7 +1391,6 @@ function RecommendationsBody({
                   >
                     Stay Here
                   </button>
-
                   <button
                     type="button"
                     className="predict-button"
@@ -1629,24 +1398,14 @@ function RecommendationsBody({
                   >
                     View {formatMonthLabel(applyMonth)} Budget
                   </button>
-
                 </div>
-
               </>
-
             )}
-
           </div>
-
         </div>
-
       )}
-
-
     </>
-
   );
-
 }
 
 export default RecommendationsBody;

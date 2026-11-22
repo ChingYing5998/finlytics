@@ -42,12 +42,10 @@ export const getCategoryMeta = (category) =>
 // created categories), the later one takes the next colour not used yet in this chart, so no two
 // slices match.
 const chartColours = (categories) => {
-
   const used = new Set();
   const colours = {};
 
   for (const category of categories) {
-
     let colour = getCategoryMeta(category).color;
 
     if (used.has(colour)) {
@@ -56,39 +54,31 @@ const chartColours = (categories) => {
 
     used.add(colour);
     colours[category] = colour;
-
   }
 
   return colours;
-
 };
-
 
 // Mirrors split_expense_by_funding_source in backend/database.py - how much of one expense came
 // out of this month's income vs money already saved in a goal.
 export const splitFundingSource = (expense) => {
-
   const amount = expense.amount;
 
   if (expense.funded_by_goal_id) {
-
     const funded = expense.funded_amount != null ? expense.funded_amount : amount;
     const savingsFunded = Math.min(funded, amount);
     const incomeFunded = Math.max(amount - funded, 0);
 
     return { incomeFunded, savingsFunded };
-
   }
 
   return { incomeFunded: amount, savingsFunded: 0 };
-
 };
 
 const SEGMENT_GAP = 2;
 
 const formatPercent1 = (ratio) =>
   `${(ratio * 100).toFixed(1)}%`;
-
 
 // Category breakdown donut with a This Month/Last Month toggle, shared by Dashboard ("Top Spending
 // Categories") and Expenses ("Spending by Category") so both stay in sync with the same income-
@@ -104,7 +94,6 @@ function CategoryDonutCard({
   onDonutRangeChange,
   decimals = 2
 }) {
-
   const formatCurrency = (amount) =>
     `RM${Number(amount).toLocaleString(undefined, {
       minimumFractionDigits: decimals,
@@ -112,24 +101,19 @@ function CategoryDonutCard({
     })}`;
 
   const sourceExpenses = donutRange === "last" ? (prevMonthExpenses || []) : monthExpenses;
-
   const categoryTotals = {};
 
   sourceExpenses.forEach((expense) => {
-
     const { incomeFunded } = splitFundingSource(expense);
 
     if (incomeFunded > 0) {
       categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + incomeFunded;
     }
-
   });
 
   const entries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
   const total = entries.reduce((sum, [, amount]) => sum + amount, 0);
-
   const loading = donutRange === "last" && prevMonthLoading;
-
   const [activeCategory, setActiveCategory] = useState(null);
 
   // SVG ring built from stacked circles (one per category) rather than the old conic-gradient div,
@@ -138,22 +122,16 @@ function CategoryDonutCard({
   const strokeWidth = 24;
   const radius = (ringSize - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-
   const colours = chartColours(entries.map(([category]) => category));
-
   const activeEntry = entries.find(([category]) => category === activeCategory);
   const activeMeta = activeEntry ? getCategoryMeta(activeEntry[0]) : null;
   const activeShare = activeEntry && total > 0 ? activeEntry[1] / total : 0;
 
   return (
-
     <div className="card">
-
       <div className="category-donut-header">
         <h3><span className="section-icon-badge section-icon-badge-accent">{icon}</span>{title}</h3>
-
         <div className="category-donut-header-controls">
-
           <select
             className="simple-select"
             value={donutRange}
@@ -162,31 +140,19 @@ function CategoryDonutCard({
             <option value="this">This Month</option>
             <option value="last">Last Month</option>
           </select>
-
           {headerLink && (
             <Link to={headerLink.to} className="card-header-link">{headerLink.label}</Link>
           )}
-
         </div>
-
       </div>
-
       {loading ? (
-
         <p className="section-description">Loading...</p>
-
       ) : entries.length === 0 ? (
-
         <p className="section-description">No expenses logged for this period.</p>
-
       ) : (
-
         <div className="category-donut-chart-wrap" onClick={() => setActiveCategory(null)}>
-
           <div className="donut-chart-row">
-
             <div className="donut-chart">
-
               <svg
                 width={ringSize}
                 height={ringSize}
@@ -197,7 +163,6 @@ function CategoryDonutCard({
               >
                 <g transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`}>
                   {entries.reduce((acc, [category, amount]) => {
-
                     const meta = getCategoryMeta(category);
                     const share = total > 0 ? amount / total : 0;
                     const segmentLength = share * circumference;
@@ -239,11 +204,9 @@ function CategoryDonutCard({
                     acc.offset += segmentLength;
 
                     return acc;
-
                   }, { elements: [], offset: 0 }).elements}
                 </g>
               </svg>
-
               <div className="donut-chart-hole">
                 {activeEntry ? (
                   <>
@@ -257,22 +220,15 @@ function CategoryDonutCard({
                   </>
                 )}
               </div>
-
             </div>
-
           </div>
-
           <p className="chart-total-caption">Expenses paid from monthly income</p>
-
           <ul className="category-donut-legend">
-
             {entries.map(([category, amount]) => {
-
               const meta = getCategoryMeta(category);
               const share = total > 0 ? amount / total : 0;
 
               return (
-
                 <li
                   className={`category-donut-legend-row ${activeCategory === category ? "category-donut-legend-row-active" : ""}`}
                   key={category}
@@ -291,21 +247,13 @@ function CategoryDonutCard({
                   <span className="category-donut-legend-percent">{formatPercent1(share)}</span>
                   <span className="category-donut-legend-amount">{formatCurrency(amount)}</span>
                 </li>
-
               );
-
             })}
-
           </ul>
-
         </div>
-
       )}
-
     </div>
-
   );
-
 }
 
 export default CategoryDonutCard;

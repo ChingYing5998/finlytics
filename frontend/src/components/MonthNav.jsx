@@ -10,29 +10,21 @@ export const getCurrentMonthStr = () => {
 };
 
 export const shiftMonthStr = (monthStr, delta) => {
-
   const [year, month] = monthStr.split("-").map(Number);
-
   const totalMonths = year * 12 + (month - 1) + delta;
   const newYear = Math.floor(totalMonths / 12);
   const newMonth = (totalMonths % 12) + 1;
 
   return `${newYear}-${String(newMonth).padStart(2, "0")}`;
-
 };
-
 
 // Reused on Dashboard, AI Analysis and Financial History.
 function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
-
   const pickerRef = useRef(null);
 
   return (
-
     <div className="month-nav">
-
       <div className="month-nav-pill">
-
         <button
           type="button"
           className="month-nav-arrow"
@@ -41,7 +33,6 @@ function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
         >
           ←
         </button>
-
         <button
           type="button"
           className="month-nav-label"
@@ -56,7 +47,6 @@ function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
         >
           {formatMonthLabel(month)}
         </button>
-
         <input
           ref={pickerRef}
           type="month"
@@ -67,7 +57,6 @@ function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
           tabIndex={-1}
           aria-hidden="true"
         />
-
         <button
           type="button"
           className="month-nav-arrow"
@@ -77,9 +66,7 @@ function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
         >
           →
         </button>
-
       </div>
-
       {month !== max && (
         <button
           type="button"
@@ -89,11 +76,8 @@ function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
           Today
         </button>
       )}
-
     </div>
-
   );
-
 }
 
 export default MonthNav;

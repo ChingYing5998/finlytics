@@ -3,7 +3,6 @@ import { useState } from "react";
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 
-
 // Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any
 // timezone ahead or behind UTC.
 const today = () => {
@@ -19,9 +18,7 @@ const formatCurrency = (amount) =>
     maximumFractionDigits: 2
   })}`;
 
-
 function ContributeModal({ userId, goal, onClose, onSaved }) {
-
   // period_remaining is what's left of THIS period's planned contribution (accounts for smaller
   // top-ups already made this period, e.g. RM300 today + RM150 another day).
   const defaultAmount = goal.period_remaining > 0
@@ -36,7 +33,6 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
   const [error, setError] = useState("");
 
   const handleSubmit = async (event) => {
-
     event.preventDefault();
 
     if (amount === "" || Number(amount) <= 0) {
@@ -48,7 +44,6 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
     setError("");
 
     try {
-
       await apiRequest(`/savings-goals/${goal.goal_id}/contribute`, {
         method: "POST",
         body: JSON.stringify({
@@ -59,40 +54,27 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
       });
 
       onSaved();
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setSaving(false);
-
     }
-
   };
 
   return (
-
     <div className="modal-overlay" onClick={onClose}>
-
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
-
         <h3>Add Money to {goal.name}</h3>
-
         <p className="section-description">
           This contribution increases your savings goal and is not
           recorded as an expense.
         </p>
-
         {goal.contribution_amount > 0 && (
-
           <p className="section-description">
-
             Your planned contribution is{" "}
             <strong>
               {formatCurrency(goal.contribution_amount)}/
@@ -100,7 +82,6 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
             </strong>.{" "}
 
             {goal.period_saved > 0 ? (
-
               goal.period_remaining > 0 ? (
                 <>
                   You've already added{" "}
@@ -116,15 +97,11 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
                   schedule.
                 </>
               )
-
             ) : null}
-
           </p>
-
         )}
 
         <form onSubmit={handleSubmit}>
-
           <CurrencyField
             id="contributionAmount"
             label="Amount"
@@ -132,11 +109,8 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
             onChange={(event) => setAmount(event.target.value)}
             required
           />
-
           <div className="form-group">
-
             <label htmlFor="contributionDate">Date</label>
-
             <input
               id="contributionDate"
               type="date"
@@ -144,13 +118,10 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
               onChange={(event) => setDate(event.target.value)}
               required
             />
-
           </div>
-
           {error && <p className="form-error">{error}</p>}
 
           <div className="modal-actions">
-
             <button
               type="button"
               className="predict-button secondary-button"
@@ -159,21 +130,14 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
             >
               Cancel
             </button>
-
             <button type="submit" className="predict-button" disabled={saving}>
               {saving ? "Adding..." : "Add Money"}
             </button>
-
           </div>
-
         </form>
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default ContributeModal;

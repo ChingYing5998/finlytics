@@ -28,7 +28,6 @@ TABLES = [
 
 
 def main():
-
     if not os.path.exists(DATABASE_PATH):
         print(f"No database found at {DATABASE_PATH}")
         return
@@ -36,12 +35,10 @@ def main():
     backup = os.path.join(BASE_DIR, f"finance_backup_{datetime.now():%Y%m%d_%H%M%S}.db")
     shutil.copyfile(DATABASE_PATH, backup)
     print(f"Backup saved: {backup}")
-
     connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
 
     for table, key, children in TABLES:
-
         old_ids = [row[0] for row in cursor.execute(f"SELECT {key} FROM {table} ORDER BY {key}")]
         highest = old_ids[-1] if old_ids else 0
 
@@ -57,9 +54,7 @@ def main():
         # The counter for the next new row
         cursor.execute("DELETE FROM sqlite_sequence WHERE name = ?", (table,))
         cursor.execute("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", (table, len(old_ids)))
-
         connection.commit()
-
         print(f"{table}: {len(old_ids)} rows, highest ID was {highest} -> now 1 to {len(old_ids)}")
 
     connection.close()

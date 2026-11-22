@@ -37,7 +37,6 @@ def is_configured():
 
 
 def _send_with_brevo(to_email, subject, body, html_body):
-
     payload = {
         "sender": {"name": MAIL_FROM_NAME, "email": MAIL_FROM},
         "to": [{"email": to_email}],
@@ -60,19 +59,16 @@ def _send_with_brevo(to_email, subject, body, html_body):
     )
 
     try:
-
         with urllib.request.urlopen(request, timeout=15) as response:
             return 200 <= response.status < 300
 
     except urllib.error.HTTPError as error:
-
         print(f"[mailer] Brevo refused the email to {to_email}: "
               f"{error.code} {error.read().decode('utf-8', 'replace')}")
 
         return False
 
     except Exception as error:
-
         print(f"[mailer] Failed to send email to {to_email} via Brevo: {error}")
 
         return False
@@ -98,7 +94,6 @@ def send_email(to_email, subject, body, html_body=None):
         message.add_alternative(html_body, subtype="html")
 
     try:
-
         with smtplib.SMTP(MAIL_SERVER, MAIL_PORT, timeout=10) as server:
             server.starttls()
             server.login(MAIL_USERNAME, MAIL_PASSWORD)
@@ -107,7 +102,6 @@ def send_email(to_email, subject, body, html_body=None):
         return True
 
     except Exception as error:
-
         # Printed rather than silently swallowed - MAIL_USERNAME/ MAIL_PASSWORD being set but
         # wrong (or the SMTP connection being blocked) would otherwise look identical to not
         # having configured email at all, from the API response alone.

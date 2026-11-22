@@ -12,7 +12,6 @@ const formatCurrency = (amount) =>
 
 const displayName = (name) => name.replace(/_/g, " ");
 
-
 // One modal used everywhere a budget is created or adjusted (header "+ Create Budget", the table's
 // "Edit Budgets" link, and Quick Actions' "Create Budget").
 function CreateEditBudgetModal({
@@ -28,7 +27,6 @@ function CreateEditBudgetModal({
   onClose,
   onSaved
 }) {
-
   const [formValues, setFormValues] = useState(currentValues);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -43,12 +41,9 @@ function CreateEditBudgetModal({
     setFormValues((current) => ({ ...current, [category]: value }));
 
   const step = (category, delta) => {
-
     const current = Number(formValues[category]) || 0;
     const next = Math.max(0, current + delta);
-
     setAmount(category, next.toFixed(2));
-
   };
 
   const totalBudget = Object.values(formValues).reduce(
@@ -86,18 +81,13 @@ function CreateEditBudgetModal({
     ? totalBudgetForRecommended / totalRecommended
     : null;
 
-
   const handleSave = async (event) => {
-
     event.preventDefault();
-
     setSaving(true);
     setError("");
 
     try {
-
       for (const category of categories) {
-
         const value = formValues[category.name];
 
         if (value === "" || value === null || value === undefined) continue;
@@ -111,45 +101,32 @@ function CreateEditBudgetModal({
             budget_amount: Number(value)
           })
         });
-
       }
 
       onSaved();
-
     }
 
     catch (err) {
-
       setError(err.message);
-
     }
 
     finally {
-
       setSaving(false);
-
     }
-
   };
 
-
   return (
-
     <div className="modal-overlay" onClick={onClose}>
-
       <div className="modal-card modal-card-wide" onClick={(event) => event.stopPropagation()}>
-
         <h3 className="modal-title">
           <span className="section-icon-badge section-icon-badge-accent">
             <span className="material-symbols-outlined" aria-hidden="true">edit_calendar</span>
           </span>
           Create / Edit Budget
         </h3>
-
         <p className="section-description">
           Set how much you plan to spend in each category for {formatMonthLabel(month)}.
         </p>
-
         <div className="budget-modal-tip">
           <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
           <span>
@@ -171,34 +148,23 @@ function CreateEditBudgetModal({
             )}
           </span>
         </div>
-
         {categories.length === 0 ? (
-
           <p className="section-description">No expense categories yet.</p>
-
         ) : (
-
           <form onSubmit={handleSave}>
-
             <div className="budget-modal-categories">
-
               {sortedCategories.map((category) => {
-
                 const recommended = recommendedAmounts[category.name];
 
                 return (
-
                   <div
                     className="budget-modal-category-row"
                     key={category.name}
                   >
 
                     <CategoryIcon category={category.name} size={34} />
-
                     <div className="budget-modal-category-info">
-
                       <p className="budget-modal-category-name">{displayName(category.name)}</p>
-
                       {recommended > 0 && (
                         <p className="budget-modal-category-hint">
                           Recommended: <strong>{formatCurrency(recommended)}</strong>
@@ -209,11 +175,8 @@ function CreateEditBudgetModal({
                           )}
                         </p>
                       )}
-
                     </div>
-
                     <div className="budget-stepper">
-
                       <button
                         type="button"
                         className="budget-stepper-btn"
@@ -222,7 +185,6 @@ function CreateEditBudgetModal({
                       >
                         −
                       </button>
-
                       <div className="budget-stepper-input">
                         <CurrencyField
                           id={`budget-${category.name}`}
@@ -230,7 +192,6 @@ function CreateEditBudgetModal({
                           onChange={(event) => setAmount(category.name, event.target.value)}
                         />
                       </div>
-
                       <button
                         type="button"
                         className="budget-stepper-btn"
@@ -239,26 +200,17 @@ function CreateEditBudgetModal({
                       >
                         +
                       </button>
-
                     </div>
-
                   </div>
-
                 );
-
               })}
-
             </div>
-
             <div className="budget-modal-total-row">
-
               <div>
                 <p className="budget-modal-total-label">Total Monthly Budget</p>
                 <p className="budget-modal-total-value">{formatCurrency(totalBudget)}</p>
               </div>
-
               {budgetRatio !== null && (
-
                 <p className={`budget-modal-range-note ${
                   budgetRatio >= 0.8 && budgetRatio <= 1.2
                     ? "budget-modal-range-note-ok"
@@ -272,15 +224,11 @@ function CreateEditBudgetModal({
                     <><span className="material-symbols-outlined" aria-hidden="true">warning</span><span>Your budgets for these categories ({formatCurrency(totalBudgetForRecommended)}) are less than the recommended total ({formatCurrency(totalRecommended)}), so they may be hard to keep to.{uncomparedNote}</span></>
                   )}
                 </p>
-
               )}
-
             </div>
-
             {error && <p className="form-error">{error}</p>}
 
             <div className="modal-actions">
-
               <button
                 type="button"
                 className="predict-button secondary-button"
@@ -289,23 +237,15 @@ function CreateEditBudgetModal({
               >
                 Cancel
               </button>
-
               <button type="submit" className="predict-button" disabled={saving}>
                 {saving ? "Saving..." : "Save Budget"}
               </button>
-
             </div>
-
           </form>
-
         )}
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default CreateEditBudgetModal;

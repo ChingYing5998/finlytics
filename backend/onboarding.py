@@ -36,14 +36,12 @@ STARTING_GOAL_MONTHS = 12
 
 
 def create_starting_savings_goals(user_id, goal_types, monthly_savings_target):
-
     # Turns the goal types picked at sign-up into savings goals the user can add money to.
 
     if not monthly_savings_target or monthly_savings_target <= 0:
         return
 
     names = list(dict.fromkeys(goal_types)) or ["General Savings"]
-
     existing = {
         goal["name"].strip().lower()
         for goal in get_savings_goals(user_id)
@@ -55,13 +53,11 @@ def create_starting_savings_goals(user_id, goal_types, monthly_savings_target):
     base_amount = round(monthly_savings_target / len(names), 2)
     amounts = [base_amount] * len(names)
     amounts[-1] = round(monthly_savings_target - base_amount * (len(names) - 1), 2)
-
     today = date.today()
     months_ahead = today.month - 1 + STARTING_GOAL_MONTHS
     target_date = f"{today.year + months_ahead // 12}-{months_ahead % 12 + 1:02d}"
 
     for name, monthly_amount in zip(names, amounts):
-
         if name.strip().lower() in existing:
             continue
 
@@ -80,7 +76,6 @@ def create_starting_savings_goals(user_id, goal_types, monthly_savings_target):
 
 @onboarding_bp.route("/onboarding", methods=["POST"])
 def complete_onboarding():
-
     data = request.get_json()
 
     if not data:
@@ -99,14 +94,12 @@ def complete_onboarding():
     financial_feeling = data.get("financial_feeling") or ""
     goal_types = data.get("goal_types") or []
     habit_difficulty = data.get("habit_difficulty") or ""
-
     reminder_frequency = data.get("reminder_frequency") or "off"
 
     if reminder_frequency not in ("daily", "every_3_days", "weekly", "off"):
         reminder_frequency = "off"
 
     reminder_enabled = reminder_frequency != "off"
-
     reminder_day = (
         data.get("reminder_day")
         if reminder_enabled and reminder_frequency == "weekly"
@@ -114,11 +107,9 @@ def complete_onboarding():
     )
 
     reminder_time = data.get("reminder_time") if reminder_enabled else None
-
     monthly_savings_target = data.get("monthly_savings_target")
 
     try:
-
         monthly_savings_target = (
             float(monthly_savings_target)
             if monthly_savings_target not in (None, "")
@@ -126,7 +117,6 @@ def complete_onboarding():
         )
 
     except (TypeError, ValueError):
-
         monthly_savings_target = None
 
     save_preferences(
@@ -140,9 +130,7 @@ def complete_onboarding():
     )
 
     save_goals(user_id, goal_types, monthly_savings_target)
-
     create_starting_savings_goals(user_id, goal_types, monthly_savings_target)
-
     mark_onboarding_completed(user_id)
 
     return jsonify({"success": True})

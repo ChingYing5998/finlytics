@@ -16,7 +16,6 @@ DATABASE_PATH = os.path.join(BASE_DIR, "finance.db")
 
 
 def main():
-
     if not os.path.exists(DATABASE_PATH):
         print(f"No database found at {DATABASE_PATH}")
         return
@@ -24,12 +23,10 @@ def main():
     backup = os.path.join(BASE_DIR, f"finance_backup_{datetime.now():%Y%m%d_%H%M%S}.db")
     shutil.copyfile(DATABASE_PATH, backup)
     print(f"Backup saved: {backup}")
-
     connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
 
     for table, key in (("categories", "category_id"), ("budgets", "budget_id")):
-
         before = cursor.execute(f"SELECT COUNT(*), MAX({key}) FROM {table}").fetchone()
 
         # Ascending order, and each new ID is never larger than the old one, so no two rows ever
@@ -46,7 +43,6 @@ def main():
         )
 
         connection.commit()
-
         print(f"{table}: {before[0]} rows, highest ID was {before[1]} -> now IDs 1 to {len(old_ids)}")
 
     connection.close()

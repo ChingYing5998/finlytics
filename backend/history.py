@@ -37,14 +37,12 @@ history_bp = Blueprint("history", __name__)
 
 @history_bp.route("/financial-history", methods=["GET"])
 def financial_history():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 
     month = request.args.get("month")
-
     history = get_assessment_history(user_id, month=month)
 
     return jsonify({
@@ -61,7 +59,6 @@ def financial_history():
 
 @history_bp.route("/financial-trends", methods=["GET"])
 def financial_trends():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -69,7 +66,6 @@ def financial_trends():
 
     months = request.args.get("months", default=6, type=int)
     months = max(1, min(months, 24))
-
     trends = get_monthly_trends(user_id, months=months)
 
     return jsonify({
@@ -110,7 +106,6 @@ _healthy_range = None
 
 
 def healthy_savings_range():
-
     global _healthy_range
 
     if _healthy_range is not None:
@@ -118,7 +113,6 @@ def healthy_savings_range():
 
     try:
         import pandas as pd
-
         labelled = pd.read_csv(
             CLUSTERED_DATASET_PATH,
             usecols=["Savings_Rate", "Spending_Behaviour", "Split"]
@@ -139,7 +133,6 @@ def healthy_savings_range():
 
 @history_bp.route("/financial-progress", methods=["GET"])
 def financial_progress():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -147,15 +140,11 @@ def financial_progress():
 
     months = request.args.get("months", default=6, type=int)
     months = max(1, min(months, 24))
-
     current_target = get_savings_goal(user_id) or 0
-
     progress = []
 
     for entry in get_monthly_trends(user_id, months=months)["monthly_summary"]:
-
         assessment = get_latest_assessment(user_id, entry["month"])
-
         income = entry["income"] or 0
         spending = entry["total_expenses"] or 0
 
@@ -199,7 +188,6 @@ _COMMITMENT_NAMES = {"healthcare", "education", "insurance", "loan_repayment", "
 
 
 def _other_spending_breakdown(user_id, detail, profile):
-
     month = detail["analysed_month"]
     if not month:
         return None
@@ -215,7 +203,6 @@ def _other_spending_breakdown(user_id, detail, profile):
 
 
 def _build_assessment_payload(user_id, detail):
-
     profile = compute_financial_profile({
         "Income": detail["Income"],
         "Desired_Savings": detail["Desired_Savings"],
@@ -235,7 +222,6 @@ def _build_assessment_payload(user_id, detail):
     # savings_goals/savings_funded_categories reflect the user's CURRENT goals, not a historical
     # snapshot (goal state was never recorded at analysis time).
     savings_goals = get_savings_goals(user_id)
-
     spending_plan = build_spending_plan(profile, _other_spending_breakdown(user_id, detail, profile))
     spending_plan["categories"] = attach_savings_goals(
         spending_plan["categories"], savings_goals
@@ -253,7 +239,6 @@ def _build_assessment_payload(user_id, detail):
     }
 
     has_shap = all(value is not None for value in shap_explanation.values())
-
     explanation_text = (
         describe_shap_explanation(shap_explanation, detail["spending_behaviour"])
         if has_shap else ""
@@ -342,7 +327,6 @@ def _build_assessment_payload(user_id, detail):
 
 @history_bp.route("/financial-history/<int:prediction_id>", methods=["GET"])
 def financial_history_detail(prediction_id):
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -365,7 +349,6 @@ def financial_history_detail(prediction_id):
 
 @history_bp.route("/assessment-for-month", methods=["GET"])
 def assessment_for_month():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:
@@ -398,7 +381,6 @@ def assessment_for_month():
 # Financial History's "Compare Periods" card.
 
 def _build_compare_period(user_id, month):
-
     prediction_id = get_prediction_id_for_month(user_id, month)
 
     if not prediction_id:
@@ -431,9 +413,7 @@ def _build_compare_period(user_id, month):
     # Unnecessary spending: each want above what's typical for this income (the dataset's Q75 for
     # entertainment, eating out and other spending), the same measure the recommendations show.
     from recommendation import commitment_references
-
     misc_q75 = commitment_references()["Miscellaneous"]["q75"]
-
     unnecessary = (
         max(profile["Entertainment"] - recommendation_reference["Entertainment_Ratio"]["q75"] * income, 0)
         + max(profile["Eating_Out"] - recommendation_reference["EatingOut_Ratio"]["q75"] * income, 0)
@@ -461,7 +441,6 @@ def _build_compare_period(user_id, month):
 
 @history_bp.route("/financial-history/compare", methods=["GET"])
 def financial_history_compare():
-
     user_id = request.args.get("user_id", type=int)
 
     if not user_id:

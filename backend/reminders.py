@@ -31,7 +31,6 @@ LOOKBACK_DAYS = {"daily": 1, "every_3_days": 3, "weekly": 7}
 
 
 def _local_now():
-
     try:
         from zoneinfo import ZoneInfo
         return datetime.now(ZoneInfo(REMINDER_TIMEZONE)).replace(tzinfo=None)
@@ -40,7 +39,6 @@ def _local_now():
 
 
 def ensure_reminder_columns():
-
     connection = get_connection()
 
     try:
@@ -53,7 +51,6 @@ def ensure_reminder_columns():
 
 
 def _is_due(pref, now):
-
     frequency = pref["reminder_frequency"]
     reminder_time = pref["reminder_time"] or "20:00"
     today = now.date()
@@ -87,11 +84,9 @@ def _is_due(pref, now):
 
 
 def _send_reminder(user, frequency):
-
     period = {"daily": "today", "every_3_days": "in the last 3 days", "weekly": "this week"}[frequency]
     first_name = (user["name"] or "there").split(" ")[0]
     link = f"{FRONTEND_URL}/expenses"
-
     body = (
         f"Hi {first_name},\n\n"
         f"You haven't logged any expenses {period}. Recording your spending regularly keeps "
@@ -114,7 +109,6 @@ def _send_reminder(user, frequency):
 
 
 def run_due_reminders(now=None):
-
     """Sends every reminder that is due right now. Returns how many were sent."""
 
     if not is_configured():
@@ -123,10 +117,8 @@ def run_due_reminders(now=None):
     now = now or _local_now()
     today = now.date().isoformat()
     sent = 0
-
     connection = get_connection()
     cursor = connection.cursor()
-
     cursor.execute("""
         SELECT p.user_id, p.reminder_frequency, p.reminder_day, p.reminder_time,
             p.last_reminded_on, u.name, u.email
@@ -138,13 +130,11 @@ def run_due_reminders(now=None):
     candidates = [dict(row) for row in cursor.fetchall()]
 
     for pref in candidates:
-
         if not _is_due(pref, now):
             continue
 
         frequency = pref["reminder_frequency"]
         since = (now.date() - timedelta(days=LOOKBACK_DAYS[frequency] - 1)).isoformat()
-
         cursor.execute("""
             SELECT 1 FROM expenses
             WHERE user_id = ? AND type = 'Expense' AND expense_date >= ?
@@ -183,7 +173,6 @@ def run_due_reminders(now=None):
 
 
 def start_reminder_thread():
-
     """Checks for due reminders every 5 minutes while the server is running."""
 
     if not is_configured():
@@ -207,7 +196,6 @@ def start_reminder_thread():
 # each call wakes the server and sends whatever is due.
 @reminders_bp.route("/reminders/run", methods=["GET", "POST"])
 def run_reminders_route():
-
     expected_key = os.environ.get("REMINDER_CRON_KEY")
 
     if not expected_key or request.args.get("key") != expected_key:

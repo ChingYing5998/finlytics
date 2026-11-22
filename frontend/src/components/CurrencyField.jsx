@@ -1,15 +1,10 @@
 function CurrencyField({ id, name, label, value, onChange, placeholder, required, disabled }) {
-
   return (
-
     <div className="form-group">
-
       {label && <label htmlFor={id}>{label}</label>}
 
       <div className="currency-input">
-
         <span className="currency-prefix">RM</span>
-
         <input
           id={id}
           name={name || id}
@@ -22,13 +17,9 @@ function CurrencyField({ id, name, label, value, onChange, placeholder, required
           required={required}
           disabled={disabled}
         />
-
       </div>
-
     </div>
-
   );
-
 }
 
 export default CurrencyField;

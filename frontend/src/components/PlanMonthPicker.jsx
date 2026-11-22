@@ -1,11 +1,9 @@
 import { formatMonthLabel, planMonthOptions } from "../pages/aiAnalysisShared";
 
-
 // "Apply this plan to: this month / next month" - used by Apply to Budget on the Suggested
 // Financial Plan (RecommendationsBody).
 
 function PlanMonthPicker({ value, onChange, disabled = false }) {
-
   const { thisMonth, nextMonth } = planMonthOptions();
 
   const options = [
@@ -14,11 +12,8 @@ function PlanMonthPicker({ value, onChange, disabled = false }) {
   ];
 
   return (
-
     <fieldset className="plan-month-picker" disabled={disabled}>
-
       <legend>Apply this plan to:</legend>
-
       <div className="plan-month-options">
         {options.map((option) => (
           <label
@@ -37,11 +32,8 @@ function PlanMonthPicker({ value, onChange, disabled = false }) {
           </label>
         ))}
       </div>
-
     </fieldset>
-
   );
-
 }
 
 export default PlanMonthPicker;

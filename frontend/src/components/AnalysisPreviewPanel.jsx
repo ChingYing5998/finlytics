@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+
+import { apiRequest } from "../api";
+import { splitFundingSource, getCategoryMeta } from "./CategoryDonutCard";
+import { formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
+
+// A quick look at what the selected month's data actually looks like before running the model on
+// it.
+const shortAmount = (amount) =>
+  amount >= 1000 ? `RM${(amount / 1000).toFixed(amount >= 10000 ? 0 : 1)}k` : `RM${Math.round(amount)}`;
+
+function AnalysisPreviewPanel({ userId, month }) {
+
+  const [expenses, setExpenses] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/month-change pattern
+    setLoading(true);
+
+    apiRequest(`/expenses?user_id=${userId}&month=${month}&type=Expense`)
+      .then((data) => setExpenses(data.expenses))
+      .catch(() => setExpenses([]))
+      .finally(() => setLoading(false));
+
+  }, [userId, month]);
+
+  if (loading) {
+    return <p className="section-description">Loading your spending data...</p>;
+  }
+
+  const categoryTotals = {};
+
+  expenses.forEach((expense) => {
+    const { incomeFunded } = splitFundingSource(expense);
+    if (incomeFunded > 0) {
+      categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + incomeFunded;
+    }
+  });
+
+  const categoryEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+  const totalSpending = categoryEntries.reduce((sum, [, amount]) => sum + amount, 0);
+  const topCategory = categoryEntries[0] || null;
+  const maxCategoryAmount = topCategory ? topCategory[1] : 0;
+  const hasData = expenses.length > 0;
+
+  return (
+
+    <>
+
+      <div className={`data-availability-card ${hasData ? "data-availability-card-ready" : "data-availability-card-empty"}`}>
+
+        <p className="data-availability-title">
+          <span className="material-symbols-outlined" aria-hidden="true">{hasData ? "check_circle" : "info"}</span>
+          {hasData ? `Data Available for ${formatMonthLabel(month)}` : `No Data for ${formatMonthLabel(month)}`}
+        </p>
+
+        <ul className="data-availability-list">
+          <li><span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>{expenses.length} transaction{expenses.length === 1 ? "" : "s"}</li>
+          <li><span className="material-symbols-outlined" aria-hidden="true">payments</span>Total spending: {formatCurrency(totalSpending)}</li>
+          <li><span className="material-symbols-outlined" aria-hidden="true">category</span>{categoryEntries.length} spending categor{categoryEntries.length === 1 ? "y" : "ies"}</li>
+          <li>
+            <span className="material-symbols-outlined" aria-hidden="true">edit_note</span>
+            {hasData
+              ? "Data from your logged expenses"
+              : "Log some expenses for this month to get an accurate analysis"
+            }
+          </li>
+        </ul>
+
+      </div>
+
+      {hasData && (
+
+        <div className="card spending-preview-card">
+
+          <h3>
+            <span className="section-icon-badge section-icon-badge-accent">
+              <span className="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+            </span>
+            Monthly Spending Preview
+          </h3>
+
+          <div className="spending-preview-stats">
+
+            <div className="spending-preview-stat">
+              <span className="spending-preview-stat-label">Total Spending</span>
+              <span className="spending-preview-stat-value">{formatCurrency(totalSpending)}</span>
+            </div>
+
+            <div className="spending-preview-stat">
+              <span className="spending-preview-stat-label">Top Category</span>
+              <span className="spending-preview-stat-value">
+                {topCategory
+                  ? `${getCategoryMeta(topCategory[0]).label} (${formatCurrency(topCategory[1])})`
+                  : "—"
+                }
+              </span>
+            </div>
+
+            <div className="spending-preview-stat">
+              <span className="spending-preview-stat-label">Transactions</span>
+              <span className="spending-preview-stat-value">{expenses.length}</span>
+            </div>
+
+          </div>
+
+          <div className="spending-preview-chart">
+
+            {categoryEntries.slice(0, 6).map(([category, amount]) => {
+
+              const meta = getCategoryMeta(category);
+
+              return (
+
+                <div className="spending-preview-bar-col" key={category}>
+
+                  {/* Full amount on wide screens; a short one (RM1.2k) on phones, where six full
+                     amounts run into each other. */}
+                  <span className="spending-preview-bar-value">
+                    <span className="spending-preview-bar-value-full">{formatCurrency(amount)}</span>
+                    <span className="spending-preview-bar-value-short">{shortAmount(amount)}</span>
+                  </span>
+
+                  <div className="spending-preview-bar-track">
+                    <div
+                      className="spending-preview-bar-fill"
+                      style={{
+                        height: `${maxCategoryAmount > 0 ? (amount / maxCategoryAmount) * 100 : 0}%`,
+                        background: meta.color
+                      }}
+                    />
+                  </div>
+
+                  <span className="spending-preview-bar-label" title={meta.label}>{meta.label}</span>
+
+                </div>
+
+              );
+
+            })}
+
+          </div>
+
+        </div>
+
+      )}
+
+    </>
+
+  );
+
+}
+
+export default AnalysisPreviewPanel;

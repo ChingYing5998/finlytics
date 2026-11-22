@@ -4,9 +4,7 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
-
 from database import (
     get_latest_assessment,
     list_expenses,
@@ -23,32 +21,25 @@ from database import (
 )
 from recommendation import get_top_shap_feature
 
-
 dashboard_bp = Blueprint("dashboard", __name__)
 
 
 # ==========================================================
 # Dashboard Summary
 # ==========================================================
-# Income comes from the month's real Income transactions and desired savings from the user's saved
-# savings goal.
+# Income comes from the month's real Income transactions and desired savings from the user's saved savings goal.
 
 @dashboard_bp.route("/dashboard", methods=["GET"])
+
 def dashboard():
-
     user_id = request.args.get("user_id", type=int)
-
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 
     month = request.args.get("month") or date.today().strftime("%Y-%m")
-
     assessment = get_latest_assessment(user_id, month)
-
     expenses = list_expenses(user_id, month=month)
-
     total_expenses = sum(expense["amount"] for expense in expenses)
-
     category_totals = {}
     income_funded_category_totals = {}
     savings_funded_by_goal = {}
@@ -56,13 +47,10 @@ def dashboard():
     savings_funded_expenses = 0
 
     for expense in expenses:
-
         category_totals[expense["category"]] = (
             category_totals.get(expense["category"], 0) + expense["amount"]
         )
-
         income_funded_amount, savings_funded_amount = split_expense_by_funding_source(expense)
-
         income_funded_expenses += income_funded_amount
         savings_funded_expenses += savings_funded_amount
 
@@ -78,18 +66,15 @@ def dashboard():
             )
 
     ensure_recurring_income_for_month(user_id, month)
-
     income = get_income_total(user_id, month)
     desired_savings = get_savings_goal(user_id)
     goal_contributions = get_goal_contributions_total(user_id, month)
     saved_to_goals = get_goal_contributions_saved_total(user_id, month)
-
     remaining = income - total_expenses - goal_contributions
 
     # Opening Balance is everything carried in from before this month.
     opening_balance = get_opening_balance(user_id, month)
     closing_balance = opening_balance + remaining
-
     savings_rate = (desired_savings / income) if income else 0
 
     # Month-over-month trend percentages for the Dashboard's stat cards, plus how many
@@ -122,9 +107,7 @@ def dashboard():
 
     # Just the strongest SHAP factor's name, not the full multi-sentence explanation.
     ai_top_shap_feature = None
-
     if assessment and assessment.get("shap_Expense_Ratio") is not None:
-
         ai_top_shap_feature = get_top_shap_feature({
             "Savings_Rate": assessment["shap_Savings_Rate"],
             "Expense_Ratio": assessment["shap_Expense_Ratio"],
@@ -142,8 +125,7 @@ def dashboard():
         "goal_contributions": goal_contributions,
         "saved_to_goals": saved_to_goals,
         "remaining": remaining,
-        # Money carried in from all earlier months that is not in a savings goal (the opening
-        # balance).
+        # Money carried in from all earlier months that is not in a savings goal (the opening balance).
         "previous_month": previous_month,
         "carried_over_balance": max(opening_balance, 0),
         "opening_balance": opening_balance,

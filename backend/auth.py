@@ -210,10 +210,8 @@ def google_sign_in():
 def login():
 
     data = request.get_json()
-
     if not data:
         return jsonify({"error": "No login data was provided."}), 400
-
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
 
@@ -228,11 +226,8 @@ def login():
         }), 400
 
     if user and user["locked_until"]:
-
         locked_until = datetime.fromisoformat(user["locked_until"])
-
         if datetime.now() < locked_until:
-
             # locked_until is the actual server-side lock expiry (also what's stored in SQLite).
             return jsonify({
                 "error": "Account temporarily locked. Please try again later.",
@@ -245,13 +240,9 @@ def login():
         user["locked_until"] = None
 
     if not user or not check_password_hash(user["password"], password):
-
         if user:
-
             attempts = increment_failed_login_attempts(user["user_id"])
-
             if attempts >= FAILED_LOGIN_LOCKOUT_THRESHOLD:
-
                 locked_until = (
                     datetime.now() + timedelta(minutes=LOCKOUT_MINUTES)
                 ).isoformat()
@@ -318,11 +309,9 @@ def login():
 # The frontend keeps whoever's logged in in localStorage so it survives a page refresh.
 
 @auth_bp.route("/session/validate", methods=["GET"])
+
 def validate_session():
-
     user_id = request.args.get("user_id", type=int)
-
     if not user_id:
         return jsonify({"valid": False}), 400
-
     return jsonify({"valid": user_exists(user_id)})

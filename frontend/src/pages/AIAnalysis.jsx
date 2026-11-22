@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-
 import { useAuth } from "../context/useAuth";
 import { useAIAnalysis } from "../context/useAIAnalysis";
 import { formatMonthLabel, formatFullDateTime } from "./aiAnalysisShared";
@@ -12,9 +11,7 @@ import "../App.css";
 
 
 function AIAnalysis() {
-
   const { user } = useAuth();
-
   const {
     month,
     handleMonthChange,
@@ -27,9 +24,7 @@ function AIAnalysis() {
 
 
   return (
-
     <div className="ai-analysis-page">
-
       {/* Page header - same style as Quick Analysis and the other pages */}
       <div className="dashboard-header">
         <div className="dashboard-header-top">

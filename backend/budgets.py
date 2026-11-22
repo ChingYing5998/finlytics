@@ -4,9 +4,7 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
-
 from auth_guard import verified_email_required
 from database import (
     upsert_budget,
@@ -22,7 +20,6 @@ from database import (
     get_savings_goal,
     previous_month_str
 )
-
 
 budgets_bp = Blueprint("budgets", __name__)
 
@@ -65,9 +62,7 @@ def _round_to(amount, step=5):
 
 
 def dataset_recommended_budgets(user_id, month):
-
     from recommendation import recommendation_reference, commitment_references
-
     # This month's income, or last month's while this month has none
     income_month = month
     income = get_income_total(user_id, month)

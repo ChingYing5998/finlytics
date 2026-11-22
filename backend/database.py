@@ -2,18 +2,15 @@
 # database.py
 # SQLite Database for Personal Finance Management System
 # ==========================================================
-
 import json
 import sqlite3
 import os
 import threading
 from datetime import datetime, date, timedelta
 
-
 # ==========================================================
 # Database Location
 # ==========================================================
-
 BASE_DIR = os.path.dirname(
     os.path.dirname(
         os.path.abspath(__file__)
@@ -25,46 +22,31 @@ DATABASE_PATH = os.path.join(
     "finance.db"
 )
 
-
 # ==========================================================
 # Create Database Connection
 # ==========================================================
-
 def get_connection():
-
     connection = sqlite3.connect(
         DATABASE_PATH
     )
-
     connection.row_factory = sqlite3.Row
-
     return connection
-
 
 # ==========================================================
 # Create Database Tables
 # ==========================================================
-
 def create_tables():
-
     connection = get_connection()
-
     cursor = connection.cursor()
-
 
     # ======================================================
     # Users Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS users (
-
             user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             name TEXT NOT NULL,
-
             email TEXT UNIQUE NOT NULL,
-
             password TEXT NOT NULL
         )
     """)
@@ -73,30 +55,18 @@ def create_tables():
     # ======================================================
     # Financial Data Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS financial_data (
-
             financial_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER,
-
             Income REAL NOT NULL,
-
             Desired_Savings REAL NOT NULL,
-
             Rent REAL NOT NULL,
-
             Groceries REAL NOT NULL,
-
             Transport REAL NOT NULL,
-
             Utilities REAL NOT NULL,
-
             Entertainment REAL NOT NULL,
-
             Eating_Out REAL NOT NULL,
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
         )
@@ -104,121 +74,81 @@ def create_tables():
 
 
     # Miscellaneous added after financial_data already existed in some databases, so it's a
-    # migration too - see get_expense_totals_for_ml() for how it's computed.
+    # migration too -> get_expense_totals_for_ml() for how it's computed.
 
     try:
-
         cursor.execute(
             "ALTER TABLE financial_data ADD COLUMN Miscellaneous REAL DEFAULT 0"
         )
-
     except sqlite3.OperationalError:
-
         pass
-
 
     # Feature Set E: Healthcare, Education, Insurance and Loan_Repayment are model inputs, so they
     # are saved on their own (older rows have 0 here - their amounts are in Miscellaneous).
-
     for column in ("Healthcare", "Education", "Insurance", "Loan_Repayment"):
-
         try:
-
             cursor.execute(
                 f"ALTER TABLE financial_data ADD COLUMN {column} REAL DEFAULT 0"
             )
-
         except sqlite3.OperationalError:
-
             pass
 
-
     # month ("YYYY-MM") - which month's real transactions this row aggregates, for a /analyse run.
-
     try:
-
         cursor.execute(
             "ALTER TABLE financial_data ADD COLUMN month TEXT"
         )
-
     except sqlite3.OperationalError:
-
         pass
 
 
     # ======================================================
     # Predictions Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS predictions (
-
             prediction_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER,
-
             financial_id INTEGER,
-
             spending_behaviour TEXT NOT NULL,
-
             Healthy_probability REAL,
-
             Moderate_probability REAL,
-
             Unhealthy_probability REAL,
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id),
-
             FOREIGN KEY (financial_id)
                 REFERENCES financial_data(financial_id)
         )
     """)
 
-
     # created_at added after predictions already existed in some databases, so it's a migration
     # too.
-
     try:
-
         cursor.execute(
             "ALTER TABLE predictions ADD COLUMN created_at TEXT"
         )
-
     except sqlite3.OperationalError:
-
         pass
 
     # The prediction stability check (sensitivity analysis), saved as JSON so Financial History
     # can show it like a live analysis.
     try:
-
         cursor.execute(
             "ALTER TABLE predictions ADD COLUMN stability_json TEXT"
         )
-
     except sqlite3.OperationalError:
-
         pass
-
 
     # ======================================================
     # SHAP Explanations Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS shap_explanations (
-
             shap_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             prediction_id INTEGER,
-
             Savings_Rate REAL,
-
             Expense_Ratio REAL,
-
             Essential_Spending_Ratio REAL,
-
             FOREIGN KEY (prediction_id)
                 REFERENCES predictions(prediction_id)
         )
@@ -228,16 +158,11 @@ def create_tables():
     # ======================================================
     # Recommendations Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS recommendations (
-
             recommendation_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             prediction_id INTEGER,
-
             recommendation TEXT NOT NULL,
-
             FOREIGN KEY (prediction_id)
                 REFERENCES predictions(prediction_id)
         )
@@ -247,22 +172,14 @@ def create_tables():
     # ======================================================
     # Expenses Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS expenses (
-
             expense_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER NOT NULL,
-
             expense_date TEXT NOT NULL,
-
             category TEXT NOT NULL,
-
             description TEXT,
-
             amount REAL NOT NULL,
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
         )
@@ -271,68 +188,46 @@ def create_tables():
 
     # type ('Expense' or 'Income') added after expenses already existed in some databases, so it's
     # a migration too.
-
     try:
-
         cursor.execute(
             "ALTER TABLE expenses ADD COLUMN type TEXT NOT NULL DEFAULT 'Expense'"
         )
-
     except sqlite3.OperationalError:
-
         pass
 
-
     # goal_id: legacy column from when goal contributions were recorded as rows in expenses.
-
     try:
-
         cursor.execute(
             "ALTER TABLE expenses ADD COLUMN goal_id INTEGER"
         )
-
     except sqlite3.OperationalError:
-
         pass
 
 
     # funded_by_goal_id: set when this Expense was paid (fully or partly - see funded_amount)
     # using money already saved in a goal (e.g. booking the Korea Trip using money saved in the
     # Korea Trip goal), rather than out of this month's income.
-
     try:
-
         cursor.execute(
             "ALTER TABLE expenses ADD COLUMN funded_by_goal_id INTEGER"
         )
-
     except sqlite3.OperationalError:
-
         pass
 
-
     # funded_amount: how much of this expense's amount was actually covered by the goal.
-
     try:
-
         cursor.execute(
             "ALTER TABLE expenses ADD COLUMN funded_amount REAL"
         )
-
     except sqlite3.OperationalError:
-
         pass
 
     # Essential/Discretionary tag, set by the user per expense row.
-
     try:
-
         cursor.execute(
             "ALTER TABLE expenses ADD COLUMN spending_type TEXT"
         )
-
     except sqlite3.OperationalError:
-
         pass
 
 
@@ -341,26 +236,16 @@ def create_tables():
     # ======================================================
     # ml_mapping is one of the six spending categories the ML model's Feature Set C was trained on
     # (Rent, Groceries, Transport, Utilities, Entertainment, Eating_Out).
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS categories (
-
             category_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER NOT NULL,
-
             type TEXT NOT NULL,
-
             name TEXT NOT NULL,
-
             icon TEXT,
-
             ml_mapping TEXT,
-
             is_default INTEGER NOT NULL DEFAULT 0,
-
             UNIQUE (user_id, type, name),
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
         )
@@ -368,72 +253,53 @@ def create_tables():
 
     # spending_type: Essential/Discretionary, set once per category rather than asked on every
     # expense.
-
     try:
-
         cursor.execute(
             "ALTER TABLE categories ADD COLUMN spending_type TEXT"
         )
-
         cursor.execute("""
             UPDATE categories SET spending_type = 'Discretionary'
             WHERE type = 'Expense' AND spending_type IS NULL
                 AND name IN ('Entertainment', 'Eating_Out')
         """)
-
         cursor.execute("""
             UPDATE categories SET spending_type = 'Essential'
             WHERE type = 'Expense' AND spending_type IS NULL
         """)
-
     except sqlite3.OperationalError:
-
         pass
-
 
     # ======================================================
     # onboarding_completed column on users
     # ======================================================
     # Added after the table already existed in some databases, so it's a migration rather than
     # part of CREATE TABLE.
-
     try:
-
         cursor.execute("""
             ALTER TABLE users
             ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0
         """)
-
     except sqlite3.OperationalError:
-
         pass
-
 
     # ======================================================
     # Login lockout columns on users
     # ======================================================
     # failed_login_attempts resets to 0 on every successful login.
-
     try:
-
         cursor.execute("""
             ALTER TABLE users
             ADD COLUMN failed_login_attempts INTEGER NOT NULL DEFAULT 0
         """)
-
     except sqlite3.OperationalError:
-
         pass
 
     try:
-
         cursor.execute("""
             ALTER TABLE users
             ADD COLUMN locked_until TEXT
         """)
-
     except sqlite3.OperationalError:
-
         pass
 
 
@@ -441,16 +307,12 @@ def create_tables():
     # auth_provider column on users
     # ======================================================
     # 'manual' (password login) or 'google' (Google Sign-In).
-
     try:
-
         cursor.execute("""
             ALTER TABLE users
             ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'manual'
         """)
-
     except sqlite3.OperationalError:
-
         pass
 
 
@@ -459,16 +321,12 @@ def create_tables():
     # ======================================================
     # A manual account starts unverified (0) and can't log in until they click the link sent to
     # their email - see auth.py.
-
     try:
-
         cursor.execute("""
             ALTER TABLE users
             ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0
         """)
-
     except sqlite3.OperationalError:
-
         pass
 
 
@@ -477,62 +335,40 @@ def create_tables():
     # ======================================================
     # Same shape as password_resets - a separate table rather than reusing that one, since these
     # tokens mean something different (proves the email is real, not "I forgot my password").
-
     try:
-
         cursor.execute("""
             ALTER TABLE email_verifications
             RENAME TO email_verification_tokens
         """)
-
     except sqlite3.OperationalError:
-
         pass
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS email_verification_tokens (
-
             verification_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER NOT NULL,
-
             token TEXT UNIQUE NOT NULL,
-
             expires_at TEXT NOT NULL,
-
             used INTEGER NOT NULL DEFAULT 0,
-
             created_at TEXT NOT NULL,
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
         )
     """)
 
-
     # ======================================================
     # User Preferences Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS user_preferences (
-
             preference_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER UNIQUE NOT NULL,
-
             financial_feeling TEXT,
-
             habit_difficulty TEXT,
-
             reminder_enabled INTEGER NOT NULL DEFAULT 0,
-
             reminder_frequency TEXT NOT NULL DEFAULT 'off',
-
             reminder_day TEXT,
-
             reminder_time TEXT,
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
         )
@@ -541,70 +377,46 @@ def create_tables():
 
     # reminder_frequency / reminder_day added after user_preferences already existed in some
     # databases, so they're migrations too.
-
     for migration in (
         "ALTER TABLE user_preferences "
         "ADD COLUMN reminder_frequency TEXT NOT NULL DEFAULT 'off'",
-
         "ALTER TABLE user_preferences "
         "ADD COLUMN reminder_day TEXT"
     ):
-
         try:
-
             cursor.execute(migration)
-
         except sqlite3.OperationalError:
-
             pass
 
 
     # ======================================================
     # Financial Goals Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS financial_goals (
-
             goal_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER NOT NULL,
-
             goal_type TEXT NOT NULL,
-
             monthly_savings_target REAL,
-
             target_amount REAL,
-
             target_date TEXT,
-
             status TEXT NOT NULL DEFAULT 'Active',
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
         )
     """)
 
-
     # ======================================================
     # Budgets Table
     # ======================================================
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS budgets (
-
             budget_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
             user_id INTEGER NOT NULL,
-
             month TEXT NOT NULL,
-
             category TEXT NOT NULL,
-
             budget_amount REAL NOT NULL,
-
             UNIQUE (user_id, month, category),
-
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
         )
@@ -616,7 +428,6 @@ def create_tables():
     # ======================================================
     # A named, targeted savings goal (e.g. "Japan Trip"), separate from the single onboarding
     # financial_goals/monthly savings target.
-
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS savings_goals (
 

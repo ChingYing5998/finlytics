@@ -4,10 +4,8 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
-
 from auth_guard import verified_email_required
 from database import (
     get_preferences,
@@ -28,15 +26,13 @@ from database import (
 
 settings_bp = Blueprint("settings", __name__)
 
-
 VALID_REMINDER_FREQUENCIES = ("daily", "every_3_days", "weekly", "off")
 
 
 @settings_bp.route("/preferences", methods=["GET"])
+
 def view_preferences():
-
     user_id = request.args.get("user_id", type=int)
-
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 
@@ -62,13 +58,11 @@ def view_preferences():
 
 
 @settings_bp.route("/preferences", methods=["PUT"])
+
 def update_preferences():
-
     data = request.get_json()
-
     if not data:
         return jsonify({"error": "No preference data was provided."}), 400
-
     try:
         user_id = int(data["user_id"])
 
@@ -77,12 +71,10 @@ def update_preferences():
 
     financial_feeling = data.get("financial_feeling") or ""
     habit_difficulty = data.get("habit_difficulty") or ""
-
     reminder_frequency = data.get("reminder_frequency") or "off"
 
     if reminder_frequency not in VALID_REMINDER_FREQUENCIES:
         reminder_frequency = "off"
-
     reminder_enabled = reminder_frequency != "off"
 
     reminder_day = (
@@ -92,7 +84,6 @@ def update_preferences():
     )
 
     reminder_time = data.get("reminder_time") if reminder_enabled else None
-
     save_preferences(
         user_id,
         financial_feeling,
@@ -102,15 +93,13 @@ def update_preferences():
         reminder_day,
         reminder_time
     )
-
     return jsonify({"success": True})
 
 
 @settings_bp.route("/savings-goal", methods=["PUT"])
+
 def update_savings_goal():
-
     data = request.get_json()
-
     if not data:
         return jsonify({"error": "No savings goal data was provided."}), 400
 
@@ -142,10 +131,9 @@ def update_savings_goal():
 # (see database.ensure_recurring_income_for_month()).
 
 @settings_bp.route("/recurring-income", methods=["GET"])
+
 def view_recurring_income():
-
     user_id = request.args.get("user_id", type=int)
-
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 

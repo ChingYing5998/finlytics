@@ -1,5 +1,4 @@
 import { Navigate, Link } from "react-router-dom";
-
 import { useAuth } from "../context/useAuth";
 import BrandMark from "../components/BrandMark";
 import "../App.css";

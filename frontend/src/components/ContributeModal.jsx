@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
+import { showToast } from "./toastEvents";
+import { formatMonthLabel } from "../pages/aiAnalysisShared";
 
 // Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any
 // timezone ahead or behind UTC.
@@ -32,6 +34,21 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  // Add Money is paid from the Available Balance of the month it is dated in, so show that balance.
+  const month = date.slice(0, 7);
+  const [balance, setBalance] = useState({ month: null, amount: null });
+
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/dashboard?user_id=${userId}&month=${month}`)
+      .then((data) => { if (active) setBalance({ month, amount: data.closing_balance }); })
+      .catch(() => { if (active) setBalance({ month, amount: null }); });
+    return () => { active = false; };
+  }, [userId, month]);
+
+  const available = balance.month === month ? balance.amount : null;
+  const overBalance = available !== null && Number(amount) > 0 && Number(amount) > available;
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -53,6 +70,12 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
         })
       });
 
+      showToast({
+        tone: "success",
+        text: available !== null
+          ? `${formatCurrency(Number(amount))} added to ${goal.name}. Your ${formatMonthLabel(month)} Available Balance is now ${formatCurrency(available - Number(amount))}.`
+          : `${formatCurrency(Number(amount))} added to ${goal.name}.`
+      });
       onSaved();
     }
 
@@ -70,8 +93,10 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
       <div className="modal-card" onClick={(event) => event.stopPropagation()}>
         <h3>Add Money to {goal.name}</h3>
         <p className="section-description">
-          This contribution increases your savings goal and is not
-          recorded as an expense.
+          This money comes out of your <strong>Available Balance</strong> for{" "}
+          {formatMonthLabel(month)}
+          {available !== null && <> (<strong>{formatCurrency(available)}</strong> available)</>}.
+          It is moved into this goal and is not recorded as an expense.
         </p>
         {goal.contribution_amount > 0 && (
           <p className="section-description">
@@ -119,6 +144,13 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
               required
             />
           </div>
+          {overBalance && (
+            <p className="form-message-with-icon form-warning">
+              <span className="material-symbols-outlined message-icon" aria-hidden="true">warning</span>
+              <span>This is more than your Available Balance, so your balance for {formatMonthLabel(month)} will
+              go negative by {formatCurrency(Number(amount) - available)}.</span>
+            </p>
+          )}
           {error && <p className="form-error">{error}</p>}
 
           <div className="modal-actions">

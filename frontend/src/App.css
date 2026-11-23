@@ -2248,6 +2248,15 @@ select option {
   }
 }
 
+.form-warning {
+  color: var(--warning);
+  background: var(--warning-bg);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  margin: 0 0 14px;
+}
+
 .form-success {
   color: var(--success);
   background: var(--success-bg);

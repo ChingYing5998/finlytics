@@ -306,6 +306,10 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                     onChange={(event) => setExistingSavingsAmount(event.target.value)}
                     required
                   />
+                  <p className="section-description">
+                    Money you saved before using Finlytics. It counts towards this goal&apos;s
+                    progress but is not taken from your Available Balance.
+                  </p>
                   <div className="form-group">
                     <label htmlFor="existingSavingsDate">Date Already Saved</label>
                     <input

@@ -1,0 +1,15 @@
+{
+  "name": "Finlytics",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "containerEnv": { "TZ": "Asia/Kuala_Lumpur" },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [7860],
+  "portsAttributes": {
+    "7860": { "label": "Finlytics", "onAutoForward": "notify" }
+  }
+}

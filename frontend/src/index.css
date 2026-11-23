@@ -1,0 +1,227 @@
+:root {
+  /* "Stormy Morning" palette - #384959 (dark blue-gray) / #6A89A7 (primary blue) / #88BDF2
+     (secondary blue) / #BDDDFC (light blue-gray) / #FFFFFF. */
+  --text: #5b7185;
+  --text-h: #384959;
+  --bg: #eaf2fb;
+  --surface: #ffffff;
+  --border: #d7e6f5;
+  --code-bg: #ffffff;
+
+  --accent: #4a6580;
+  --accent-2: #6a89a7;
+  --accent-bg: rgba(106, 137, 167, 0.12);
+  --accent-border: rgba(106, 137, 167, 0.4);
+
+  /* Fixed gradient (not swapped per theme, unlike --accent above). */
+  --gradient: linear-gradient(135deg, #4a6580, #384959);
+
+  --social-bg: rgba(106, 137, 167, 0.08);
+  --shadow:
+    rgba(15, 23, 42, 0.04) 0 1px 2px, rgba(15, 23, 42, 0.06) 0 8px 24px;
+  --shadow-lg:
+    rgba(15, 23, 42, 0.06) 0 2px 4px, rgba(15, 23, 42, 0.1) 0 16px 40px;
+
+  --success: #059669;
+  --success-bg: rgba(5, 150, 105, 0.08);
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.08);
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.08);
+  --purple: #7c3aed;
+  --purple-bg: rgba(124, 58, 237, 0.08);
+
+  /* Category colours: muted to sit with the app's slate-blue theme, validated as a set for
+     colour-blind separation (light + dark). */
+  --cat-1: #3b6ea8;
+  --cat-2: #d9824a;
+  --cat-3: #2f9e8f;
+  --cat-4: #c79a2e;
+  --cat-5: #b8567a;
+  --cat-6: #5f8a3a;
+  --cat-7: #7a5fb0;
+  --cat-8: #c0503f;
+  --cat-9: #8c6d46;
+  --cat-10: #4c5aa0;
+  --cat-11: #3d9ec4;
+  --cat-12: #a3478f;
+  --cat-13: #7f8c2d;
+  --cat-14: #556270;
+  --cat-other: #9aa3ab;
+
+  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Plus Jakarta Sans', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 16px/155% var(--sans);
+  letter-spacing: 0;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Dark tokens apply when the OS prefers dark AND the viewer hasn't explicitly chosen "light"
+   (data-theme="light"), or when the viewer has explicitly chosen "dark" (data-theme="dark")
+   regardless of OS preference. */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --text: #a9bccc;
+    --text-h: #e7eef5;
+    --bg: #16202b;
+    --surface: #1e2a38;
+    --border: #2e3f52;
+    --code-bg: #1e2a38;
+
+    --accent: #88bdf2;
+    --accent-2: #bdddfc;
+    --accent-bg: rgba(136, 189, 242, 0.14);
+    --accent-border: rgba(136, 189, 242, 0.4);
+
+    --social-bg: rgba(136, 189, 242, 0.1);
+    --shadow:
+      rgba(0, 0, 0, 0.3) 0 1px 2px, rgba(0, 0, 0, 0.4) 0 8px 24px;
+    --shadow-lg:
+      rgba(0, 0, 0, 0.35) 0 2px 4px, rgba(0, 0, 0, 0.5) 0 16px 40px;
+
+    --success: #34d399;
+    --success-bg: rgba(52, 211, 153, 0.12);
+    --warning: #fbbf24;
+    --warning-bg: rgba(251, 191, 36, 0.12);
+    --danger: #f87171;
+    --danger-bg: rgba(248, 113, 113, 0.12);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167, 139, 250, 0.14);
+
+    --cat-1: #5486c6;
+    --cat-2: #cc7640;
+    --cat-3: #1f9887;
+    --cat-4: #b08a2a;
+    --cat-5: #c35e88;
+    --cat-6: #5e8c3e;
+    --cat-7: #8e7acb;
+    --cat-8: #cf5f4f;
+    --cat-9: #a0825a;
+    --cat-10: #6b78c0;
+    --cat-11: #4fb0d6;
+    --cat-12: #bd62a8;
+    --cat-13: #95a33c;
+    --cat-14: #74808e;
+    --cat-other: #7d8894;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --text: #a9bccc;
+  --text-h: #e7eef5;
+  --bg: #16202b;
+  --surface: #1e2a38;
+  --border: #2e3f52;
+  --code-bg: #1e2a38;
+
+  --accent: #88bdf2;
+  --accent-2: #bdddfc;
+  --accent-bg: rgba(136, 189, 242, 0.14);
+  --accent-border: rgba(136, 189, 242, 0.4);
+
+  --social-bg: rgba(136, 189, 242, 0.1);
+  --shadow:
+    rgba(0, 0, 0, 0.3) 0 1px 2px, rgba(0, 0, 0, 0.4) 0 8px 24px;
+  --shadow-lg:
+    rgba(0, 0, 0, 0.35) 0 2px 4px, rgba(0, 0, 0, 0.5) 0 16px 40px;
+
+  --success: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.12);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --purple: #a78bfa;
+  --purple-bg: rgba(167, 139, 250, 0.14);
+
+  --cat-1: #5486c6;
+  --cat-2: #cc7640;
+  --cat-3: #1f9887;
+  --cat-4: #b08a2a;
+  --cat-5: #c35e88;
+  --cat-6: #5e8c3e;
+  --cat-7: #8e7acb;
+  --cat-8: #cf5f4f;
+  --cat-9: #a0825a;
+  --cat-10: #6b78c0;
+  --cat-11: #4fb0d6;
+  --cat-12: #bd62a8;
+  --cat-13: #95a33c;
+  --cat-14: #74808e;
+  --cat-other: #7d8894;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 40px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0 0 12px;
+
+  @media (max-width: 640px) {
+    font-size: 30px;
+  }
+}
+
+h2 {
+  font-size: 22px;
+  line-height: 128%;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+
+h3 {
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+code {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--bg);
+}

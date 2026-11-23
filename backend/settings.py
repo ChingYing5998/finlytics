@@ -12,7 +12,6 @@ from auth_guard import verified_email_required
 from database import (
     get_preferences,
     save_preferences,
-    get_goals,
     get_savings_goal,
     get_goal_contributions_saved_total,
     update_savings_target,
@@ -40,8 +39,6 @@ def view_preferences():
         return jsonify({"error": "user_id is required."}), 400
 
     preferences = get_preferences(user_id) or {
-        "financial_feeling": "",
-        "habit_difficulty": "",
         "reminder_enabled": False,
         "reminder_frequency": "off",
         "reminder_day": None,
@@ -51,7 +48,6 @@ def view_preferences():
     return jsonify({
         "success": True,
         "preferences": preferences,
-        "goals": get_goals(user_id),
         "savings_goal": get_savings_goal(user_id),
         "saved_this_month": get_goal_contributions_saved_total(
             user_id,
@@ -73,8 +69,6 @@ def update_preferences():
     except (KeyError, TypeError, ValueError):
         return jsonify({"error": "user_id is required."}), 400
 
-    financial_feeling = data.get("financial_feeling") or ""
-    habit_difficulty = data.get("habit_difficulty") or ""
     reminder_frequency = data.get("reminder_frequency") or "off"
 
     if reminder_frequency not in VALID_REMINDER_FREQUENCIES:
@@ -90,8 +84,6 @@ def update_preferences():
     reminder_time = data.get("reminder_time") if reminder_enabled else None
     save_preferences(
         user_id,
-        financial_feeling,
-        habit_difficulty,
         reminder_enabled,
         reminder_frequency,
         reminder_day,

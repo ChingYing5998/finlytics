@@ -348,7 +348,7 @@ def _build_savings_goal_contributions_csv(user_id):
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute("""
-        SELECT g.name AS goal_name, c.amount, c.contribution_date, c.type, c.note
+        SELECT g.name AS goal_name, c.amount, c.contribution_date, c.type
         FROM savings_goal_contributions c
         JOIN savings_goals g ON g.goal_id = c.goal_id
         WHERE c.user_id = ?
@@ -359,14 +359,13 @@ def _build_savings_goal_contributions_csv(user_id):
     connection.close()
 
     return _csv_bytes(
-        ["Date", "Goal", "Amount (RM)", "Type", "Note"],
+        ["Date", "Goal", "Amount (RM)", "Type"],
         [
             {
                 "Date": row["contribution_date"],
                 "Goal": row["goal_name"],
                 "Amount (RM)": row["amount"],
-                "Type": row["type"],
-                "Note": row["note"] or ""
+                "Type": row["type"]
             }
             for row in rows
         ]

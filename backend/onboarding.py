@@ -91,9 +91,7 @@ def complete_onboarding():
     if guard:
         return guard
 
-    financial_feeling = data.get("financial_feeling") or ""
     goal_types = data.get("goal_types") or []
-    habit_difficulty = data.get("habit_difficulty") or ""
     reminder_frequency = data.get("reminder_frequency") or "off"
 
     if reminder_frequency not in ("daily", "every_3_days", "weekly", "off"):
@@ -121,15 +119,13 @@ def complete_onboarding():
 
     save_preferences(
         user_id,
-        financial_feeling,
-        habit_difficulty,
         reminder_enabled,
         reminder_frequency,
         reminder_day,
         reminder_time
     )
 
-    save_goals(user_id, goal_types, monthly_savings_target)
+    save_goals(user_id, monthly_savings_target)
     create_starting_savings_goals(user_id, goal_types, monthly_savings_target)
     mark_onboarding_completed(user_id)
 

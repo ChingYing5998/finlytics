@@ -214,16 +214,6 @@ def create_tables():
     except sqlite3.OperationalError:
         pass
 
-    # goal_id: legacy column from when goal contributions were recorded as rows in expenses.
-
-    try:
-        cursor.execute(
-            "ALTER TABLE expenses ADD COLUMN goal_id INTEGER"
-        )
-
-    except sqlite3.OperationalError:
-        pass
-
     # funded_by_goal_id: set when this Expense was paid (fully or partly - see funded_amount)
     # using money already saved in a goal (e.g. booking the Korea Trip using money saved in the
     # Korea Trip goal), rather than out of this month's income.
@@ -402,8 +392,6 @@ def create_tables():
         CREATE TABLE IF NOT EXISTS user_preferences (
             preference_id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER UNIQUE NOT NULL,
-            financial_feeling TEXT,
-            habit_difficulty TEXT,
             reminder_enabled INTEGER NOT NULL DEFAULT 0,
             reminder_frequency TEXT NOT NULL DEFAULT 'off',
             reminder_day TEXT,
@@ -436,10 +424,7 @@ def create_tables():
         CREATE TABLE IF NOT EXISTS financial_goals (
             goal_id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
-            goal_type TEXT NOT NULL,
             monthly_savings_target REAL,
-            target_amount REAL,
-            target_date TEXT,
             status TEXT NOT NULL DEFAULT 'Active',
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
@@ -521,7 +506,6 @@ def create_tables():
             amount REAL NOT NULL,
             contribution_date TEXT NOT NULL,
             type TEXT NOT NULL DEFAULT 'Manual',
-            note TEXT,
             source_expense_id INTEGER,
             created_at TEXT NOT NULL DEFAULT (datetime('now')),
             FOREIGN KEY (goal_id)
@@ -542,32 +526,6 @@ def create_tables():
 
     except sqlite3.OperationalError:
         pass
-
-    # One-time backfill: earlier versions of this app recorded goal contributions as 'Goal
-    # Contribution' (originally 'Transfer') rows in expenses instead of this table.
-
-    cursor.execute("""
-        SELECT expense_id, user_id, goal_id, amount, expense_date
-        FROM expenses
-        WHERE type = 'Goal Contribution' AND goal_id IS NOT NULL
-    """)
-
-    legacy_contributions = cursor.fetchall()
-
-    if legacy_contributions:
-        cursor.executemany("""
-            INSERT INTO savings_goal_contributions (
-                goal_id, user_id, amount, contribution_date, type
-            )
-            VALUES (?, ?, ?, ?, 'Manual')
-        """, [
-            (row["goal_id"], row["user_id"], row["amount"], row["expense_date"])
-            for row in legacy_contributions
-        ])
-
-        cursor.execute(
-            "DELETE FROM expenses WHERE type = 'Goal Contribution' AND goal_id IS NOT NULL"
-        )
 
     # ======================================================
     # Removed: Check-Ins Table
@@ -637,8 +595,54 @@ def create_tables():
         )
     """)
 
+    remove_unused_columns(cursor)
+
     connection.commit()
     connection.close()
+
+
+# ==========================================================
+# Remove Columns From Earlier Versions
+# ==========================================================
+# Drops columns older databases still have but the app no longer uses, once per database.
+
+UNUSED_COLUMNS = (
+    ("expenses", "goal_id"),
+    ("financial_goals", "goal_type"),
+    ("financial_goals", "target_amount"),
+    ("financial_goals", "target_date"),
+    ("user_preferences", "financial_feeling"),
+    ("user_preferences", "habit_difficulty"),
+    ("savings_goal_contributions", "note"),
+)
+
+
+def remove_unused_columns(cursor):
+    def columns(table):
+        return {row[1] for row in cursor.execute(f"PRAGMA table_info({table})")}
+
+    # Very old databases kept goal contributions as expense rows; move them before goal_id goes.
+    if "goal_id" in columns("expenses"):
+        cursor.execute("""
+            INSERT INTO savings_goal_contributions (goal_id, user_id, amount, contribution_date, type)
+            SELECT goal_id, user_id, amount, expense_date, 'Manual'
+            FROM expenses
+            WHERE type = 'Goal Contribution' AND goal_id IS NOT NULL
+        """)
+        cursor.execute(
+            "DELETE FROM expenses WHERE type = 'Goal Contribution' AND goal_id IS NOT NULL"
+        )
+
+    # financial_goals had one row per goal type, all with the same target; keep one per user.
+    if "goal_type" in columns("financial_goals"):
+        cursor.execute("""
+            DELETE FROM financial_goals
+            WHERE goal_id NOT IN (SELECT MIN(goal_id) FROM financial_goals GROUP BY user_id)
+        """)
+
+    for table, column in UNUSED_COLUMNS:
+        if column in columns(table):
+            cursor.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
 
 
 # ==========================================================
@@ -2408,8 +2412,8 @@ def update_savings_target(user_id, monthly_savings_target):
 
     if cursor.rowcount == 0:
         cursor.execute("""
-            INSERT INTO financial_goals (user_id, goal_type, monthly_savings_target, status)
-            VALUES (?, 'General Savings', ?, 'Active')
+            INSERT INTO financial_goals (user_id, monthly_savings_target, status)
+            VALUES (?, ?, 'Active')
         """, (user_id, monthly_savings_target))
 
     connection.commit()
@@ -2517,8 +2521,6 @@ def ensure_recurring_income_for_month(user_id, month):
 
 def save_preferences(
     user_id,
-    financial_feeling,
-    habit_difficulty,
     reminder_enabled,
     reminder_frequency,
     reminder_day,
@@ -2528,21 +2530,17 @@ def save_preferences(
     cursor = connection.cursor()
     cursor.execute("""
         INSERT INTO user_preferences (
-            user_id, financial_feeling, habit_difficulty,
-            reminder_enabled, reminder_frequency, reminder_day,
+            user_id, reminder_enabled, reminder_frequency, reminder_day,
             reminder_time
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?)
         ON CONFLICT (user_id) DO UPDATE SET
-            financial_feeling = excluded.financial_feeling,
-            habit_difficulty = excluded.habit_difficulty,
             reminder_enabled = excluded.reminder_enabled,
             reminder_frequency = excluded.reminder_frequency,
             reminder_day = excluded.reminder_day,
             reminder_time = excluded.reminder_time
     """, (
-        user_id, financial_feeling, habit_difficulty,
-        int(reminder_enabled), reminder_frequency, reminder_day,
+        user_id, int(reminder_enabled), reminder_frequency, reminder_day,
         reminder_time
     ))
 
@@ -2563,42 +2561,22 @@ def get_preferences(user_id):
     return dict(row) if row else None
 
 
-def save_goals(user_id, goal_types, monthly_savings_target):
+def save_goals(user_id, monthly_savings_target):
+    # One row per user holds the monthly savings target chosen during onboarding.
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute("""
         DELETE FROM financial_goals WHERE user_id = ?
     """, (user_id,))
 
-    # With no goal type picked, the monthly savings target is still kept under 'General Savings'.
-    if not goal_types and monthly_savings_target is not None:
-        goal_types = ["General Savings"]
-
-    for goal_type in goal_types:
+    if monthly_savings_target is not None:
         cursor.execute("""
-            INSERT INTO financial_goals (
-                user_id, goal_type, monthly_savings_target, status
-            )
-            VALUES (?, ?, ?, 'Active')
-        """, (user_id, goal_type, monthly_savings_target))
+            INSERT INTO financial_goals (user_id, monthly_savings_target, status)
+            VALUES (?, ?, 'Active')
+        """, (user_id, monthly_savings_target))
 
     connection.commit()
     connection.close()
-
-
-def get_goals(user_id):
-    connection = get_connection()
-    cursor = connection.cursor()
-    cursor.execute("""
-        SELECT * FROM financial_goals
-        WHERE user_id = ? AND status = 'Active'
-        ORDER BY goal_id ASC
-    """, (user_id,))
-
-    rows = cursor.fetchall()
-    connection.close()
-
-    return [dict(row) for row in rows]
 
 
 # ==========================================================

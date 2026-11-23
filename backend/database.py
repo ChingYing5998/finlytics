@@ -1653,7 +1653,7 @@ def get_monthly_totals(user_id, month):
     cursor.execute("""
         SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count
         FROM savings_goal_contributions
-        WHERE user_id = ? AND substr(contribution_date, 1, 7) = ? AND amount > 0
+        WHERE user_id = ? AND substr(contribution_date, 1, 7) = ? AND amount > 0 AND type != 'Initial'
     """, (user_id, month))
 
     saved_row = cursor.fetchone()
@@ -1685,6 +1685,8 @@ def get_income_total(user_id, month):
     return total
 
 
+# 'Initial' contributions are savings the user already had before creating a goal: they count
+# towards the goal's total but not towards any month's balance or "saved this month".
 def get_goal_contributions_total(user_id, month):
     """NET money moved into savings goals for the month (contributions minus withdrawals)."""
 
@@ -1693,7 +1695,7 @@ def get_goal_contributions_total(user_id, month):
     cursor.execute("""
         SELECT COALESCE(SUM(amount), 0) AS total
         FROM savings_goal_contributions
-        WHERE user_id = ? AND substr(contribution_date, 1, 7) = ?
+        WHERE user_id = ? AND substr(contribution_date, 1, 7) = ? AND type != 'Initial'
     """, (user_id, month))
 
     total = cursor.fetchone()["total"]
@@ -1739,7 +1741,7 @@ def get_goal_contributions_saved_total(user_id, month):
     cursor.execute("""
         SELECT COALESCE(SUM(amount), 0) AS total
         FROM savings_goal_contributions
-        WHERE user_id = ? AND substr(contribution_date, 1, 7) = ? AND amount > 0
+        WHERE user_id = ? AND substr(contribution_date, 1, 7) = ? AND amount > 0 AND type != 'Initial'
     """, (user_id, month))
 
     total = cursor.fetchone()["total"]
@@ -1804,7 +1806,7 @@ def get_monthly_trends(user_id, months=6):
         cursor.execute("""
             SELECT COALESCE(SUM(amount), 0) AS total
             FROM savings_goal_contributions
-            WHERE user_id = ? AND substr(contribution_date, 1, 7) = ? AND amount > 0
+            WHERE user_id = ? AND substr(contribution_date, 1, 7) = ? AND amount > 0 AND type != 'Initial'
         """, (user_id, month))
 
         saved_to_goals = cursor.fetchone()["total"]
@@ -2059,7 +2061,7 @@ def _attach_period_progress(goal, cursor):
     cursor.execute("""
         SELECT COALESCE(SUM(amount), 0) AS period_saved
         FROM savings_goal_contributions
-        WHERE goal_id = ? AND contribution_date >= ?
+        WHERE goal_id = ? AND contribution_date >= ? AND type != 'Initial'
     """, (goal["goal_id"], period_start))
 
     period_saved = cursor.fetchone()["period_saved"]

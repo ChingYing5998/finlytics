@@ -412,22 +412,6 @@ select option {
   }
 }
 
-.terms-checkbox {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 16px;
-  color: var(--text);
-  font-size: 14.5px;
-  line-height: 155%;
-  cursor: pointer;
-
-  input[type="checkbox"] {
-    flex-shrink: 0;
-    margin-top: 3px;
-  }
-}
-
 .currency-input {
   position: relative;
   display: flex;

@@ -13,7 +13,6 @@ function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [agreeTerms, setAgreeTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -62,11 +61,6 @@ function Signup() {
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
-      return;
-    }
-
-    if (!agreeTerms) {
-      setError("Please agree to the Terms & Privacy Policy.");
       return;
     }
 
@@ -218,26 +212,6 @@ function Signup() {
             autoComplete="new-password"
             required
           />
-          <label className="terms-checkbox">
-            <input
-              type="checkbox"
-              checked={agreeTerms}
-              onChange={(event) =>
-                setAgreeTerms(event.target.checked)
-              }
-            />
-            <span>
-              I agree to the{" "}
-              <Link to="/terms">
-                Terms
-              </Link>{" "}
-              and{" "}
-              <Link to="/privacy">
-                Privacy Policy
-              </Link>
-              .
-            </span>
-          </label>
           {error && (
             <p className="form-error">
               {error}

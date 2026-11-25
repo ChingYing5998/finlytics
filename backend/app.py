@@ -732,8 +732,8 @@ def analyse():
 # ==========================================================
 
 if __name__ == "__main__":
-    # Render (and most hosts) assign the port to listen on via $PORT and expect the app to bind
-    # 0.0.0.0, not localhost, so it can route external traffic in.
+    # Local development server. In the Codespace, Gunicorn serves the app instead
+    # (.devcontainer/start.sh).
 
     app.run(
         debug=os.environ.get("FLASK_DEBUG", "false").lower() == "true",

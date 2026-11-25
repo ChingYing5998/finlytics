@@ -39,4 +39,4 @@ export TZ="${TZ:-Asia/Kuala_Lumpur}"
 
 export APP_ROOT="$ROOT"
 exec python -m gunicorn -w 1 --threads 4 --timeout 180 -b 0.0.0.0:7860 \
-  --chdir deploy/huggingface serve:application
+  --chdir .devcontainer serve:application

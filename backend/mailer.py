@@ -14,9 +14,8 @@ from email.utils import formataddr
 
 from dotenv import load_dotenv
 
-# Loads backend/.env into the process environment for local development (Render sets MAIL_USERNAME
-# etc. directly as platform environment variables, so this is a no-op in production - it only does
-# something when a .env file actually exists).
+# Loads backend/.env into the process environment (MAIL_USERNAME etc.). It does nothing when no
+# .env file exists.
 load_dotenv()
 
 MAIL_SERVER = os.environ.get("MAIL_SERVER", "smtp.gmail.com")
@@ -24,7 +23,7 @@ MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
 MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
 MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
 
-# Render's free plan blocks outbound SMTP (ports 25/465/587), so Gmail SMTP can't work there.
+# Optional: send through Brevo's HTTPS API instead of Gmail SMTP when BREVO_API_KEY is set.
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY")
 MAIL_FROM = os.environ.get("MAIL_FROM") or MAIL_USERNAME
 MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "Finlytics")

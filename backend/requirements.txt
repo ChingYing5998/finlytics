@@ -14,8 +14,7 @@ matplotlib>=3.8
 
 # CPU-only PyTorch build. tabpfn depends on torch, and installing it
 # without this line pulls the full CUDA build (2GB+ of NVIDIA
-# packages) that a CPU-only host like Render's free/starter tier
-# doesn't have a GPU for and can't use. This line must stay above
+# packages) that the CPU-only Codespace has no GPU for and can't use. This line must stay above
 # tabpfn so pip resolves torch from here first.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.14.0

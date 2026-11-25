@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { API_BASE } from "../api";
+import CalendarField from "./CalendarField";
 
 // The PDF report offered here. A spending analysis is exported on its own instead, from its page
 // in Financial History (Export PDF), so it isn't repeated in this pop-up.
@@ -213,7 +214,7 @@ function ExportReportModal({ userId, onClose }) {
           <div className="export-report-custom-range">
             <div className="form-group">
               <label htmlFor="export_report_from">From</label>
-              <input
+              <CalendarField
                 id="export_report_from"
                 type="month"
                 value={customFrom}
@@ -223,7 +224,7 @@ function ExportReportModal({ userId, onClose }) {
             </div>
             <div className="form-group">
               <label htmlFor="export_report_to">To</label>
-              <input
+              <CalendarField
                 id="export_report_to"
                 type="month"
                 value={customTo}

@@ -4,6 +4,7 @@ import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CurrencyField from "./CurrencyField";
 import { goalSymbol } from "./categorySymbols";
+import CalendarField from "./CalendarField";
 
 const ICON_CHOICES = [
   "🎯", "✈️", "🏠", "🚗", "🎓", "💍", "👶", "🏥",
@@ -312,7 +313,7 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
                   </p>
                   <div className="form-group">
                     <label htmlFor="existingSavingsDate">Date Already Saved</label>
-                    <input
+                    <CalendarField
                       id="existingSavingsDate"
                       type="date"
                       value={existingSavingsDate}
@@ -333,7 +334,7 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
             <>
               <div className="form-group">
                 <label htmlFor="targetDate">Target Date</label>
-                <input
+                <CalendarField
                   id="targetDate"
                   type="month"
                   value={targetDate}

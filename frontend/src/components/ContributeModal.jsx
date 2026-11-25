@@ -4,6 +4,7 @@ import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import { showToast } from "./toastEvents";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
+import CalendarField from "./CalendarField";
 
 // Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any
 // timezone ahead or behind UTC.
@@ -136,7 +137,7 @@ function ContributeModal({ userId, goal, onClose, onSaved }) {
           />
           <div className="form-group">
             <label htmlFor="contributionDate">Date</label>
-            <input
+            <CalendarField
               id="contributionDate"
               type="date"
               value={date}

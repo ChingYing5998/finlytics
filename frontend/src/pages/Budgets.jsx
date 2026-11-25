@@ -292,7 +292,7 @@ function Budgets() {
             <p className="dashboard-header-sub">Plan and manage your monthly spending.</p>
           </div>
           <div className="budgets-hero-controls">
-            <MonthNav month={month} onChange={setMonth} />
+            <MonthNav month={month} onChange={setMonth} max={shiftMonthStr(getCurrentMonthStr(), 1)} />
             <button type="button" className="predict-button dashboard-header-action-button" onClick={() => setModalState({})}>
               {totalBudget > 0 ? (
                 <><span className="material-symbols-outlined button-icon" aria-hidden="true">edit</span>Edit Budget</>

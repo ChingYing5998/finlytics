@@ -496,7 +496,7 @@ select option {
   color: #fff;
   background: var(--gradient);
   cursor: pointer;
-  transition: opacity 0.15s, transform 0.1s;
+  transition: opacity 0.15s, transform 0.1s, filter 0.15s, box-shadow 0.15s;
   margin-top: 8px;
   text-align: center;
   text-decoration: none;
@@ -504,7 +504,9 @@ select option {
   box-sizing: border-box;
 
   &:hover:not(:disabled) {
-    opacity: 0.92;
+    filter: brightness(1.15);
+    box-shadow: 0 6px 16px rgba(56, 73, 89, 0.28);
+    transform: translateY(-1px);
   }
 
   &:active:not(:disabled) {
@@ -536,6 +538,8 @@ select option {
 
   &:hover:not(:disabled) {
     opacity: 1;
+    filter: none;
+    box-shadow: none;
     background: var(--accent-bg);
     border-color: var(--accent);
     color: var(--accent);
@@ -546,7 +550,10 @@ select option {
   }
 }
 
-.onboarding-nav-row .predict-button,
+.onboarding-nav-row .predict-button {
+  width: auto;
+  flex: 1;
+}
 
 /* ==========================================================
    Result Sections
@@ -4247,14 +4254,8 @@ select option {
   color: var(--accent);
 }
 
-.month-nav-hidden-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  pointer-events: none;
+.month-nav-pill .calendar-field {
+  display: contents;
 }
 
 .month-nav-today {
@@ -5513,14 +5514,197 @@ select option {
 
 
 /* ==========================================================
-   Native date / month inputs
+   Calendar field (CalendarField.jsx)
    ========================================================== */
-/* Chromium draws the calendar-picker-indicator flush with the input's right edge, which visually
-   squares off that corner even though the input itself has border-radius. */
 
-.form-group input[type="date"],
-.form-group input[type="month"] {
-  overflow: hidden;
+.calendar-field {
+  position: relative;
+}
+
+.calendar-field-input {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text-h);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent-border);
+  }
+
+  &:focus-visible,
+  &[aria-expanded="true"] {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.calendar-field-placeholder {
+  color: var(--text);
+}
+
+.calendar-field-icon {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.calendar-field-required {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.calpop-popup {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.calpop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.calpop-title {
+  font-family: var(--heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.calpop-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: none;
+  color: var(--text-h);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+}
+
+.calpop-weekdays,
+.calpop-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.calpop-weekdays span {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 4px 0;
+}
+
+.calpop-grid-months {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+
+  .calpop-cell {
+    height: 48px;
+  }
+}
+
+.calpop-cell {
+  height: 38px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text-h);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+
+  &:disabled {
+    color: var(--text);
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.calpop-cell-today {
+  border-color: var(--accent-border);
+  font-weight: 700;
+}
+
+.calpop-cell-selected,
+.calpop-cell-selected:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.calpop-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.calpop-today {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 8px;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-bg);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
 }
 
 
@@ -6295,7 +6479,12 @@ select option {
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  cursor: pointer;
+  cursor: pointer;  transition: filter 0.15s, transform 0.1s;
+
+  &:hover {
+    filter: brightness(0.9);
+    transform: scale(1.08);
+  }
 }
 
 .table-icon-button-edit {

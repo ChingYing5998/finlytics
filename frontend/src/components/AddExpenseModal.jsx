@@ -6,6 +6,7 @@ import CreateCategoryModal from "./CreateCategoryModal";
 import CategoryIcon from "./CategoryIcon";
 import { showToast } from "./toastEvents";
 import { categoryHint, categoryLabel } from "./categorySymbols";
+import CalendarField from "./CalendarField";
 
 // Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any
 // timezone ahead or behind UTC.
@@ -265,7 +266,7 @@ function AddExpenseModal({
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="modal_expense_date">Date</label>
-            <input
+            <CalendarField
               id="modal_expense_date"
               type="date"
               name="expense_date"

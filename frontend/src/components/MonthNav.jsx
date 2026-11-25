@@ -1,5 +1,4 @@
-import { useRef } from "react";
-
+import CalendarField from "./CalendarField";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 
 // Date/toISOString converts to UTC, which can land on the wrong side of a month boundary in any
@@ -18,9 +17,9 @@ export const shiftMonthStr = (monthStr, delta) => {
   return `${newYear}-${String(newMonth).padStart(2, "0")}`;
 };
 
-// Reused on Dashboard, AI Analysis and Financial History.
+// Reused on Dashboard, AI Analysis and Financial History; Budgets allows one month ahead.
 function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
-  const pickerRef = useRef(null);
+  const today = getCurrentMonthStr();
 
   return (
     <div className="month-nav">
@@ -33,29 +32,22 @@ function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
         >
           ←
         </button>
-        <button
-          type="button"
-          className="month-nav-label"
-          onClick={() => {
-            if (pickerRef.current?.showPicker) {
-              pickerRef.current.showPicker();
-            } else {
-              pickerRef.current?.focus();
-            }
-          }}
-          aria-label="Choose a month"
-        >
-          {formatMonthLabel(month)}
-        </button>
-        <input
-          ref={pickerRef}
+        <CalendarField
           type="month"
-          className="month-nav-hidden-input"
           value={month}
           max={max}
           onChange={(event) => event.target.value && onChange(event.target.value)}
-          tabIndex={-1}
-          aria-hidden="true"
+          renderTrigger={({ onClick, open }) => (
+            <button
+              type="button"
+              className="month-nav-label"
+              onClick={onClick}
+              aria-label="Choose a month"
+              aria-expanded={open}
+            >
+              {formatMonthLabel(month)}
+            </button>
+          )}
         />
         <button
           type="button"
@@ -67,11 +59,11 @@ function MonthNav({ month, onChange, max = getCurrentMonthStr() }) {
           →
         </button>
       </div>
-      {month !== max && (
+      {month !== today && (
         <button
           type="button"
           className="month-nav-today"
-          onClick={() => onChange(max)}
+          onClick={() => onChange(today)}
         >
           Today
         </button>

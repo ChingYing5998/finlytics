@@ -120,7 +120,8 @@ MODEL_DIR = next(
 # ==========================================================
 # Load Final TabPFN Model
 # ==========================================================
-# The saved model was trained/fine-tuned on a GPU, so its tensors are tagged for CUDA.
+# The saved model was trained on a GPU, so its tensors are tagged for CUDA;
+# they are mapped to the CPU here.
 
 if not USE_GPU:
     _original_torch_load = torch.load

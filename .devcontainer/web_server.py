@@ -1,9 +1,7 @@
 # ==========================================================
-# serve.py (Hugging Face Space / GitHub Codespaces server)
+# web_server.py (GitHub Codespaces web server)
 # One link for everything: the built React website at / and the
 # Flask backend at /api (the website is built with VITE_API_URL=/api).
-# The saved database is restored before the backend starts, so the
-# backend opens the restored finance.db.
 # ==========================================================
 
 import os
@@ -12,25 +10,18 @@ import sys
 from flask import Flask, send_from_directory
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-# The folder holding backend/ and frontend/: this file's own folder in
-# the Space, or the repo root when run from the repo (APP_ROOT)
-ROOT = os.environ.get("APP_ROOT") or HERE
+# The repo root, which holds backend/ and frontend/ (start.sh sets
+# APP_ROOT; otherwise it is the folder above .devcontainer)
+ROOT = os.environ.get("APP_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BACKEND_DIR = os.path.join(ROOT, "backend")
 DIST_DIR = os.path.join(ROOT, "frontend", "dist")
 
 # backend first, so "app" is backend/app.py
-sys.path[:0] = [BACKEND_DIR, HERE]
-
-import db_backup  # noqa: E402
+sys.path.insert(0, BACKEND_DIR)
 
 os.chdir(BACKEND_DIR)
 
-db_backup.restore()
-
 from app import app as api  # noqa: E402
-
-db_backup.start()
 
 
 website = Flask(__name__, static_folder=None)

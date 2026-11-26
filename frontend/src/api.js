@@ -1,5 +1,5 @@
-// VITE_API_URL is set at build time (e.g. in Vercel's project settings) to point at the deployed
-// Flask backend.
+// VITE_API_URL is set at build time to point at the Flask backend (/api in the Codespace, see
+// .devcontainer/start.sh).
 export const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
 export async function apiRequest(path, options = {}) {

@@ -17,7 +17,7 @@ from mailer import send_email, is_configured
 
 reminders_bp = Blueprint("reminders", __name__)
 
-# Reminder times are the user's local time - the server itself may run in UTC (Render does), so
+# Reminder times are the user's local time - the server itself may run in UTC, so
 # "now" is worked out in this time zone.
 REMINDER_TIMEZONE = os.environ.get("REMINDER_TIMEZONE", "Asia/Kuala_Lumpur")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")

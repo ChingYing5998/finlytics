@@ -12,9 +12,8 @@ from dotenv import load_dotenv
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash
 
-# Loads backend/.env into the process environment for local development (Render sets MAIL_USERNAME
-# etc. directly as platform environment variables, so this is a no-op in production - it only does
-# something when a .env file actually exists).
+# Loads backend/.env into the process environment (MAIL_USERNAME etc.). It does nothing when no
+# .env file exists.
 load_dotenv()
 
 from database import (

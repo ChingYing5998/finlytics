@@ -1,5 +1,5 @@
 # ==========================================================
-# serve.py (GitHub Codespaces server)
+# web_server.py (GitHub Codespaces web server)
 # ==========================================================
 # One link for everything: the built React website at / and the Flask backend at /api (the website
 # is built with VITE_API_URL=/api).

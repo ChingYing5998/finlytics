@@ -38,5 +38,7 @@ fi
 export TZ="${TZ:-Asia/Kuala_Lumpur}"
 
 export APP_ROOT="$ROOT"
+# One worker, so the model is loaded once; four threads for requests at the same time;
+# --access-logfile - prints each request (e.g. "POST /api/analyse ... 200") in the terminal
 exec python -m gunicorn -w 1 --threads 4 --timeout 180 -b 0.0.0.0:7860 \
-  --chdir .devcontainer web_server:application
+  --access-logfile - --chdir .devcontainer web_server:application

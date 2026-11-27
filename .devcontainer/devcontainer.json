@@ -5,6 +5,7 @@
     "ghcr.io/devcontainers/features/node:1": { "version": "22" },
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
+  // At least 2 CPU cores and 8 GB of memory for PyTorch, the TabPFN model and the website build
   "hostRequirements": { "cpus": 2, "memory": "8gb" },
   "containerEnv": { "TZ": "Asia/Kuala_Lumpur" },
   "postCreateCommand": "bash .devcontainer/setup.sh",

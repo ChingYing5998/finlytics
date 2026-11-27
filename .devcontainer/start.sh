@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Starts Finlytics in the Codespace with one public link: the website
 # at / and the Flask backend at /api, on port 7860.
 #   bash .devcontainer/start.sh
@@ -33,5 +34,7 @@ fi
 # Malaysia time and a Codespace runs on UTC (8 hours behind)
 export TZ="${TZ:-Asia/Kuala_Lumpur}"
 export APP_ROOT="$ROOT"
+# One worker so the model is loaded once, four threads for requests at the same time,
+# and --access-logfile - prints each request (e.g. "POST /api/analyse ... 200")
 exec python -m gunicorn -w 1 --threads 4 --timeout 180 -b 0.0.0.0:7860 \
-  --chdir .devcontainer web_server:application
+  --access-logfile - --chdir .devcontainer web_server:application

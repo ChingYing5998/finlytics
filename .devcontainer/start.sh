@@ -34,7 +34,6 @@ fi
 # Malaysia time and a Codespace runs on UTC (8 hours behind)
 export TZ="${TZ:-Asia/Kuala_Lumpur}"
 export APP_ROOT="$ROOT"
-# One worker so the model is loaded once, four threads for requests at the same time,
-# and --access-logfile - prints each request (e.g. "POST /api/analyse ... 200")
+# One worker so the model is loaded once, four threads for requests at the same time
 exec python -m gunicorn -w 1 --threads 4 --timeout 180 -b 0.0.0.0:7860 \
-  --access-logfile - --chdir .devcontainer web_server:application
+  --chdir .devcontainer web_server:application

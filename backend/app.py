@@ -96,7 +96,6 @@ if os.environ.get("REMINDER_SCHEDULER", "1") != "0" and (
 # ==========================================================
 # Project Directories
 # ==========================================================
-
 BASE_DIR = os.path.dirname(
     os.path.dirname(
         os.path.abspath(__file__)
@@ -120,100 +119,47 @@ MODEL_DIR = next(
 # ==========================================================
 # Load Final TabPFN Model
 # ==========================================================
-# The saved model was trained on a GPU, so its tensors are tagged for CUDA;
-# they are mapped to the CPU here.
-
 if not USE_GPU:
     _original_torch_load = torch.load
-
     def _cpu_mapped_torch_load(*args, **kwargs):
         kwargs.setdefault("map_location", torch.device("cpu"))
         return _original_torch_load(*args, **kwargs)
-
     torch.load = _cpu_mapped_torch_load
 
-
-MODEL_PATH = os.path.join(
-    MODEL_DIR,
-    "tabpfn_deploy_model.pkl"
-)
-
-
-model = joblib.load(
-    MODEL_PATH
-)
-
-
+MODEL_PATH = os.path.join(MODEL_DIR, "tabpfn_deploy_model.pkl")
+model = joblib.load(MODEL_PATH)
 if not USE_GPU:
     model.to("cpu")
-
 
 # ==========================================================
 # Load Feature Names
 # ==========================================================
+FEATURE_NAMES_PATH = os.path.join(MODEL_DIR, "feature_names.pkl")
+feature_names = joblib.load(FEATURE_NAMES_PATH)
 
-FEATURE_NAMES_PATH = os.path.join(
-    MODEL_DIR,
-    "feature_names.pkl"
-)
-
-
-feature_names = joblib.load(
-    FEATURE_NAMES_PATH
-)
-
-# Short names used across the app, in the model's feature order
-APP_FEATURE_NAMES = [
-    "Savings_Rate",
-    "Expense_Ratio",
-    "Essential_Spending_Ratio"
-]
-
+# Short names used across the app, in the model feature order
+APP_FEATURE_NAMES = ["Savings_Rate", "Expense_Ratio", "Essential_Spending_Ratio"]
 FEATURE_SET = "E" if any(str(name).endswith("_All") for name in feature_names) else "C"
-
 
 # ==========================================================
 # Load Class Names
 # ==========================================================
-
-CLASS_NAMES_PATH = os.path.join(
-    MODEL_DIR,
-    "class_names.pkl"
-)
-
-
-class_names = joblib.load(
-    CLASS_NAMES_PATH
-)
-
+CLASS_NAMES_PATH = os.path.join(MODEL_DIR, "class_names.pkl")
+class_names = joblib.load(CLASS_NAMES_PATH)
 
 # ==========================================================
 # Load SHAP Background
 # ==========================================================
-
-SHAP_BACKGROUND_PATH = os.path.join(
-    MODEL_DIR,
-    "shap_background.pkl"
-)
-
-
-shap_background = joblib.load(
-    SHAP_BACKGROUND_PATH
-)
-
+SHAP_BACKGROUND_PATH = os.path.join(MODEL_DIR, "shap_background.pkl")
+shap_background = joblib.load(SHAP_BACKGROUND_PATH)
 
 # ==========================================================
 # Create SHAP Explainer
 # ==========================================================
+explainer = ExactShapExplainer(model.predict_proba, shap_background)
 
-explainer = ExactShapExplainer(
-    model.predict_proba,
-    shap_background
-)
-
-
-# Draw one throw-away waterfall plot now, so loading the plotting libraries (a few seconds the
-# first time) happens at start-up instead of during the first user's prediction.
+# for testing: Draw one throw-away waterfall plot, so loading the plotting libraries  
+# happens at start-up instead of during the first user's prediction.
 try:
     shap_waterfall_png([0.1, -0.05, 0.02], 0.3, [10, 70, 60], ["a", "b", "c"])
 except Exception as error:
@@ -328,9 +274,7 @@ def home():
 # ==========================================================
 # Prediction Pipeline
 # ==========================================================
-# Shared by /predict (manual entry, or a hypothetical "Try Suggested Plan" re-run) and /analyse
-# (real transaction data).
-
+# Shared by /predict (manual entry, or "Try Suggested Plan" re-run) and /analyse (real transaction data).
 def run_prediction_pipeline(data):
         start_time = time.perf_counter()
         user_id = data.get("user_id")
@@ -338,49 +282,25 @@ def run_prediction_pipeline(data):
         # ==================================================
         # Compute Financial Profile
         # ==================================================
-
-        profile = compute_financial_profile(
-            data
-        )
-
-        processed_data = build_model_input(
-            profile
-        )
+        profile = compute_financial_profile(data)
+        processed_data = build_model_input(profile)
 
         # ==================================================
         # Predict Spending Behaviour + SHAP Explanation
         # ==================================================
-        # One model call gives both the prediction and its explanation, as in the notebook's Final
-        # Deployment Check: exact SHAP values add up to the predicted probabilities (base value +
-        # sum of SHAP values = the model's probability for each class), so the probabilities and
-        # the class come from the same call instead of running the model three times (predict,
-        # predict_proba, SHAP).
-
-        shap_values = explainer(
-            processed_data
-        )
-
-        shap_array = np.asarray(
-            shap_values.values
-        )
-
+        # Derive probabilities from SHAP base values and contributions to avoid repeated model inference.
+        shap_values = explainer(processed_data)
+        shap_array = np.asarray(shap_values.values)
         probabilities = np.clip(
             np.asarray(shap_values.base_values, dtype=float)
             + shap_array[0].sum(axis=0),
             0.0,
             1.0
         )
-
-        predicted_class_index = int(
-            np.argmax(probabilities)
-        )
-
-        predicted_class = str(
-            class_names[predicted_class_index]
-        )
+        predicted_class_index = int(np.argmax(probabilities))
+        predicted_class = str(class_names[predicted_class_index])
 
         probability_result = {}
-
         for i, class_name in enumerate(
             class_names
         ):
@@ -393,7 +313,6 @@ def run_prediction_pipeline(data):
         # ==================================================
         # User Feature Values
         # ==================================================
-
         user_features = {
             "Income": profile["Income"],
             "Desired_Savings": profile["Desired_Savings"],
@@ -408,7 +327,6 @@ def run_prediction_pipeline(data):
         # ==================================================
         # SHAP Explanation (for the predicted class)
         # ==================================================
-
         user_shap_values = shap_array[
             0,
             :,
@@ -416,8 +334,7 @@ def run_prediction_pipeline(data):
         ]
 
         shap_explanation = {}
-
-        # The saved model uses the notebook's names (Expense_Ratio_All, ...); the rest of the app.
+        # The saved model uses the notebook's names for the rest of the app.
         for i, feature in enumerate(
             APP_FEATURE_NAMES
         ):
@@ -458,69 +375,48 @@ def run_prediction_pipeline(data):
         # ==================================================
         # Generate Recommendations
         # ==================================================
-
-        recommendations = (
-            generate_recommendations(
-                predicted_class,
-                profile,
-                shap_explanation
-            )
+        recommendations = (generate_recommendations(
+            predicted_class,
+            profile,
+            shap_explanation)
         )
-
-        spending_plan = (
-            build_spending_plan(
-                profile,
-                # AI Analysis sends the custom categories behind Miscellaneous; Quick Analysis
-                # sends one "Other spending" amount, so there's no breakdown.
-                data.get("miscellaneous_breakdown")
-            )
+        spending_plan = (build_spending_plan(
+            profile,
+            # Analysis sends the custom categories behind Miscellaneous; Quick Analysis sends one "Other spending" amount, so there's no breakdown.
+            data.get("miscellaneous_breakdown"))
         )
-
         spending_plan["categories"] = attach_savings_goals(
             spending_plan["categories"],
             data.get("savings_goals")
         )
-
-        explanation_text = (
-            describe_shap_explanation(
-                shap_explanation,
-                predicted_class
-            )
+        explanation_text = (describe_shap_explanation(
+            shap_explanation,
+            predicted_class)
         )
 
         # ==================================================
         # Save Everything to SQLite
         # ==================================================
-        # "save": False is sent by "Predict with Suggested Plan" on the Quick Analysis page - a
-        # what-if run that shouldn't appear in the user's history.
-
+        # "save": False is sent by "Predict with Suggested Plan" on the Quick Analysis page
         if data.get("save", True) is False:
             database_result = {
                 "created_at": datetime.now().isoformat(),
                 "saved": False
             }
-
         else:
             database_result = save_prediction(
                 financial_data=data,
-                spending_behaviour=
-                    predicted_class,
-                probabilities=
-                    probability_result,
-                shap_values=
-                    shap_explanation,
-                recommendations=
-                    recommendations,
-                user_id=
-                    user_id,
-                month=
-                    data.get("month")
+                spending_behaviour=predicted_class,
+                probabilities=probability_result,
+                shap_values=shap_explanation,
+                recommendations=recommendations,
+                user_id=user_id,
+                month=data.get("month")
             )
 
         # ==================================================
         # Return API Response
         # ==================================================
-
         response = {
             "success": True,
             "spending_behaviour": predicted_class,
@@ -547,20 +443,16 @@ def run_prediction_pipeline(data):
             "database": database_result,
             "model_performance": MODEL_PERFORMANCE
         }
-
         elapsed_seconds = time.perf_counter() - start_time
 
-        # Prediction stability: does the category stay the same when the user's ratios change
-        # slightly?
+        # Prediction stability -> does the category stay the same when the user's ratios change slightly
         stability_start = time.perf_counter()
 
-        # Skipped for "Predict with Suggested Plan" (save: False): that preview only compares the
-        # result and probabilities.
+        # Skipped for "Predict with Suggested Plan" (save: False): that preview only compares the result and probabilities.
         stability = (
             stability_check(model, processed_data, predicted_class)
             if STABILITY_CHECK and data.get("save", True) is not False else None
         )
-
         response["stability"] = stability
 
         # Saved with the analysis, so Financial History and its PDF show it too
@@ -575,37 +467,26 @@ def run_prediction_pipeline(data):
             stability,
             time.perf_counter() - stability_start if stability else None
         )
-
         return response
 
 
 # ==========================================================
-# Prediction Route (manual entry / Try Suggested Plan)
+# Prediction Route (for -> manual entry / Try Suggested Plan)
 # ==========================================================
-
-@app.route(
-    "/predict",
-    methods=["POST"]
-)
+@app.route("/predict", methods=["POST"])
 def predict():
     try:
         data = request.get_json()
-
         if not data:
             return jsonify({
                 "error": "No financial data was provided."
             }), 400
-
         request_user_id = data.get("user_id")
-
         if request_user_id is not None:
             guard = verified_email_required(int(request_user_id))
-
             if guard:
                 return guard
-
         return jsonify(run_prediction_pipeline(data))
-
     except Exception as e:
         return jsonify({
             "success": False,
@@ -616,9 +497,7 @@ def predict():
 # ==========================================================
 # Feature Set E Commitments From Transactions
 # ==========================================================
-# Transactions in the Healthcare, Education, Insurance and Loan_Repayment categories are Feature
-# Set E inputs.
-
+# Transactions in the Healthcare, Education, Insurance and Loan_Repayment categories are Feature Set E
 COMMITMENT_CATEGORY_NAMES = {
     "healthcare": "Healthcare",
     "education": "Education",
@@ -627,7 +506,6 @@ COMMITMENT_CATEGORY_NAMES = {
     "loan repayment": "Loan_Repayment"
 }
 
-
 def split_commitment_categories(miscellaneous_breakdown):
     commitments = {
         "Healthcare": 0,
@@ -635,17 +513,13 @@ def split_commitment_categories(miscellaneous_breakdown):
         "Insurance": 0,
         "Loan_Repayment": 0
     }
-
     other_categories = []
-
     for entry in miscellaneous_breakdown:
         key = COMMITMENT_CATEGORY_NAMES.get(entry["category"].strip().lower())
-
         if key:
             commitments[key] += entry["amount"]
         else:
             other_categories.append(entry)
-
     return commitments, other_categories
 
 
@@ -656,33 +530,19 @@ def split_commitment_categories(miscellaneous_breakdown):
 # as Desired_Savings) into the same shaped input /predict expects, then runs the same pipeline -
 # so the model, SHAP explainer and recommendation engine never see a difference between manual and
 # real data.
-
-@app.route(
-    "/analyse",
-    methods=["POST"]
-)
+@app.route("/analyse", methods=["POST"])
 def analyse():
     try:
         payload = request.get_json()
-
         if not payload:
-            return jsonify({
-                "error": "No request data was provided."
-            }), 400
-
+            return jsonify({"error": "No request data was provided."}), 400
         try:
             user_id = int(payload["user_id"])
-
         except (KeyError, TypeError, ValueError):
-            return jsonify({
-                "error": "user_id is required."
-            }), 400
-
+            return jsonify({"error": "user_id is required."}), 400
         guard = verified_email_required(user_id)
-
         if guard:
             return guard
-
         month = payload.get("month") or date.today().strftime("%Y-%m")
         ensure_recurring_income_for_month(user_id, month)
         income = get_income_total(user_id, month)
@@ -692,12 +552,8 @@ def analyse():
         desired_savings = get_savings_goal(user_id)
         savings_goals = get_savings_goals(user_id)
 
-        # Feature Set E: Healthcare, Education, Insurance and Loan_Repayment are model inputs, so
-        # their categories are taken out of the Miscellaneous bucket.
-        commitments, miscellaneous_breakdown = split_commitment_categories(
-            miscellaneous_breakdown
-        )
-
+        # Feature Set E -> categories are taken out of the Miscellaneous bucket.
+        commitments, miscellaneous_breakdown = split_commitment_categories(miscellaneous_breakdown)
         data = {
             "user_id": user_id,
             "Income": income,
@@ -714,13 +570,10 @@ def analyse():
             "savings_goals": savings_goals,
             "month": month
         }
-
         result = run_prediction_pipeline(data)
         result["month"] = month
         result["savings_funded_categories"] = savings_funded_categories
-
         return jsonify(result)
-
     except Exception as e:
         return jsonify({
             "success": False,

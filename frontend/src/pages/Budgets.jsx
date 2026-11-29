@@ -310,6 +310,59 @@ function Budgets() {
       </div>
       {error && <p className="form-error">{error}</p>}
 
+      {/* Quick Actions near the top, so phone users see the shortcuts without scrolling down */}
+      <section className="card budget-quick-actions-card">
+        <h2>
+          <span className="section-icon-badge section-icon-badge-accent">
+            <span className="material-symbols-outlined" aria-hidden="true">bolt</span>
+          </span>
+          Quick Actions
+        </h2>
+        <div className="quick-actions-grid">
+          <button type="button" className="quick-action-button" onClick={() => setModalState({})}>
+            <span className="quick-action-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
+            </span>
+            <span>
+              <p className="quick-action-title">Create Budget</p>
+              <p className="quick-action-sub">Set or update your monthly budgets.</p>
+            </span>
+          </button>
+          <button type="button" className="quick-action-button" onClick={() => setConfirmAction("copy")}>
+            <span className="quick-action-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">content_copy</span>
+            </span>
+            <span>
+              <p className="quick-action-title">Copy Previous Month</p>
+              <p className="quick-action-sub">Use last month's budgets as a template.</p>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="quick-action-button"
+            onClick={() => setConfirmAction("reset")}
+            disabled={totalBudget === 0}
+          >
+            <span className="quick-action-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+            </span>
+            <span>
+              <p className="quick-action-title">Reset Budgets</p>
+              <p className="quick-action-sub">Clear all category budgets.</p>
+            </span>
+          </button>
+          <button type="button" className="quick-action-button" onClick={() => setShowHistory(true)}>
+            <span className="quick-action-icon">
+              <span className="material-symbols-outlined" aria-hidden="true">history</span>
+            </span>
+            <span>
+              <p className="quick-action-title">View Budget History</p>
+              <p className="quick-action-sub">See past month budgets and spend.</p>
+            </span>
+          </button>
+        </div>
+      </section>
+
       <section className="card budget-monthly-card">
         <div className="budget-monthly-header">
           <div className="budget-monthly-header-left">
@@ -676,86 +729,34 @@ function Budgets() {
           </div>
         )}
       </section>
-      <div className="dashboard-grid-row">
-        <section className="card">
-          <div className="card-header-row">
-            <h2>
-              <span className="section-icon-badge section-icon-badge-warning">
-                <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
-              </span>
-              Budget Insights
-            </h2>
-          </div>
-          {insights.length === 0 ? (
-            <p className="section-description">No insights yet. Set a budget to get started.</p>
-          ) : (
-            <ul className="insight-list">
-              {insights.map((insight, index) => (
-                <li className={`insight-item insight-item-${insight.tone}`} key={index}>
-                  <span className="insight-item-icon">
-                    <span className="material-symbols-outlined" aria-hidden="true">{insight.icon}</span>
-                  </span>
-                  <span className="insight-item-text">
-                    <p className="insight-item-title">{insight.title}</p>
-                    <p className="insight-item-detail">{insight.detail}</p>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="card">
+      <section className="card">
+        <div className="card-header-row">
           <h2>
-            <span className="section-icon-badge section-icon-badge-accent">
-              <span className="material-symbols-outlined" aria-hidden="true">bolt</span>
+            <span className="section-icon-badge section-icon-badge-warning">
+              <span className="material-symbols-outlined" aria-hidden="true">lightbulb</span>
             </span>
-            Quick Actions
+            Budget Insights
           </h2>
-          <div className="quick-actions-grid">
-            <button type="button" className="quick-action-button" onClick={() => setModalState({})}>
-              <span className="quick-action-icon">
-                <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
-              </span>
-              <span>
-                <p className="quick-action-title">Create Budget</p>
-                <p className="quick-action-sub">Set or update your monthly budgets.</p>
-              </span>
-            </button>
-            <button type="button" className="quick-action-button" onClick={() => setConfirmAction("copy")}>
-              <span className="quick-action-icon">
-                <span className="material-symbols-outlined" aria-hidden="true">content_copy</span>
-              </span>
-              <span>
-                <p className="quick-action-title">Copy Previous Month</p>
-                <p className="quick-action-sub">Use last month's budgets as a template.</p>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="quick-action-button"
-              onClick={() => setConfirmAction("reset")}
-              disabled={totalBudget === 0}
-            >
-              <span className="quick-action-icon">
-                <span className="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-              </span>
-              <span>
-                <p className="quick-action-title">Reset Budgets</p>
-                <p className="quick-action-sub">Clear all category budgets.</p>
-              </span>
-            </button>
-            <button type="button" className="quick-action-button" onClick={() => setShowHistory(true)}>
-              <span className="quick-action-icon">
-                <span className="material-symbols-outlined" aria-hidden="true">history</span>
-              </span>
-              <span>
-                <p className="quick-action-title">View Budget History</p>
-                <p className="quick-action-sub">See past month budgets and spend.</p>
-              </span>
-            </button>
-          </div>
-        </section>
-      </div>
+        </div>
+        {insights.length === 0 ? (
+          <p className="section-description">No insights yet. Set a budget to get started.</p>
+        ) : (
+          <ul className="insight-list">
+            {insights.map((insight, index) => (
+              <li className={`insight-item insight-item-${insight.tone}`} key={index}>
+                <span className="insight-item-icon">
+                  <span className="material-symbols-outlined" aria-hidden="true">{insight.icon}</span>
+                </span>
+                <span className="insight-item-text">
+                  <p className="insight-item-title">{insight.title}</p>
+                  <p className="insight-item-detail">{insight.detail}</p>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {modalState && (
         <CreateEditBudgetModal
           userId={user.user_id}

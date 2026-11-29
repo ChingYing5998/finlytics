@@ -7346,6 +7346,33 @@ select option {
   gap: 12px;
 }
 
+/* Budgets page: Quick Actions sit under the header - one row of four when the page is wide, a
+   compact 2 x 2 (titles only) on phones. */
+.budget-quick-actions-card h2 {
+  margin-bottom: 12px;
+}
+
+@container (min-width: 760px) {
+  .budget-quick-actions-card .quick-actions-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 520px) {
+  .budget-quick-actions-card .quick-actions-grid {
+    gap: 8px;
+  }
+
+  .budget-quick-actions-card .quick-action-button {
+    align-items: center;
+    padding: 10px 11px;
+  }
+
+  .budget-quick-actions-card .quick-action-sub {
+    display: none;
+  }
+}
+
 .quick-action-button {
   display: flex;
   align-items: flex-start;

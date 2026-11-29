@@ -5,6 +5,7 @@ import { showToast } from "../components/toastEvents";
 import { useAuth } from "../context/useAuth";
 import ChangePasswordModal from "../components/ChangePasswordModal";
 import CategoryIcon from "../components/CategoryIcon";
+import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import "../App.css";
 
 const REMINDER_FREQUENCIES = [
@@ -79,6 +80,8 @@ function Settings() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState("");
   const [savingCategoryId, setSavingCategoryId] = useState(null);
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [deletingCategory, setDeletingCategory] = useState(false);
 
   const loadCategories = () => {
     setCategoriesLoading(true);
@@ -98,6 +101,35 @@ function Settings() {
     if (b.name === "Others" || b.name === "Other") return -1;
     return displayName(a.name).localeCompare(displayName(b.name));
   });
+
+  // Only categories the user created can be deleted; their transactions move to Others.
+  const handleDeleteCategory = async () => {
+    const category = categoryToDelete;
+    setDeletingCategory(true);
+    setCategoriesError("");
+
+    try {
+      await apiRequest(`/categories/${category.category_id}?user_id=${user.user_id}`, {
+        method: "DELETE"
+      });
+
+      setCategories((current) => current.filter((item) => item.category_id !== category.category_id));
+      setCategoryToDelete(null);
+      showToast({
+        tone: "success",
+        text: `${displayName(category.name)} was deleted. Its transactions are now under Others.`
+      });
+    }
+
+    catch (err) {
+      setCategoriesError(err.message);
+      setCategoryToDelete(null);
+    }
+
+    finally {
+      setDeletingCategory(false);
+    }
+  };
 
   const handleSpendingTypeChange = async (category, nextSpendingType) => {
     if (nextSpendingType === category.spending_type) return;
@@ -414,9 +446,31 @@ function Settings() {
                   ))}
                 </div>
                 )}
+                {!category.is_default && (
+                  <button
+                    type="button"
+                    className="table-icon-button table-icon-button-delete category-settings-delete"
+                    onClick={() => setCategoryToDelete(category)}
+                    aria-label={`Delete ${displayName(category.name)}`}
+                    title="Delete this category"
+                  >
+                    <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                  </button>
+                )}
               </li>
             ))}
           </ul>
+        )}
+        {categoryToDelete && (
+          <DeleteConfirmModal
+            title="Delete Category"
+            icon="delete"
+            message={`Delete "${displayName(categoryToDelete.name)}"? Its transactions and monthly bills will move to Others, and its budgets will be removed. Built-in categories cannot be deleted.`}
+            confirmLabel="Delete Category"
+            deleting={deletingCategory}
+            onClose={() => setCategoryToDelete(null)}
+            onConfirm={handleDeleteCategory}
+          />
         )}
       </section>
       <section className="card">

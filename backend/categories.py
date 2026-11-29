@@ -3,15 +3,27 @@
 # Expense / Income Categories
 # ==========================================================
 
+import re
+
 from flask import Blueprint, request, jsonify
 
-from database import get_categories, create_category, get_category_by_id, update_category
+from auth_guard import verified_email_required
+from database import (
+    get_categories, create_category, get_category_by_id, update_category, delete_category
+)
 
 
 categories_bp = Blueprint("categories", __name__)
 
 VALID_TYPES = ("Expense", "Income")
 VALID_SPENDING_TYPES = ("Essential", "Discretionary")
+
+
+def _name_key(name):
+    """Compares names ignoring capitals, spaces, underscores and punctuation, so "Pet food",
+    "pet  Food", "Pet_Food" and "Petfood" count as the same category (letters in any language
+    are kept)."""
+    return re.sub(r"[\W_]", "", name.casefold())
 
 
 @categories_bp.route("/categories", methods=["GET"])
@@ -45,7 +57,8 @@ def add_category():
         return jsonify({"error": "user_id is required."}), 400
 
     category_type = data.get("type")
-    name = (data.get("name") or "").strip()
+    # Extra spaces are removed, so "Pet  food " is saved as "Pet food"
+    name = re.sub(r"\s+", " ", data.get("name") or "").strip()
     icon = (data.get("icon") or "📦").strip()
 
     if category_type not in VALID_TYPES:
@@ -66,7 +79,7 @@ def add_category():
 
     existing = get_categories(user_id, category_type)
 
-    if any(category["name"].lower() == name.lower() for category in existing):
+    if any(_name_key(category["name"]) == _name_key(name) for category in existing):
         return jsonify({"error": "A category with this name already exists."}), 409
 
     category_id = create_category(user_id, category_type, name, icon, spending_type)
@@ -113,3 +126,33 @@ def edit_category(category_id):
         }), 400
 
     return jsonify({"success": True})
+
+# ==========================================================
+# Delete Category (custom categories only)
+# ==========================================================
+
+@categories_bp.route("/categories/<int:category_id>", methods=["DELETE"])
+def remove_category(category_id):
+    user_id = request.args.get("user_id", type=int)
+
+    if not user_id:
+        return jsonify({"error": "user_id is required."}), 400
+
+    guard = verified_email_required(user_id)
+    if guard:
+        return guard
+
+    category = get_category_by_id(category_id, user_id)
+
+    if not category:
+        return jsonify({"error": "Category not found."}), 404
+
+    if category["is_default"]:
+        return jsonify({"error": "Built-in categories cannot be deleted."}), 400
+
+    deleted, moved_to = delete_category(category_id, user_id)
+
+    if not deleted:
+        return jsonify({"error": "Category could not be deleted."}), 400
+
+    return jsonify({"success": True, "moved_to": moved_to})

@@ -9985,3 +9985,7 @@ button.card-header-link {
     color: var(--text);
   }
 }
+
+.category-settings-delete {
+  flex-shrink: 0;
+}

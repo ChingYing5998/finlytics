@@ -1581,6 +1581,56 @@ def create_category(user_id, category_type, name, icon, spending_type=None):
     return category_id
 
 
+def delete_category(category_id, user_id):
+    """Deletes a category the user created. Built-in categories cannot be deleted. Its transactions
+    and recurring bills move to Others (Expense) or Other (Income), so no money disappears from the
+    totals or the analysis, and its budgets are removed. Returns (deleted, moved_to)."""
+
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""
+        SELECT name, type, is_default FROM categories WHERE category_id = ? AND user_id = ?
+    """, (category_id, user_id))
+    row = cursor.fetchone()
+
+    if not row or row["is_default"]:
+        connection.close()
+        return False, None
+
+    name, category_type = row["name"], row["type"]
+    moved_to = "Others" if category_type == "Expense" else "Other"
+
+    if category_type == "Expense":
+        cursor.execute("""
+            SELECT spending_type FROM categories
+            WHERE user_id = ? AND type = 'Expense' AND name = 'Others'
+        """, (user_id,))
+        others = cursor.fetchone()
+        cursor.execute("""
+            UPDATE expenses SET category = ?, spending_type = ?
+            WHERE user_id = ? AND type = 'Expense' AND category = ?
+        """, (moved_to, (others["spending_type"] if others else None) or "Essential", user_id, name))
+        cursor.execute("""
+            UPDATE recurring_expenses SET category = ? WHERE user_id = ? AND category = ?
+        """, (moved_to, user_id, name))
+        cursor.execute("""
+            DELETE FROM budgets WHERE user_id = ? AND category = ?
+        """, (user_id, name))
+    else:
+        cursor.execute("""
+            UPDATE expenses SET category = ? WHERE user_id = ? AND type = 'Income' AND category = ?
+        """, (moved_to, user_id, name))
+        cursor.execute("""
+            UPDATE recurring_income_settings SET category = ? WHERE user_id = ? AND category = ?
+        """, (moved_to, user_id, name))
+
+    cursor.execute("DELETE FROM categories WHERE category_id = ? AND user_id = ?", (category_id, user_id))
+    connection.commit()
+    connection.close()
+
+    return True, moved_to
+
+
 def get_category_by_id(category_id, user_id):
     connection = get_connection()
     cursor = connection.cursor()

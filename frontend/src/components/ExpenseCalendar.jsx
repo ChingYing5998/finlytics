@@ -26,8 +26,8 @@ const splitFunding = (expense) => {
   return amount;
 };
 
-// Classifies each day's total spend into a flat amount tier, shown as a light tint on the day and a
-// small coloured dot next to the day's RM figure; "none" days stay blank.
+// Classifies each day's total spend into a flat amount tier, shown as a small coloured dot under the
+// date (the amount itself shows on hover and in the day panel); "none" days have no dot.
 function getDayTotals(monthStr, expenses) {
   const byDate = {};
 
@@ -45,15 +45,6 @@ function getDayTotals(monthStr, expenses) {
   });
 
   return totals;
-}
-
-// Short form for a phone-width calendar, where "RM1,100" can't fit a day cell: thousands as "k"
-// (46, 270, 1.1k, 12k), shown after a smaller "RM".
-function formatShortAmount(amount) {
-  if (amount >= 10000) return `${Math.round(amount / 1000)}k`;
-  if (amount >= 1000) return `${(amount / 1000).toFixed(1).replace(/\.0$/, "")}k`;
-
-  return `${Math.round(amount)}`;
 }
 
 function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, todayStr }) {
@@ -104,21 +95,16 @@ function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, today
             <button
               type="button"
               key={cell.key}
-              className={`calendar-day ${hasSpending ? `calendar-day-spend calendar-day-spend-${info.tier}` : ""} ${isSelected ? "calendar-day-selected" : ""} ${isToday ? "calendar-day-today" : ""}`}
+              className={`calendar-day ${isSelected ? "calendar-day-selected" : ""} ${isToday ? "calendar-day-today" : ""}`}
               onClick={() => onSelectDate(cell.dateStr)}
-              title={isToday ? "Today" : undefined}
+              aria-label={`${cell.label} ${formatMonthLabel(monthStr)}${isToday ? ", today" : ""}: ${hasSpending ? `${formatCurrency(info.total)} spent` : "no spending"}`}
             >
               <span className="calendar-day-number">{cell.label}</span>
-              {/* Days without spending stay blank, so the days with spending stand out */}
-              {hasSpending && (
-                <span className="calendar-day-amount-row">
-                  <span className={`calendar-day-dot calendar-day-dot-${info.tier}`} />
-                  <span className="calendar-day-amount calendar-day-amount-full">{formatCurrency(info.total)}</span>
-                  <span className={`calendar-day-amount calendar-day-amount-short calendar-day-amount-${info.tier}`}>
-                    <span className="calendar-day-amount-currency">RM</span>{formatShortAmount(info.total)}
-                  </span>
-                </span>
-              )}
+              {/* A dot shows the spending level; the amount appears on hover and in the day panel */}
+              {hasSpending && <span className={`calendar-day-dot calendar-day-dot-${info.tier}`} />}
+              <span className="calendar-day-tip" aria-hidden="true">
+                {isToday ? "Today · " : ""}{hasSpending ? `${formatCurrency(info.total)} spent` : "No spending"}
+              </span>
             </button>
           );
         })}

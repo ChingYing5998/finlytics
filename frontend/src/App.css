@@ -10177,3 +10177,52 @@ button.card-header-link {
     font-size: 13px;
   }
 }
+
+/* ---- Manage Categories (Budgets page) ---- */
+
+.category-budgets-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.manage-categories-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.manage-categories-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.manage-categories-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.manage-categories-builtin {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.manage-categories-delete .material-symbols-outlined {
+  font-size: 18px;
+  color: #dc2626;
+}

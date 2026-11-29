@@ -10,6 +10,7 @@ import CreateEditBudgetModal from "../components/CreateEditBudgetModal";
 import BudgetVsActualChart from "../components/BudgetVsActualChart";
 import BudgetHistoryModal from "../components/BudgetHistoryModal";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
+import ManageCategoriesModal from "../components/ManageCategoriesModal";
 import { formatCurrency, formatMonthLabel } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import { categoryLabel } from "../components/categorySymbols";
@@ -47,6 +48,7 @@ function Budgets() {
   const [confirming, setConfirming] = useState(false);
   const [clearingCategory, setClearingCategory] = useState(null);
   const [statusFilter, setStatusFilter] = useState(null);
+  const [showManageCategories, setShowManageCategories] = useState(false);
   const categoryTableRef = useRef(null);
 
   const jumpToCategoryStatus = (status) => {
@@ -572,10 +574,16 @@ function Budgets() {
             </span>
             Category Budgets
           </h2>
-          <button type="button" className="category-budgets-edit-button" onClick={() => setModalState({})}>
-            <span className="material-symbols-outlined button-icon" aria-hidden="true">edit</span>
-            Edit Budgets
-          </button>
+          <div className="category-budgets-header-actions">
+            <button type="button" className="category-budgets-edit-button" onClick={() => setShowManageCategories(true)}>
+              <span className="material-symbols-outlined button-icon" aria-hidden="true">category</span>
+              Manage Categories
+            </button>
+            <button type="button" className="category-budgets-edit-button" onClick={() => setModalState({})}>
+              <span className="material-symbols-outlined button-icon" aria-hidden="true">edit</span>
+              Edit Budgets
+            </button>
+          </div>
         </div>
         {statusFilter && (
           <div className="budget-status-filter-chip">
@@ -761,6 +769,15 @@ function Budgets() {
           recommendationIncomeMonth={summary?.recommendation_income_month || null}
           onClose={() => setModalState(null)}
           onSaved={() => { loadBudgets(); setModalState(null); }}
+        />
+      )}
+
+      {showManageCategories && (
+        <ManageCategoriesModal
+          userId={user.user_id}
+          categories={categories}
+          onClose={() => setShowManageCategories(false)}
+          onChanged={loadBudgets}
         />
       )}
 

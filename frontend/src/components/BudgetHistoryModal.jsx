@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 
 import { apiRequest } from "../api";
-import { formatMonthLabel } from "../pages/aiAnalysisShared";
-
+// Whole ringgit and short month names (e.g. "Nov 2026"), so all four columns fit on a phone
 const formatCurrency = (amount) =>
-  `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `RM${Math.round(Number(amount)).toLocaleString()}`;
+
+const formatShortMonth = (monthStr) => {
+  const [year, month] = monthStr.split("-").map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString("en-MY", { month: "short", year: "numeric" });
+};
 
 function BudgetHistoryModal({ userId, onClose }) {
   const [history, setHistory] = useState(null);
@@ -29,19 +33,20 @@ function BudgetHistoryModal({ userId, onClose }) {
         {!history ? (
           <p className="section-description">Loading...</p>
         ) : (
-          <table className="data-table">
+          <div className="table-scroll-wrap">
+          <table className="data-table budget-history-table">
             <thead>
               <tr>
                 <th>Month</th>
                 <th>Budget</th>
                 <th>Actual</th>
-                <th>Utilisation</th>
+                <th>Used</th>
               </tr>
             </thead>
             <tbody>
               {history.map((row) => (
                 <tr key={row.month}>
-                  <td>{formatMonthLabel(row.month)}</td>
+                  <td>{formatShortMonth(row.month)}</td>
                   <td>{row.total_budget > 0 ? formatCurrency(row.total_budget) : "—"}</td>
                   <td>{formatCurrency(row.total_actual)}</td>
                   <td>
@@ -57,6 +62,7 @@ function BudgetHistoryModal({ userId, onClose }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
 
         <div className="modal-actions">

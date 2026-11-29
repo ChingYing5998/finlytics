@@ -26,8 +26,8 @@ const splitFunding = (expense) => {
   return amount;
 };
 
-// Classifies each day's total spend into a flat amount tier, shown as a small coloured dot next to
-// the day's RM figure: "none".
+// Classifies each day's total spend into a flat amount tier, shown as a light tint on the day and a
+// small coloured dot next to the day's RM figure; "none" days stay blank.
 function getDayTotals(monthStr, expenses) {
   const byDate = {};
 
@@ -96,6 +96,7 @@ function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, today
           }
 
           const info = dayTotals[cell.dateStr];
+          const hasSpending = Boolean(info) && info.tier !== "none";
           const isSelected = cell.dateStr === selectedDate;
           const isToday = cell.dateStr === todayStr;
 
@@ -103,27 +104,27 @@ function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, today
             <button
               type="button"
               key={cell.key}
-              className={`calendar-day ${isSelected ? "calendar-day-selected" : ""} ${isToday ? "calendar-day-today" : ""}`}
+              className={`calendar-day ${hasSpending ? `calendar-day-spend calendar-day-spend-${info.tier}` : ""} ${isSelected ? "calendar-day-selected" : ""} ${isToday ? "calendar-day-today" : ""}`}
               onClick={() => onSelectDate(cell.dateStr)}
               title={isToday ? "Today" : undefined}
             >
               <span className="calendar-day-number">{cell.label}</span>
-              <span className={`calendar-day-amount-row ${!info || info.tier === "none" ? "calendar-day-amount-zero" : ""}`}>
-                {info && info.tier !== "none" && (
+              {/* Days without spending stay blank, so the days with spending stand out */}
+              {hasSpending && (
+                <span className="calendar-day-amount-row">
                   <span className={`calendar-day-dot calendar-day-dot-${info.tier}`} />
-                )}
-                <span className="calendar-day-amount calendar-day-amount-full">{formatCurrency(info?.total || 0)}</span>
-                <span className={`calendar-day-amount calendar-day-amount-short calendar-day-amount-${info?.tier || "none"}`}>
-                  <span className="calendar-day-amount-currency">RM</span>{formatShortAmount(info?.total || 0)}
+                  <span className="calendar-day-amount calendar-day-amount-full">{formatCurrency(info.total)}</span>
+                  <span className={`calendar-day-amount calendar-day-amount-short calendar-day-amount-${info.tier}`}>
+                    <span className="calendar-day-amount-currency">RM</span>{formatShortAmount(info.total)}
+                  </span>
                 </span>
-              </span>
+              )}
             </button>
           );
         })}
       </div>
       <div className="calendar-legend-row">
         <span className="calendar-legend-item"><span className="calendar-legend-today">{Number(todayStr?.slice(8, 10)) || ""}</span> Today</span>
-        <span className="calendar-legend-item"><span className="calendar-legend-dot calendar-legend-dot-gray" /> No expenses</span>
         <span className="calendar-legend-item"><span className="calendar-legend-dot calendar-legend-dot-green" /> &lt; RM300</span>
         <span className="calendar-legend-item"><span className="calendar-legend-dot calendar-legend-dot-orange" /> RM300 - RM1,000</span>
         <span className="calendar-legend-item"><span className="calendar-legend-dot calendar-legend-dot-red" /> &gt; RM1,000</span>

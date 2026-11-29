@@ -55,6 +55,7 @@ function AddExpenseModal({
     editingExpense?.funded_by_goal_id ? String(editingExpense.funded_by_goal_id) : ""
   );
   const [showMismatchConfirm, setShowMismatchConfirm] = useState(false);
+  const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -130,6 +131,11 @@ function AddExpenseModal({
     selectedGoal?.linked_category && selectedGoal.linked_category !== formData.category
   );
 
+  // "Repeat every month": only for a new Expense not paid from savings. The bill repeats on the
+  // same day as the expense date (29-31 become 28, so it works in every month).
+  const canRepeat = !isEditing && activeType === "Expense" && !selectedGoal;
+  const repeatDay = Math.min(Number(formData.expense_date.slice(8, 10)) || 1, 28);
+
   const submitExpense = async () => {
     setError("");
 
@@ -140,7 +146,8 @@ function AddExpenseModal({
       category: formData.category,
       description: formData.description,
       amount: Number(formData.amount),
-      funded_by_goal_id: selectedGoal ? selectedGoal.goal_id : null
+      funded_by_goal_id: selectedGoal ? selectedGoal.goal_id : null,
+      repeat_monthly: canRepeat && repeatMonthly
     };
 
     setSaving(true);
@@ -154,10 +161,17 @@ function AddExpenseModal({
       }
 
       else {
-        await apiRequest("/expenses", {
+        const result = await apiRequest("/expenses", {
           method: "POST",
           body: JSON.stringify(payload)
         });
+
+        if (result.recurring_id) {
+          showToast({
+            tone: "success",
+            text: `This expense will be added automatically on day ${result.day_of_month} of every month. You can change or stop it in Settings.`
+          });
+        }
       }
 
       onSaved({
@@ -442,6 +456,30 @@ function AddExpenseModal({
               placeholder="Optional note"
             />
           </div>
+          {canRepeat && (
+            <>
+              <label className="paid-from-savings-toggle repeat-monthly-toggle">
+                <input
+                  type="checkbox"
+                  checked={repeatMonthly}
+                  onChange={(event) => setRepeatMonthly(event.target.checked)}
+                />
+                <span>
+                  <strong>Repeat every month</strong> (e.g. rent, phone bill or insurance)
+                </span>
+              </label>
+              {repeatMonthly && (
+                <p className="form-hint form-hint-with-icon">
+                  <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+                  <span>
+                    This expense will be added automatically on day {repeatDay} of every month.
+                    You can change or stop it in Settings, under Automatic Monthly Expenses.
+                  </span>
+                </p>
+              )}
+            </>
+          )}
+
           {error && <p className="form-error">{error}</p>}
 
           <div className="modal-actions">

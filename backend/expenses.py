@@ -3,6 +3,8 @@
 # Transaction (Expense / Income) CRUD
 # ==========================================================
 
+from datetime import date
+
 from flask import Blueprint, request, jsonify
 
 from auth_guard import verified_email_required
@@ -14,7 +16,8 @@ from database import (
     find_category,
     get_savings_goal_by_id,
     get_expense_by_id,
-    ensure_recurring_expenses_for_month
+    ensure_recurring_expenses_for_month,
+    start_recurring_from_expense
 )
 
 
@@ -22,6 +25,14 @@ expenses_bp = Blueprint("expenses", __name__)
 
 
 VALID_TYPES = ("Expense", "Income")
+
+
+def _is_iso_date(value):
+    try:
+        date.fromisoformat(value)
+        return True
+    except (TypeError, ValueError):
+        return False
 
 
 def _resolve_funded_by_goal_id(data, user_id, amount, already_withdrawn=0):
@@ -107,10 +118,25 @@ def create_expense():
         funded_by_goal_id, funded_amount, spending_type
     )
 
-    return jsonify({
+    response = {
         "success": True,
         "expense_id": expense_id
-    })
+    }
+
+    # "Repeat every month" ticked: this expense also becomes an automatic monthly bill
+    # (managed in Settings). Not for expenses paid from a savings goal.
+    if (data.get("repeat_monthly") and expense_type == "Expense" and not funded_by_goal_id
+            and _is_iso_date(expense_date)):
+        recurring_id, day_of_month, effective_from_month = start_recurring_from_expense(
+            user_id, expense_id, category, description.strip()[:60], amount, expense_date
+        )
+        response.update({
+            "recurring_id": recurring_id,
+            "day_of_month": day_of_month,
+            "effective_from_month": effective_from_month
+        })
+
+    return jsonify(response)
 
 
 # ==========================================================

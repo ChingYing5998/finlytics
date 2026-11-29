@@ -246,6 +246,17 @@ def create_tables():
     except sqlite3.OperationalError:
         pass
 
+    # recurring_id: set when this Expense was added by an automatic monthly bill (or is the first
+    # payment of one), so the Expenses page can label it "Auto".
+
+    try:
+        cursor.execute(
+            "ALTER TABLE expenses ADD COLUMN recurring_id INTEGER"
+        )
+
+    except sqlite3.OperationalError:
+        pass
+
     # ======================================================
     # Categories Table
     # ======================================================
@@ -1282,19 +1293,19 @@ def get_expense_by_id(expense_id, user_id):
 def add_expense(
     user_id, expense_date, category, description, amount,
     expense_type="Expense", funded_by_goal_id=None, funded_amount=None,
-    spending_type=None
+    spending_type=None, recurring_id=None
 ):
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute("""
         INSERT INTO expenses (
             user_id, expense_date, category, description, amount, type,
-            funded_by_goal_id, funded_amount, spending_type
+            funded_by_goal_id, funded_amount, spending_type, recurring_id
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         user_id, expense_date, category, description, amount, expense_type,
-        funded_by_goal_id, funded_amount, spending_type
+        funded_by_goal_id, funded_amount, spending_type, recurring_id
     ))
 
     expense_id = cursor.lastrowid
@@ -2652,6 +2663,64 @@ def delete_recurring_expense(recurring_id, user_id):
     return deleted
 
 
+def update_recurring_expense(recurring_id, user_id, category, description, amount, day_of_month):
+    """Changes a bill from the next time it is added. Expenses it already added stay as they are."""
+
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""
+        UPDATE recurring_expenses
+        SET category = ?, description = ?, amount = ?, day_of_month = ?
+        WHERE recurring_id = ? AND user_id = ?
+    """, (category, description, amount, day_of_month, recurring_id, user_id))
+
+    updated = cursor.rowcount > 0
+    connection.commit()
+    connection.close()
+
+    return updated
+
+
+def bill_start_month(day_of_month, after_month=None):
+    """First month a new bill is added: this month if its day has not passed yet, otherwise next
+    month. after_month (the month of an expense that was already paid) is never added again."""
+
+    current_month = date.today().strftime("%Y-%m")
+    start = current_month if date.today().day < day_of_month else next_month_str(current_month)
+
+    if after_month and start <= after_month:
+        start = next_month_str(after_month)
+
+    return start
+
+
+def start_recurring_from_expense(user_id, expense_id, category, description, amount, expense_date):
+    """'Repeat every month' on the Add Expense form: turns the expense just added into a monthly
+    bill on the same day (29-31 become 28, so it works in every month). The expense's own month
+    is marked as done, so it is never added twice."""
+
+    day_of_month = min(int(expense_date[8:10]), 28)
+    expense_month = expense_date[:7]
+    effective_from_month = bill_start_month(day_of_month, after_month=expense_month)
+
+    recurring_id = add_recurring_expense(
+        user_id, category, description, amount, day_of_month, effective_from_month
+    )
+
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""
+        INSERT OR IGNORE INTO recurring_expense_log (recurring_id, month) VALUES (?, ?)
+    """, (recurring_id, expense_month))
+    cursor.execute("""
+        UPDATE expenses SET recurring_id = ? WHERE expense_id = ? AND user_id = ?
+    """, (recurring_id, expense_id, user_id))
+    connection.commit()
+    connection.close()
+
+    return recurring_id, day_of_month, effective_from_month
+
+
 # Lets only one request add the recurring expenses at a time, so a bill is never added twice in one month.
 _recurring_expense_lock = threading.Lock()
 
@@ -2692,7 +2761,8 @@ def ensure_recurring_expenses_for_month(user_id, month):
             add_expense(
                 user_id, f"{month}-{bill['day_of_month']:02d}", bill["category"],
                 bill["description"] or "Recurring Expense", bill["amount"],
-                expense_type="Expense", spending_type=spending_type
+                expense_type="Expense", spending_type=spending_type,
+                recurring_id=bill["recurring_id"]
             )
             added += 1
 

@@ -76,6 +76,7 @@ function Settings() {
   const [billDay, setBillDay] = useState(1);
   const [billSaving, setBillSaving] = useState(false);
   const [billError, setBillError] = useState("");
+  const [editingBill, setEditingBill] = useState(null);
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState("");
@@ -272,6 +273,30 @@ function Settings() {
       .finally(() => setBillsLoading(false));
   }, [user.user_id]);
 
+  // The Expenses page links here as /settings#automatic-expenses
+  useEffect(() => {
+    if (!loading && !billsLoading && window.location.hash === "#automatic-expenses") {
+      document.getElementById("automatic-expenses")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, billsLoading]);
+
+  const resetBillForm = () => {
+    setEditingBill(null);
+    setBillDescription("");
+    setBillAmount("");
+    setBillDay(1);
+    setBillCategory("");
+  };
+
+  const startEditBill = (bill) => {
+    setBillError("");
+    setEditingBill(bill);
+    setBillDescription(bill.description || "");
+    setBillCategory(bill.category);
+    setBillAmount(Number(bill.amount).toFixed(2));
+    setBillDay(bill.day_of_month);
+  };
+
   // The bill's day decides whether it starts this month or next month (same rule as the backend).
   const billStartMonth = () => {
     const today = new Date();
@@ -289,8 +314,8 @@ function Settings() {
     const category = billCategory || sortedCategories[0]?.name || "";
 
     try {
-      await apiRequest("/recurring-expenses", {
-        method: "POST",
+      await apiRequest(editingBill ? `/recurring-expenses/${editingBill.recurring_id}` : "/recurring-expenses", {
+        method: editingBill ? "PUT" : "POST",
         body: JSON.stringify({
           user_id: user.user_id,
           description: billDescription,
@@ -302,9 +327,13 @@ function Settings() {
 
       const data = await apiRequest(`/recurring-expenses?user_id=${user.user_id}`);
       setBills(data.recurring_expenses);
-      setBillDescription("");
-      setBillAmount("");
-      showToast({ tone: "success", text: `${billDescription || displayName(category)} will be added every month.` });
+      showToast({
+        tone: "success",
+        text: editingBill
+          ? `${billDescription || displayName(category)} was updated. The change applies from the next time it is added.`
+          : `${billDescription || displayName(category)} will be added every month.`
+      });
+      resetBillForm();
     }
 
     catch (err) {
@@ -325,6 +354,11 @@ function Settings() {
       });
 
       setBills((current) => current.filter((item) => item.recurring_id !== bill.recurring_id));
+
+      if (editingBill?.recurring_id === bill.recurring_id) {
+        resetBillForm();
+      }
+
       showToast({ tone: "success", text: `${bill.description || displayName(bill.category)} will no longer be added.` });
     }
 
@@ -640,14 +674,15 @@ function Settings() {
           </form>
         )}
       </section>
-      <section className="card">
+      <section className="card" id="automatic-expenses">
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">receipt_long</span></span>
           Automatic Monthly Expenses
         </h2>
         <p className="section-description">
           For bills you pay every month (e.g. rent, phone or insurance), the system can log them
-          for you as ordinary expenses, which you can still edit or delete.
+          for you as ordinary expenses, which you can still edit or delete. You can also tick
+          &quot;Repeat every month&quot; when you add an expense.
         </p>
         {billsLoading ? (
           <p className="section-description">Loading...</p>
@@ -656,12 +691,24 @@ function Settings() {
             {bills.length > 0 && (
               <ul className="recurring-bill-list">
                 {bills.map((bill) => (
-                  <li key={bill.recurring_id} className="recurring-bill-item">
+                  <li
+                    key={bill.recurring_id}
+                    className={`recurring-bill-item ${editingBill?.recurring_id === bill.recurring_id ? "recurring-bill-item-editing" : ""}`}
+                  >
                     <CategoryIcon category={bill.category} size={34} />
                     <span className="recurring-bill-text">
                       <strong>{bill.description || displayName(bill.category)}</strong>
                       <span>{displayName(bill.category)} · RM{formatAmount(bill.amount)} on day {bill.day_of_month}</span>
                     </span>
+                    <button
+                      type="button"
+                      className="table-icon-button table-icon-button-edit"
+                      onClick={() => startEditBill(bill)}
+                      aria-label={`Edit ${bill.description || displayName(bill.category)}`}
+                      title="Edit this bill"
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+                    </button>
                     <button
                       type="button"
                       className="table-icon-button table-icon-button-delete"
@@ -676,6 +723,11 @@ function Settings() {
               </ul>
             )}
             <form onSubmit={handleAddBill}>
+              {editingBill && (
+                <p className="recurring-bill-editing-note">
+                  Editing <strong>{editingBill.description || displayName(editingBill.category)}</strong>
+                </p>
+              )}
               <div className="settings-field-pair">
                 <div className="form-group">
                   <label htmlFor="billDescription" className="settings-field-label">Bill name (optional)</label>
@@ -736,18 +788,29 @@ function Settings() {
               <div className="settings-summary">
                 <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
                 <p>
-                  {Number(billAmount) > 0
-                    ? <><strong>RM{formatAmount(billAmount)}</strong> will be added as an expense on <strong>day {billDay}</strong> of every month, starting {billStartMonth()}.</>
-                    : "Enter the monthly amount to see when the bill will be added."}
+                  {Number(billAmount) <= 0
+                    ? "Enter the monthly amount to see when the bill will be added."
+                    : editingBill
+                      ? <>From the next time it is added, <strong>RM{formatAmount(billAmount)}</strong> will be added on <strong>day {billDay}</strong> of every month.</>
+                      : <><strong>RM{formatAmount(billAmount)}</strong> will be added as an expense on <strong>day {billDay}</strong> of every month, starting {billStartMonth()}.</>}
                   {" "}Past months are never changed.
                 </p>
               </div>
 
               {billError && <p className="form-error">{billError}</p>}
 
-              <button type="submit" className="predict-button" disabled={billSaving}>
-                {billSaving ? "Adding..." : "Add Monthly Expense"}
-              </button>
+              <div className="recurring-bill-actions">
+                {editingBill && (
+                  <button type="button" className="predict-button secondary-button" onClick={resetBillForm} disabled={billSaving}>
+                    Cancel
+                  </button>
+                )}
+                <button type="submit" className="predict-button" disabled={billSaving}>
+                  {billSaving
+                    ? (editingBill ? "Saving..." : "Adding...")
+                    : (editingBill ? "Save Changes" : "Add Monthly Expense")}
+                </button>
+              </div>
             </form>
           </>
         )}

@@ -10102,3 +10102,78 @@ button.card-header-link {
 .spending-insight-success .material-symbols-outlined {
   color: var(--success, #059669);
 }
+
+/* ---- Repeat every month (Add Expense) + editing automatic bills (Settings) ---- */
+
+.repeat-monthly-toggle strong {
+  font-weight: 700;
+}
+
+.recurring-bill-item-editing {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.recurring-bill-editing-note {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--accent);
+}
+
+.recurring-bill-actions {
+  display: flex;
+  gap: 10px;
+
+  .predict-button {
+    flex: 1;
+    margin-top: 0;
+  }
+}
+
+.recurring-bill-item .table-icon-button .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--text);
+}
+
+.recurring-bill-item .table-icon-button-delete .material-symbols-outlined {
+  color: #dc2626;
+}
+
+.manage-auto-expenses-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.auto-expense-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+  background: var(--accent-bg);
+  color: var(--accent);
+  text-decoration: none;
+
+  .material-symbols-outlined {
+    font-size: 13px;
+  }
+}

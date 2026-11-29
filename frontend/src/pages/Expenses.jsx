@@ -336,6 +336,10 @@ function Expenses() {
           <div>
             <h1 className="dashboard-title">Expenses</h1>
             <p className="dashboard-header-sub">Manage and track your expenses.</p>
+            <Link to="/settings#automatic-expenses" className="manage-auto-expenses-link">
+              <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+              Manage automatic monthly expenses
+            </Link>
           </div>
           <div className="dashboard-header-controls">
             <MonthNav month={selectedMonth} onChange={setSelectedMonth} />
@@ -493,7 +497,19 @@ function Expenses() {
                           {meta.label}
                         </span>
                       </td>
-                      <td className="exp-desc">{expense.description || "—"}</td>
+                      <td className="exp-desc">
+                        {expense.description || "—"}
+                        {expense.recurring_id && (
+                          <Link
+                            to="/settings#automatic-expenses"
+                            className="auto-expense-badge"
+                            title="Added automatically every month. Click to manage it in Settings."
+                          >
+                            <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+                            Auto
+                          </Link>
+                        )}
+                      </td>
                       <td className="exp-amount">{formatCurrency2(expense.amount)}</td>
                       {hasSavingsFunded && (
                         <td className="exp-source">

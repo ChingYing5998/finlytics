@@ -105,6 +105,7 @@ function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, today
               key={cell.key}
               className={`calendar-day ${isSelected ? "calendar-day-selected" : ""} ${isToday ? "calendar-day-today" : ""}`}
               onClick={() => onSelectDate(cell.dateStr)}
+              title={isToday ? "Today" : undefined}
             >
               <span className="calendar-day-number">{cell.label}</span>
               <span className={`calendar-day-amount-row ${!info || info.tier === "none" ? "calendar-day-amount-zero" : ""}`}>
@@ -121,6 +122,7 @@ function ExpenseCalendar({ monthStr, expenses, selectedDate, onSelectDate, today
         })}
       </div>
       <div className="calendar-legend-row">
+        <span className="calendar-legend-item"><span className="calendar-legend-today">{Number(todayStr?.slice(8, 10)) || ""}</span> Today</span>
         <span className="calendar-legend-item"><span className="calendar-legend-dot calendar-legend-dot-gray" /> No expenses</span>
         <span className="calendar-legend-item"><span className="calendar-legend-dot calendar-legend-dot-green" /> &lt; RM300</span>
         <span className="calendar-legend-item"><span className="calendar-legend-dot calendar-legend-dot-orange" /> RM300 - RM1,000</span>

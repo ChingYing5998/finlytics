@@ -146,6 +146,7 @@ function CalendarField({
           value={str}
           disabled={outOfRange(str)}
           onClick={onPick}
+          title={isToday ? "Today" : undefined}
         >
           {d}
         </button>

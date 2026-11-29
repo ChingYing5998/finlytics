@@ -13,6 +13,7 @@ import { formatMonthLabel, featureDisplayName } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import LeftoverPrompt from "../components/LeftoverPrompt";
 import ProgressSection from "../components/ProgressSection";
+import SpendingInsightsCard from "../components/SpendingInsightsCard";
 import { clearLeftoverReminder, leftoverReminderActive } from "../components/leftoverReminder";
 import "../App.css";
 
@@ -678,7 +679,8 @@ function Dashboard() {
       text: item.message,
       timestamp: item.created_at,
       isRead: !!item.is_read,
-      link: item.type === "goal_completed" ? "/savings-goals" : null
+      link: item.type === "goal_completed" ? "/savings-goals"
+        : item.type === "recurring_expense_added" ? "/expenses" : null
     });
   });
 
@@ -884,7 +886,7 @@ function Dashboard() {
       )}
 
       <div className="stat-grid">
-        <div className="stat-card stat-card-income">
+        <Link to={`/expenses?month=${selectedMonth}`} className="stat-card stat-card-income stat-card-link" title="View your income transactions">
           <div className="stat-card-top">
             <span className="stat-card-icon">
               <span className="material-symbols-outlined" aria-hidden="true">payments</span>
@@ -899,8 +901,8 @@ function Dashboard() {
           </div>
           <span className="stat-value">{formatCurrency(summary.income)}</span>
           <span className="stat-card-count">{summary.transaction_counts?.income ?? 0} {(summary.transaction_counts?.income ?? 0) === 1 ? "transaction" : "transactions"}</span>
-        </div>
-        <div className="stat-card stat-card-expense">
+        </Link>
+        <Link to={`/expenses?month=${selectedMonth}`} className="stat-card stat-card-expense stat-card-link" title="View your expenses">
           <div className="stat-card-top">
             <span className="stat-card-icon">
               <span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>
@@ -915,8 +917,8 @@ function Dashboard() {
           </div>
           <span className="stat-value">{formatCurrency(totalSpending)}</span>
           <span className="stat-card-count">{summary.transaction_counts?.expenses ?? 0} {(summary.transaction_counts?.expenses ?? 0) === 1 ? "transaction" : "transactions"}</span>
-        </div>
-        <div className="stat-card stat-card-goals">
+        </Link>
+        <Link to="/savings-goals" className="stat-card stat-card-goals stat-card-link" title="View your savings goals">
           <div className="stat-card-top">
             <span className="stat-card-icon">
               <span className="material-symbols-outlined" aria-hidden="true">savings</span>
@@ -933,7 +935,7 @@ function Dashboard() {
             {formatCurrency(typeof summary.saved_to_goals === "number" ? summary.saved_to_goals : 0)}
           </span>
           <span className="stat-card-count">{summary.transaction_counts?.saved_to_goals ?? 0} {(summary.transaction_counts?.saved_to_goals ?? 0) === 1 ? "transaction" : "transactions"}</span>
-        </div>
+        </Link>
         <div className="stat-card stat-card-remaining">
           <div className="stat-card-top">
             <span className="stat-card-icon">
@@ -985,6 +987,12 @@ function Dashboard() {
           ) : "."}
         </p>
       )}
+
+      <SpendingInsightsCard
+        summary={summary}
+        selectedMonth={selectedMonth}
+        isCurrentMonth={selectedMonth === getCurrentMonthStr()}
+      />
 
       <div className="dashboard-grid-row">
         <div className="card">

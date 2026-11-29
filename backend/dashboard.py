@@ -94,6 +94,13 @@ def dashboard():
         previous_totals["income"] - previous_totals["total_expenses"] - previous_goal_contributions
     )
 
+    # Last month's spending per category, for the Spending Insights card (biggest changes).
+    previous_category_totals = {}
+    for expense in list_expenses(user_id, month=previous_month):
+        previous_category_totals[expense["category"]] = (
+            previous_category_totals.get(expense["category"], 0) + expense["amount"]
+        )
+
     def change_percent(current, previous):
         if not previous:
             return None
@@ -143,6 +150,7 @@ def dashboard():
         "trends": trends,
         "transaction_counts": transaction_counts,
         "category_totals": category_totals,
+        "previous_category_totals": previous_category_totals,
         "income_funded_category_totals": income_funded_category_totals,
         "savings_funded_by_goal": savings_funded_by_goal,
         "recent_expenses": expenses[:5],

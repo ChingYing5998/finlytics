@@ -174,8 +174,8 @@ function RecommendationsBody({
     if (!firstFlagged) {
       return {
         label: "Priority 1 · Spending", icon: "check_circle", success: true,
-        title: "Your Spending Is Within the Usual Range",
-        description: "All your spending categories are within their usual ranges. Keep following your current spending habits."
+        title: "No Spending Above the Usual Range",
+        description: "None of your spending categories is above its usual range. Keep following your current spending habits."
       };
     }
     const label = categoryDisplay(firstFlagged.category).label;
@@ -433,6 +433,9 @@ function RecommendationsBody({
             <> and was the strongest factor in your {result.spending_behaviour} classification.</>
           ) : (
             <>.</>
+          )}
+          {level === "Low" && feature !== "Savings_Rate" && (
+            <> Spending below the usual range is not a problem; it is shown for comparison only.</>
           )}
         </>
       ),
@@ -898,6 +901,10 @@ function RecommendationsBody({
           How much you spent in each category this month, compared with what
           people with the same monthly money usually spend. Categories with no
           spending are not shown.
+          {spentCategories.some((item) => categoryTileBadge(item).label === "Below Your Usual Range") && (
+            <> &ldquo;Below Your Usual Range&rdquo; is not a problem: it only means you spent less
+            than most people with your income.</>
+          )}
         </p>
         {spentCategories.length === 0 && (
           <p className="section-description">No spending was recorded this month.</p>

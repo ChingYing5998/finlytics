@@ -340,30 +340,14 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
           </h3>
           <p className="section-description">
             {result.shap_waterfall_png
-              ? "The SHAP plot below shows"
-              : "The table below shows"} how your financial information
+              ? "The summary and SHAP plot below show"
+              : "The summary and table below show"} how your financial information
             contributed to the spending behaviour classification
             using SHapley Additive exPlanations (SHAP), an explainable AI method.
           </p>
-          {result.shap_waterfall_png && (
-            <figure className="shap-waterfall-figure">
-              <img
-                src={`data:image/png;base64,${result.shap_waterfall_png}`}
-                alt={`SHAP waterfall plot showing how each ratio moved the probability of ${result.spending_behaviour}`}
-              />
-              <figcaption>
-                <strong>How to read it:</strong> start at the bottom, which is the average
-                person{baseProbability !== null && <> ({Math.round(baseProbability * 100)}% chance of
-                being {result.spending_behaviour})</>}. Each bar is one of your figures (a share of your income): red bars raise
-                your chance, blue bars lower it, and longer bars matter more. The top is where you end
-                up{predictedProbability !== null && <> ({Math.round(predictedProbability * 100)}%)</>}.
-              </figcaption>
-            </figure>
-          )}
-
           <div className="shap-plain-words">
             <p className="shap-plain-words-title">In plain words</p>
-            <p className="shap-plain-words-hint">The number on the right is each ratio&apos;s SHAP value, the same as its bar in the plot.</p>
+            <p className="shap-plain-words-hint">The number on the right is each ratio&apos;s SHAP value, the same as {result.shap_waterfall_png ? "its bar in the plot below" : "in the table below"}.</p>
             <ul>
               {shapInPlainWords.map((item) => (
                 <li key={item.feature}>
@@ -385,6 +369,22 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
               </p>
             )}
           </div>
+
+          {result.shap_waterfall_png && (
+            <figure className="shap-waterfall-figure">
+              <img
+                src={`data:image/png;base64,${result.shap_waterfall_png}`}
+                alt={`SHAP waterfall plot showing how each ratio moved the probability of ${result.spending_behaviour}`}
+              />
+              <figcaption>
+                <strong>How to read it:</strong> start at the bottom, which is the average
+                person{baseProbability !== null && <> ({Math.round(baseProbability * 100)}% chance of
+                being {result.spending_behaviour})</>}. Each bar is one of your figures (a share of your income): red bars raise
+                your chance, blue bars lower it, and longer bars matter more. The top is where you end
+                up{predictedProbability !== null && <> ({Math.round(predictedProbability * 100)}%)</>}.
+              </figcaption>
+            </figure>
+          )}
 
           {/* The plain-words list already gives each ratio's SHAP value (same 2 decimals as the
              plot), so the table is only needed when there's no plot to show. */}

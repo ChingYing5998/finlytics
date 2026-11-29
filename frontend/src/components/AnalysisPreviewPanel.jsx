@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { apiRequest } from "../api";
 import { splitFundingSource, getCategoryMeta } from "./CategoryDonutCard";
@@ -12,6 +13,14 @@ const shortAmount = (amount) =>
 function AnalysisPreviewPanel({ userId, month }) {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [savingsTarget, setSavingsTarget] = useState(null);
+
+  // Without a savings target the savings rate counts as 0%, so the user is told before running.
+  useEffect(() => {
+    apiRequest(`/preferences?user_id=${userId}`)
+      .then((data) => setSavingsTarget(Number(data.savings_goal) || 0))
+      .catch(() => setSavingsTarget(null));
+  }, [userId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/month-change pattern
@@ -44,6 +53,19 @@ function AnalysisPreviewPanel({ userId, month }) {
 
   return (
     <>
+      {savingsTarget === 0 && (
+        <div className="data-availability-card data-availability-card-empty savings-target-notice">
+          <p className="data-availability-title">
+            <span className="material-symbols-outlined" aria-hidden="true">savings</span>
+            No Monthly Savings Target Set
+          </p>
+          <p className="section-description">
+            Your savings rate will be counted as 0%, even if money is left over, which can make
+            the result look worse. <Link to="/savings-goals">Set a monthly savings target</Link>{" "}
+            on the Savings Goals page before running the analysis.
+          </p>
+        </div>
+      )}
       <div className={`data-availability-card ${hasData ? "data-availability-card-ready" : "data-availability-card-empty"}`}>
         <p className="data-availability-title">
           <span className="material-symbols-outlined" aria-hidden="true">{hasData ? "check_circle" : "info"}</span>

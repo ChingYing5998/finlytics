@@ -2696,6 +2696,19 @@ def ensure_recurring_expenses_for_month(user_id, month):
             )
             added += 1
 
+            # Tells the user, so an expense they didn't type in themselves is never a surprise
+            name = bill["description"] or bill["category"].replace("_", " ")
+            connection = get_connection()
+            cursor = connection.cursor()
+            _create_notification(
+                cursor, user_id, "recurring_expense_added", "Monthly Expense Added",
+                f"{name} (RM{bill['amount']:,.2f}) was added automatically for "
+                f"{datetime.strptime(month, '%Y-%m').strftime('%B %Y')}.",
+                "event_repeat", "accent"
+            )
+            connection.commit()
+            connection.close()
+
     return added
 
 

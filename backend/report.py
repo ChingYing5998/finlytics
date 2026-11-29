@@ -793,6 +793,8 @@ def _recommendation_cards(payload):
             "why": (
                 f"Your {meta['label']} is {_pct(value)} of your income, which is {phrase}"
                 + (f" and was the strongest factor in your {behaviour} classification." if is_top else ".")
+                + (" Spending below the usual range is not a problem; it is shown for comparison only."
+                   if level == "Low" and feature != "Savings_Rate" else "")
             ),
             "footer": None
         })
@@ -1347,9 +1349,11 @@ def _spending_category_elements(payload, heading=None):
     heading = heading or STYLE_SECTION
     categories = (payload.get("spending_plan") or {}).get("categories") or []
     rows = [["Category", "Amount (RM)", "Share of Income", "Compared With Usual"]]
+    has_below = False
     # Same as the app: categories with no spending are left out
     for item in [item for item in categories if (item.get("amount") or 0) > 0]:
         badge = _category_badge(item)
+        has_below = has_below or badge == "Below Your Usual Range"
         colour = {"Above Your Usual Range": "#dc2626", "Worth Reviewing": "#d97706",
                   "Within Your Usual Range": "#059669"}.get(badge, "#6B7280")
         rows.append([
@@ -1361,7 +1365,9 @@ def _spending_category_elements(payload, heading=None):
         _heading("Your Spending Categories", heading),
         Paragraph(
             "How much you spent in each category this month, compared with what people with the same monthly "
-            "money usually spend. Categories with no spending are not shown.",
+            "money usually spend. Categories with no spending are not shown."
+            + (" \u201cBelow Your Usual Range\u201d is not a problem: it only means you spent less than most "
+               "people with your income." if has_below else ""),
             STYLE_INTRO
         ),
         _table(rows, [44 * mm, 34 * mm, 34 * mm, 62 * mm], align_right_cols=[1, 2])
@@ -1413,8 +1419,8 @@ def _plan_priorities(payload):
     # ---- 1. Spending ----
     flagged = [item for item in categories if item.get("status") in ("Reduce", "Review")]
     if not flagged:
-        priorities.append(("Priority 1 · Spending", "Your Spending Is Within the Usual Range",
-                           "All your spending categories are within their usual ranges. "
+        priorities.append(("Priority 1 · Spending", "No Spending Above the Usual Range",
+                           "None of your spending categories is above its usual range. "
                            "Keep following your current spending habits.", False))
     else:
         first = flagged[0]

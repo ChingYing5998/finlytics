@@ -133,7 +133,14 @@ TABLES_WITH_USER_ID = [
     "email_verification_tokens",
     "notifications",
     "recurring_income_settings",
+    "recurring_expenses",
 ]
+
+# recurring_expense_log has no user_id column, so it is cleared through the user's recurring bills
+cursor.execute("""
+    DELETE FROM recurring_expense_log
+    WHERE recurring_id IN (SELECT recurring_id FROM recurring_expenses WHERE user_id = ?)
+""", (user_id,))
 
 for table in TABLES_WITH_USER_ID:
     cursor.execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))

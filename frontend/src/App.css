@@ -9944,3 +9944,44 @@ button.card-header-link {
     font-size: 11.5px;
   }
 }
+
+/* ---- Automatic Monthly Expenses (Settings) ---- */
+
+.recurring-bill-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recurring-bill-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.recurring-bill-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-h);
+  }
+
+  span {
+    font-size: 13px;
+    color: var(--text);
+  }
+}

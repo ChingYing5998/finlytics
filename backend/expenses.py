@@ -13,7 +13,8 @@ from database import (
     delete_expense,
     find_category,
     get_savings_goal_by_id,
-    get_expense_by_id
+    get_expense_by_id,
+    ensure_recurring_expenses_for_month
 )
 
 
@@ -130,6 +131,9 @@ def get_expenses():
 
     if expense_type not in VALID_TYPES:
         return jsonify({"error": "type must be 'Expense' or 'Income'."}), 400
+
+    if month and expense_type == "Expense":
+        ensure_recurring_expenses_for_month(user_id, month)
 
     expenses = list_expenses(
         user_id, month=month, category=category, expense_type=expense_type,

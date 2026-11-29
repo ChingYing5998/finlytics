@@ -595,6 +595,36 @@ def create_tables():
         )
     """)
 
+    # ------------------------------------------------------
+    # Recurring Monthly Expenses
+    # ------------------------------------------------------
+    # Fixed bills (e.g. rent, phone, insurance) - one row per bill. recurring_expense_log records
+    # which months each bill was already added, so it is never added twice and a deleted
+    # transaction is not added again.
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS recurring_expenses (
+            recurring_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            category TEXT NOT NULL,
+            description TEXT,
+            amount REAL NOT NULL,
+            day_of_month INTEGER NOT NULL,
+            effective_from_month TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (user_id)
+                REFERENCES users(user_id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS recurring_expense_log (
+            recurring_id INTEGER NOT NULL,
+            month TEXT NOT NULL,
+            PRIMARY KEY (recurring_id, month)
+        )
+    """)
+
     remove_unused_columns(cursor)
 
     connection.commit()
@@ -2515,6 +2545,108 @@ def ensure_recurring_income_for_month(user_id, month):
         )
 
     return True
+
+
+# ==========================================================
+# Recurring Monthly Expenses
+# ==========================================================
+
+def get_recurring_expenses(user_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""
+        SELECT * FROM recurring_expenses WHERE user_id = ?
+        ORDER BY day_of_month, recurring_id
+    """, (user_id,))
+
+    rows = [dict(row) for row in cursor.fetchall()]
+    connection.close()
+
+    return rows
+
+
+def add_recurring_expense(user_id, category, description, amount, day_of_month, effective_from_month):
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""
+        INSERT INTO recurring_expenses (
+            user_id, category, description, amount, day_of_month, effective_from_month
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (user_id, category, description, amount, day_of_month, effective_from_month))
+
+    recurring_id = cursor.lastrowid
+    connection.commit()
+    connection.close()
+
+    return recurring_id
+
+
+def delete_recurring_expense(recurring_id, user_id):
+    """Stops a recurring bill. Transactions it already added stay as they are."""
+
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""
+        DELETE FROM recurring_expenses WHERE recurring_id = ? AND user_id = ?
+    """, (recurring_id, user_id))
+
+    deleted = cursor.rowcount > 0
+
+    if deleted:
+        cursor.execute("DELETE FROM recurring_expense_log WHERE recurring_id = ?", (recurring_id,))
+
+    connection.commit()
+    connection.close()
+
+    return deleted
+
+
+# Lets only one request add the recurring expenses at a time, so a bill is never added twice in one month.
+_recurring_expense_lock = threading.Lock()
+
+
+def ensure_recurring_expenses_for_month(user_id, month):
+    """Adds each recurring bill as an ordinary, editable Expense transaction once per month, on or after its day (any fully past month from the start month qualifies). recurring_expense_log remembers the months already added, so editing or deleting the transaction never brings it back. Returns how many were added."""
+
+    current_month = date.today().strftime("%Y-%m")
+
+    if month > current_month:
+        return 0
+
+    added = 0
+
+    with _recurring_expense_lock:
+        for bill in get_recurring_expenses(user_id):
+            if month < bill["effective_from_month"]:
+                continue
+
+            if month == current_month and date.today().day < bill["day_of_month"]:
+                continue
+
+            connection = get_connection()
+            cursor = connection.cursor()
+            cursor.execute("""
+                INSERT OR IGNORE INTO recurring_expense_log (recurring_id, month) VALUES (?, ?)
+            """, (bill["recurring_id"], month))
+            newly_logged = cursor.rowcount > 0
+            connection.commit()
+            connection.close()
+
+            if not newly_logged:
+                continue
+
+            category_row = find_category(user_id, "Expense", bill["category"])
+            spending_type = (category_row or {}).get("spending_type") or "Essential"
+
+            add_expense(
+                user_id, f"{month}-{bill['day_of_month']:02d}", bill["category"],
+                bill["description"] or "Recurring Expense", bill["amount"],
+                expense_type="Expense", spending_type=spending_type
+            )
+            added += 1
+
+    return added
 
 
 # ==========================================================

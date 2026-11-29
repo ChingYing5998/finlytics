@@ -37,7 +37,8 @@ from database import (
     get_savings_funded_totals_by_category,
     get_savings_goal,
     get_savings_goals,
-    ensure_recurring_income_for_month
+    ensure_recurring_income_for_month,
+    ensure_recurring_expenses_for_month
 )
 
 from auth import auth_bp
@@ -545,6 +546,7 @@ def analyse():
             return guard
         month = payload.get("month") or date.today().strftime("%Y-%m")
         ensure_recurring_income_for_month(user_id, month)
+        ensure_recurring_expenses_for_month(user_id, month)
         income = get_income_total(user_id, month)
         expense_totals = get_expense_totals_for_ml(user_id, month)
         miscellaneous_breakdown = get_miscellaneous_breakdown_for_ml(user_id, month)

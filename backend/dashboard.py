@@ -19,6 +19,7 @@ from database import (
     get_monthly_totals,
     previous_month_str,
     ensure_recurring_income_for_month,
+    ensure_recurring_expenses_for_month,
     get_opening_balance
 )
 from recommendation import get_top_shap_feature
@@ -41,6 +42,7 @@ def dashboard():
         return jsonify({"error": "user_id is required."}), 400
 
     month = request.args.get("month") or date.today().strftime("%Y-%m")
+    ensure_recurring_expenses_for_month(user_id, month)
     assessment = get_latest_assessment(user_id, month)
     expenses = list_expenses(user_id, month=month)
     total_expenses = sum(expense["amount"] for expense in expenses)

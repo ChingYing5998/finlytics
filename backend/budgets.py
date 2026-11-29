@@ -18,6 +18,7 @@ from database import (
     list_expenses,
     split_expense_by_funding_source,
     ensure_recurring_income_for_month,
+    ensure_recurring_expenses_for_month,
     get_income_total,
     get_savings_goal,
     previous_month_str
@@ -175,6 +176,7 @@ def view_budgets():
         return jsonify({"error": "user_id is required."}), 400
 
     month = request.args.get("month") or date.today().strftime("%Y-%m")
+    ensure_recurring_expenses_for_month(user_id, month)
     budget_amounts = get_budgets(user_id, month)
     expenses = list_expenses(user_id, month=month)
     actual_totals = {}

@@ -259,12 +259,28 @@ function Settings() {
         </h2>
         <p className="section-description">
           Each category is classified as <strong>Essential</strong> (necessary expenses) or{" "}
-          <strong>Discretionary</strong> (optional or lifestyle spending). Built-in categories
-          marked with a lock have a fixed type. For the others, including categories you create,
-          your choice decides whether the Suggested Financial Plan may suggest cutting them:
-          Essential ones are never cut. Changing a type also updates previously recorded expenses;
-          completed analyses are not changed.
+          <strong>Discretionary</strong> (optional or lifestyle spending). Essential ones are never
+          suggested for cuts in the Suggested Financial Plan. Changing a type also updates previously
+          recorded expenses; completed analyses are not changed.
         </p>
+        <ul className="category-settings-legend">
+          <li>
+            <span className="material-symbols-outlined" aria-hidden="true">lock</span>
+            <span><strong>Built-in, locked:</strong> the spending behaviour model always groups these
+            the same way, so their type is fixed and they cannot be deleted.</span>
+          </li>
+          <li>
+            <span className="material-symbols-outlined" aria-hidden="true">category</span>
+            <span><strong>Built-in (Transfer, Others):</strong> you can choose their type, but every
+            account needs them, so they cannot be deleted. Others also holds the transactions of
+            deleted categories.</span>
+          </li>
+          <li>
+            <span className="material-symbols-outlined" aria-hidden="true">sell</span>
+            <span><strong>Custom:</strong> categories you created. You can choose their type and
+            delete them; their transactions then move to Others.</span>
+          </li>
+        </ul>
         {categoriesError && <p className="form-error">{categoriesError}</p>}
 
         {categoriesLoading ? (
@@ -274,7 +290,10 @@ function Settings() {
             {sortedCategories.map((category) => (
               <li className="category-settings-row" key={category.category_id}>
                 <CategoryIcon category={category.name} size={30} />
-                <span className="category-settings-name">{displayName(category.name)}</span>
+                <span className="category-settings-name">
+                  {displayName(category.name)}
+                  {!category.is_default && <span className="category-settings-custom-tag">Custom</span>}
+                </span>
 
                 {/* Built-in categories the analysis always groups the same way have a fixed
                    type; only the others can be changed. */}
@@ -287,9 +306,12 @@ function Settings() {
                     {category.spending_type}
                   </span>
                 ) : (
-                <div className="spending-type-toggle category-settings-toggle">
+                <div className="spending-type-toggle spending-type-toggle-equal category-settings-toggle">
                   {["Essential", "Discretionary"].map((option) => (
-                    <label key={option} className="spending-type-option">
+                    <label
+                      key={option}
+                      className={`spending-type-option ${category.spending_type === option ? "spending-type-option-selected" : ""}`}
+                    >
                       <input
                         type="radio"
                         name={`category-${category.category_id}-spending-type`}
@@ -303,17 +325,20 @@ function Settings() {
                   ))}
                 </div>
                 )}
-                {!category.is_default && (
-                  <button
-                    type="button"
-                    className="table-icon-button table-icon-button-delete category-settings-delete"
-                    onClick={() => setCategoryToDelete(category)}
-                    aria-label={`Delete ${displayName(category.name)}`}
-                    title="Delete this category"
-                  >
-                    <span className="material-symbols-outlined" aria-hidden="true">delete</span>
-                  </button>
-                )}
+                {/* Its own column (empty for built-in categories), so every row lines up */}
+                <span className="category-settings-action">
+                  {!category.is_default && (
+                    <button
+                      type="button"
+                      className="table-icon-button table-icon-button-delete category-settings-delete"
+                      onClick={() => setCategoryToDelete(category)}
+                      aria-label={`Delete ${displayName(category.name)}`}
+                      title="Delete this category"
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                    </button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

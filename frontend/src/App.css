@@ -6300,6 +6300,16 @@ select option {
 }
 
 .calendar-day-number {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+/* The spending dot gets a light ring so it stays visible on the dark fill */
+.calendar-day-selected .calendar-day-dot {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.calendar-day-number {
   line-height: 1;
 }
 
@@ -7605,13 +7615,21 @@ select option {
   flex-direction: column;
 }
 
+/* Icon | name | type | delete: fixed columns, so the type controls and delete buttons line up */
 .category-settings-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 250px 30px;
+  grid-template-areas: "icon name type action";
   align-items: center;
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+
+  > :first-child { grid-area: icon; }
+  .category-settings-name { grid-area: name; }
+  .category-settings-toggle,
+  .category-settings-fixed { grid-area: type; }
+  .category-settings-action { grid-area: action; }
 
   &:last-child {
     border-bottom: none;
@@ -7624,8 +7642,8 @@ select option {
 }
 
 .category-settings-name {
-  flex: 1;
-  min-width: 100px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text-h);
@@ -9208,8 +9226,8 @@ select option {
 .category-settings-fixed {
   display: inline-flex;
   align-items: center;
+  justify-self: end;
   gap: 5px;
-  margin-left: auto;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 13px;
@@ -10324,4 +10342,72 @@ button.card-header-link {
   font-weight: 700;
   color: var(--accent);
   white-space: nowrap;
+}
+
+/* ---- Settings: category kinds ---- */
+
+.category-settings-legend {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .material-symbols-outlined {
+    font-size: 17px;
+    margin-top: 1px;
+    color: var(--text);
+  }
+
+  strong {
+    color: var(--text-h);
+  }
+}
+
+.category-settings-custom-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.category-settings-toggle.spending-type-toggle-equal {
+  gap: 8px;
+
+  .spending-type-option {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+}
+
+/* Phones: the type control moves under the name */
+@media (max-width: 560px) {
+  .category-settings-row {
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "icon name action"
+      "type type type";
+    row-gap: 10px;
+  }
+
+  .category-settings-fixed {
+    justify-self: start;
+  }
 }

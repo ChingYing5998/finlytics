@@ -10339,31 +10339,6 @@ button.card-header-link {
   padding-right: 8px;
 }
 
-.budget-modal-category-delete {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-left: 6px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: var(--danger-bg);
-  color: var(--danger);
-  vertical-align: middle;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  .material-symbols-outlined {
-    font-size: 16px;
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--danger) 22%, var(--danger-bg));
-  }
-}
-
 /* Monthly Analysis: link to the last saved result in Financial History */
 .analysed-note-link {
   font-weight: 700;
@@ -10486,5 +10461,17 @@ button.card-header-link {
 
   .button-icon {
     font-size: 19px;
+  }
+}
+
+/* "To rename or delete a category, go to Settings" under Create Category */
+.category-manage-hint {
+  margin: 6px 0 14px;
+  font-size: 12px;
+  color: var(--text);
+
+  a {
+    font-weight: 700;
+    color: var(--accent);
   }
 }

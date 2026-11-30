@@ -81,6 +81,13 @@ function Settings() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount loading pattern
   useEffect(loadCategories, [user.user_id]);
 
+  // Add Expense and Edit Budgets link here as /settings#categories
+  useEffect(() => {
+    if (!loading && !categoriesLoading && window.location.hash === "#categories") {
+      document.getElementById("categories")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, categoriesLoading]);
+
   const sortedCategories = [...categories].sort((a, b) => {
     if (a.name === "Others" || a.name === "Other") return 1;
     if (b.name === "Others" || b.name === "Other") return -1;
@@ -256,7 +263,7 @@ function Settings() {
         />
       )}
 
-      <section className="card">
+      <section className="card" id="categories">
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">category</span></span>
           Categories

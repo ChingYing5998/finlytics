@@ -1,12 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CategoryIcon from "./CategoryIcon";
 import CreateCategoryModal from "./CreateCategoryModal";
-import DeleteConfirmModal from "./DeleteConfirmModal";
-import { showToast } from "./toastEvents";
 
 const STEP = 50;
 
@@ -17,7 +16,7 @@ const displayName = (name) => name.replace(/_/g, " ");
 
 // One modal used everywhere a budget is created or adjusted (header "+ Create Budget", the table's
 // "Edit Budgets" link, and Quick Actions' "Create Budget"). New categories can be created here
-// (ready for a budget straight away), and categories the user created can be deleted.
+// (ready for a budget straight away); renaming and deleting are in Settings.
 function CreateEditBudgetModal({
   userId,
   month,
@@ -36,8 +35,6 @@ function CreateEditBudgetModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [showCreateCategory, setShowCreateCategory] = useState(false);
-  const [categoryToDelete, setCategoryToDelete] = useState(null);
-  const [deletingCategory, setDeletingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState(null);
 
   // A new category is added to the list and its amount box is focused, ready for a budget
@@ -51,38 +48,6 @@ function CreateEditBudgetModal({
       input?.scrollIntoView({ behavior: "smooth", block: "center" });
       input?.focus();
     }, 50);
-  };
-
-  const handleDeleteCategory = async () => {
-    const category = categoryToDelete;
-    setDeletingCategory(true);
-    setError("");
-
-    try {
-      await apiRequest(`/categories/${category.category_id}?user_id=${userId}`, {
-        method: "DELETE"
-      });
-
-      setFormValues((current) => {
-        const next = { ...current };
-        delete next[category.name];
-        return next;
-      });
-      await onCategoriesChanged();
-      showToast({
-        tone: "success",
-        text: `${displayName(category.name)} was deleted. Its transactions are now under Others.`
-      });
-    }
-
-    catch (err) {
-      setError(err.message);
-    }
-
-    finally {
-      setDeletingCategory(false);
-      setCategoryToDelete(null);
-    }
   };
 
   const sortedCategories = [...categories].sort((a, b) => {
@@ -210,6 +175,10 @@ function CreateEditBudgetModal({
           <span className="material-symbols-outlined" aria-hidden="true">add</span>
           Create Category
         </button>
+        <p className="category-manage-hint">
+          To rename or delete a category, go to{" "}
+          <Link to="/settings#categories">Settings → Categories</Link>.
+        </p>
         {categories.length === 0 ? (
           <p className="section-description">No expense categories yet.</p>
         ) : (
@@ -226,20 +195,7 @@ function CreateEditBudgetModal({
 
                     <CategoryIcon category={category.name} size={34} />
                     <div className="budget-modal-category-info">
-                      <p className="budget-modal-category-name">
-                        {displayName(category.name)}
-                        {!category.is_default && (
-                          <button
-                            type="button"
-                            className="budget-modal-category-delete"
-                            onClick={() => setCategoryToDelete(category)}
-                            aria-label={`Delete ${displayName(category.name)} category`}
-                            title="Delete this category"
-                          >
-                            <span className="material-symbols-outlined" aria-hidden="true">delete</span>
-                          </button>
-                        )}
-                      </p>
+                      <p className="budget-modal-category-name">{displayName(category.name)}</p>
                       {recommended > 0 && (
                         <p className="budget-modal-category-hint">
                           Recommended: <strong>{formatCurrency(recommended)}</strong>
@@ -324,17 +280,6 @@ function CreateEditBudgetModal({
             type="Expense"
             onClose={() => setShowCreateCategory(false)}
             onCreated={handleCategoryCreated}
-          />
-        )}
-        {categoryToDelete && (
-          <DeleteConfirmModal
-            title="Delete Category"
-            icon="delete"
-            message={`Delete "${displayName(categoryToDelete.name)}"? Its transactions and monthly bills will move to Others, and its budgets will be removed.`}
-            confirmLabel="Delete Category"
-            deleting={deletingCategory}
-            onClose={() => setCategoryToDelete(null)}
-            onConfirm={handleDeleteCategory}
           />
         )}
       </div>

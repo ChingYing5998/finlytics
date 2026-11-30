@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
@@ -327,6 +328,10 @@ function AddExpenseModal({
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Create Category
           </button>
+          <p className="category-manage-hint">
+            To rename or delete a category, go to{" "}
+            <Link to="/settings#categories" onClick={onClose}>Settings → Categories</Link>.
+          </p>
           <CurrencyField
             id="modal_amount"
             name="amount"

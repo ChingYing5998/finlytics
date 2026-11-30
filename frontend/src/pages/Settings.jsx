@@ -77,6 +77,8 @@ function Settings() {
   const [billSaving, setBillSaving] = useState(false);
   const [billError, setBillError] = useState("");
   const [editingBill, setEditingBill] = useState(null);
+  const [billToDelete, setBillToDelete] = useState(null);
+  const [deletingBill, setDeletingBill] = useState(false);
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState("");
@@ -345,8 +347,11 @@ function Settings() {
     }
   };
 
-  const handleDeleteBill = async (bill) => {
+  // Runs after the user confirms in the pop-up
+  const handleDeleteBill = async () => {
+    const bill = billToDelete;
     setBillError("");
+    setDeletingBill(true);
 
     try {
       await apiRequest(`/recurring-expenses/${bill.recurring_id}?user_id=${user.user_id}`, {
@@ -364,6 +369,11 @@ function Settings() {
 
     catch (err) {
       setBillError(err.message);
+    }
+
+    finally {
+      setDeletingBill(false);
+      setBillToDelete(null);
     }
   };
 
@@ -712,7 +722,7 @@ function Settings() {
                     <button
                       type="button"
                       className="table-icon-button table-icon-button-delete"
-                      onClick={() => handleDeleteBill(bill)}
+                      onClick={() => setBillToDelete(bill)}
                       aria-label={`Stop adding ${bill.description || displayName(bill.category)}`}
                       title="Stop adding this bill"
                     >
@@ -813,6 +823,27 @@ function Settings() {
               </div>
             </form>
           </>
+        )}
+        {billToDelete && (
+          <DeleteConfirmModal
+            title="Stop Monthly Expense?"
+            icon="delete"
+            message={`Stop adding "${billToDelete.description || displayName(billToDelete.category)}" every month? Expenses it already added stay in your records, and you can still edit or delete them on the Expenses page.`}
+            details={
+              <>
+                <p className="delete-confirm-details-category">
+                  {billToDelete.description || displayName(billToDelete.category)}
+                </p>
+                <p className="delete-confirm-details-amount">
+                  RM{formatAmount(billToDelete.amount)} on day {billToDelete.day_of_month} of every month
+                </p>
+              </>
+            }
+            confirmLabel="Stop Expense"
+            deleting={deletingBill}
+            onClose={() => setBillToDelete(null)}
+            onConfirm={handleDeleteBill}
+          />
         )}
       </section>
     </>

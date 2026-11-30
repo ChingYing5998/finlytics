@@ -1249,7 +1249,7 @@ select option {
   top: calc(100% + 6px);
   right: 0;
   z-index: 20;
-  width: min(320px, calc(100vw - 32px));
+  width: min(320px, calc(100vw - 64px));
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -10242,4 +10242,53 @@ button.card-header-link {
 .manage-categories-delete .material-symbols-outlined {
   font-size: 18px;
   color: #dc2626;
+}
+
+/* ---- Phone-width pop-ups ---- */
+
+@media (max-width: 480px) {
+
+  /* A little less padding, so pop-up content has more room */
+  .modal-card {
+    padding: 22px 18px;
+  }
+
+  /* Three buttons (e.g. Cancel / Simulate Scenario / Apply to Budget): the main one gets its own
+     full-width row instead of being cut off */
+  .modal-actions:has(> :nth-child(3)) {
+    flex-wrap: wrap;
+
+    > :last-child {
+      flex-basis: 100%;
+      order: -1;
+    }
+  }
+
+  /* Create / Edit Budget: name and hint on one line, the amount stepper on its own line below */
+  .budget-modal-category-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .budget-modal-category-info {
+    flex: 1 1 calc(100% - 50px);
+  }
+
+  .budget-stepper {
+    width: 100%;
+    padding-left: 46px;
+  }
+
+  .budget-stepper-input {
+    flex: 1;
+    width: auto;
+  }
+
+  /* Budget History: tighter cells so all four columns fit */
+  .budget-history-table th,
+  .budget-history-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 12.5px;
+  }
 }

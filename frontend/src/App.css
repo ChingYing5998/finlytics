@@ -10325,15 +10325,3 @@ button.card-header-link {
   color: var(--accent);
   white-space: nowrap;
 }
-
-.analysed-note-previous {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-
-  .material-symbols-outlined {
-    margin: 0;
-    vertical-align: 0;
-    color: var(--text);
-  }
-}

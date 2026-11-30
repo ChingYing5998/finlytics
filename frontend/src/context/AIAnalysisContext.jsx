@@ -44,11 +44,14 @@ export function AIAnalysisProvider({ children }) {
   const [error, setError] = useState("");
 
   // ==========================================================
-  // Load Whatever Was Already Analysed For This Month
+  // Last Saved Analysis For This Month
   // ==========================================================
-  // AI Spending Analysis is now one record per month (see save_prediction()).
+  // Only its date and id are shown (with a link to Financial History), not the old result itself:
+  // the user may have changed their income or expenses since, so a result is only shown after they
+  // press Analyse, and always uses their latest data.
 
   const [checkingExisting, setCheckingExisting] = useState(true);
+  const [previous, setPrevious] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,11 +59,14 @@ export function AIAnalysisProvider({ children }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-month-change loading pattern
     setCheckingExisting(true);
     setResult(null);
+    setPrevious(null);
     setError("");
 
     apiRequest(`/assessment-for-month?user_id=${user.user_id}&month=${month}`)
       .then((data) => {
-        if (!cancelled && data.found) setResult(data);
+        if (!cancelled && data.found) {
+          setPrevious({ predictionId: data.prediction_id, createdAt: data.created_at });
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -119,6 +125,7 @@ export function AIAnalysisProvider({ children }) {
     month,
     handleMonthChange,
     result,
+    previous,
     loading,
     checkingExisting,
     error,

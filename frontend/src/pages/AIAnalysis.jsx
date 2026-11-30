@@ -17,6 +17,7 @@ function AIAnalysis() {
     month,
     handleMonthChange,
     result,
+    previous,
     loading,
     checkingExisting,
     error,
@@ -57,12 +58,10 @@ function AIAnalysis() {
           <>
             <p className="section-description analysed-note">
               <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
-              {formatMonthLabel(month)} has already been analysed.
-              <br />
-              Analysed on: {formatFullDateTime(result.created_at)}
+              Analysed with your latest data on {formatFullDateTime(result.created_at)}.
             </p>
             <p className="section-description">
-              New transactions added after the last analysis? Re-analyse to update your results.
+              Changed your income or expenses since? Analyse again to update your results.
             </p>
             <button
               type="button"
@@ -70,14 +69,28 @@ function AIAnalysis() {
               onClick={handleAnalyse}
               disabled={loading}
             >
-              {loading ? "Analysing..." : "Re-analyse My Spending"}
+              {loading ? "Analysing..." : "Analyse Again"}
             </button>
           </>
         ) : (
           <>
-            <p className="section-description">
-              When you&apos;re ready, analyse your {formatMonthLabel(month)} spending.
-            </p>
+            {previous ? (
+              <p className="section-description analysed-note analysed-note-previous">
+                <span className="material-symbols-outlined" aria-hidden="true">history</span>
+                <span>
+                  You last analysed {formatMonthLabel(month)} on {formatFullDateTime(previous.createdAt)}.
+                  {" "}Your income or expenses may have changed since, so analyse again for
+                  up-to-date results.{" "}
+                  <Link to={`/financial-history/${previous.predictionId}`} className="analysed-note-link">
+                    View last result
+                  </Link>
+                </span>
+              </p>
+            ) : (
+              <p className="section-description">
+                When you&apos;re ready, analyse your {formatMonthLabel(month)} spending.
+              </p>
+            )}
             <button
               type="button"
               className="predict-button"

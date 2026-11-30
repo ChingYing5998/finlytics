@@ -9,7 +9,8 @@ from flask import Blueprint, request, jsonify
 
 from auth_guard import verified_email_required
 from database import (
-    get_categories, create_category, get_category_by_id, update_category, delete_category
+    get_categories, create_category, get_category_by_id, update_category, delete_category,
+    rename_category
 )
 
 
@@ -17,6 +18,11 @@ categories_bp = Blueprint("categories", __name__)
 
 VALID_TYPES = ("Expense", "Income")
 VALID_SPENDING_TYPES = ("Essential", "Discretionary")
+
+
+def _clean_name(value):
+    """Extra spaces are removed, so "Pet  food " is saved as "Pet food"."""
+    return re.sub(r"\s+", " ", value or "").strip()
 
 
 def _name_key(name):
@@ -57,8 +63,7 @@ def add_category():
         return jsonify({"error": "user_id is required."}), 400
 
     category_type = data.get("type")
-    # Extra spaces are removed, so "Pet  food " is saved as "Pet food"
-    name = re.sub(r"\s+", " ", data.get("name") or "").strip()
+    name = _clean_name(data.get("name"))
     icon = (data.get("icon") or "📦").strip()
 
     if category_type not in VALID_TYPES:
@@ -89,6 +94,54 @@ def add_category():
         "category_id": category_id,
         "spending_type": spending_type
     })
+
+
+# ==========================================================
+# Rename Category (custom categories only)
+# ==========================================================
+
+@categories_bp.route("/categories/<int:category_id>/name", methods=["PUT"])
+def rename_category_route(category_id):
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "No category data was provided."}), 400
+
+    try:
+        user_id = int(data["user_id"])
+
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "user_id is required."}), 400
+
+    guard = verified_email_required(user_id)
+    if guard:
+        return guard
+
+    name = _clean_name(data.get("name"))
+
+    if not name:
+        return jsonify({"error": "Category name is required."}), 400
+
+    category = get_category_by_id(category_id, user_id)
+
+    if not category:
+        return jsonify({"error": "Category not found."}), 404
+
+    # The same duplicate check as creating, ignoring the category being renamed
+    others = [
+        item for item in get_categories(user_id, category["type"])
+        if item["category_id"] != category_id
+    ]
+
+    if any(_name_key(item["name"]) == _name_key(name) for item in others):
+        return jsonify({"error": "A category with this name already exists."}), 409
+
+    renamed, error = rename_category(category_id, user_id, name)
+
+    if not renamed:
+        return jsonify({"error": error}), 400
+
+    return jsonify({"success": True, "name": name})
 
 
 # ==========================================================

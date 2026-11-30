@@ -1639,6 +1639,51 @@ def create_category(user_id, category_type, name, icon, spending_type=None):
     return category_id
 
 
+def rename_category(category_id, user_id, new_name):
+    """Renames a category the user created, and every place that stores its name (transactions,
+    budgets and automatic monthly items), so nothing is left under the old name. Built-in
+    categories cannot be renamed. Completed analyses keep the name they were saved with.
+    Returns (renamed, error_message)."""
+
+    connection = get_connection()
+    cursor = connection.cursor()
+    cursor.execute("""
+        SELECT name, type, is_default FROM categories WHERE category_id = ? AND user_id = ?
+    """, (category_id, user_id))
+    row = cursor.fetchone()
+
+    if not row:
+        connection.close()
+        return False, "Category not found."
+
+    if row["is_default"]:
+        connection.close()
+        return False, "Built-in categories cannot be renamed."
+
+    old_name, category_type = row["name"], row["type"]
+
+    cursor.execute(
+        "UPDATE categories SET name = ? WHERE category_id = ? AND user_id = ?",
+        (new_name, category_id, user_id)
+    )
+    cursor.execute("""
+        UPDATE expenses SET category = ? WHERE user_id = ? AND type = ? AND category = ?
+    """, (new_name, user_id, category_type, old_name))
+    cursor.execute("""
+        UPDATE recurring_expenses SET category = ? WHERE user_id = ? AND type = ? AND category = ?
+    """, (new_name, user_id, category_type, old_name))
+
+    if category_type == "Expense":
+        cursor.execute("""
+            UPDATE budgets SET category = ? WHERE user_id = ? AND category = ?
+        """, (new_name, user_id, old_name))
+
+    connection.commit()
+    connection.close()
+
+    return True, None
+
+
 def delete_category(category_id, user_id):
     """Deletes a category the user created. Built-in categories cannot be deleted. Its transactions
     and recurring bills move to Others (Expense) or Other (Income), so no money disappears from the

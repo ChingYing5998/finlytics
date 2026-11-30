@@ -7,6 +7,8 @@ import ChangePasswordModal from "../components/ChangePasswordModal";
 import CategoryIcon from "../components/CategoryIcon";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import RecurringItemsCard from "../components/RecurringItemsCard";
+import CreateCategoryModal from "../components/CreateCategoryModal";
+import RenameCategoryModal from "../components/RenameCategoryModal";
 import "../App.css";
 
 const REMINDER_FREQUENCIES = [
@@ -62,6 +64,8 @@ function Settings() {
   const [categoriesError, setCategoriesError] = useState("");
   const [savingCategoryId, setSavingCategoryId] = useState(null);
   const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [showCreateCategory, setShowCreateCategory] = useState(false);
+  const [categoryToRename, setCategoryToRename] = useState(null);
   const [deletingCategory, setDeletingCategory] = useState(false);
 
   const loadCategories = () => {
@@ -281,6 +285,14 @@ function Settings() {
             delete them; their transactions then move to Others.</span>
           </li>
         </ul>
+        <button
+          type="button"
+          className="create-category-button"
+          onClick={() => setShowCreateCategory(true)}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">add</span>
+          Create Category
+        </button>
         {categoriesError && <p className="form-error">{categoriesError}</p>}
 
         {categoriesLoading ? (
@@ -330,6 +342,17 @@ function Settings() {
                   {!category.is_default && (
                     <button
                       type="button"
+                      className="table-icon-button table-icon-button-edit category-settings-rename"
+                      onClick={() => setCategoryToRename(category)}
+                      aria-label={`Rename ${displayName(category.name)}`}
+                      title="Rename this category"
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+                    </button>
+                  )}
+                  {!category.is_default && (
+                    <button
+                      type="button"
                       className="table-icon-button table-icon-button-delete category-settings-delete"
                       onClick={() => setCategoryToDelete(category)}
                       aria-label={`Delete ${displayName(category.name)}`}
@@ -342,6 +365,30 @@ function Settings() {
               </li>
             ))}
           </ul>
+        )}
+        {showCreateCategory && (
+          <CreateCategoryModal
+            userId={user.user_id}
+            type="Expense"
+            onClose={() => setShowCreateCategory(false)}
+            onCreated={(newCategory) => {
+              setShowCreateCategory(false);
+              loadCategories();
+              showToast({ tone: "success", text: `${displayName(newCategory.name)} was added.` });
+            }}
+          />
+        )}
+        {categoryToRename && (
+          <RenameCategoryModal
+            userId={user.user_id}
+            category={categoryToRename}
+            onClose={() => setCategoryToRename(null)}
+            onRenamed={(category, newName) => {
+              setCategoryToRename(null);
+              loadCategories();
+              showToast({ tone: "success", text: `${displayName(category.name)} was renamed to ${newName}.` });
+            }}
+          />
         )}
         {categoryToDelete && (
           <DeleteConfirmModal

@@ -10546,21 +10546,36 @@ button.card-header-link {
     text-align: center;
   }
 
-  /* Analysis: "Above Your Usual Range" wraps instead of running off the card */
+  /* Analysis: the range badge ("Above Your Usual Range" etc.) gets its own line under the title,
+     instead of being squeezed beside it; the title and the open/close arrow stay on top */
+  .rec-overflow-toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label chevron"
+      "badge badge";
+    align-items: center;
+    row-gap: 6px;
+  }
+
   .rec-overflow-label {
+    grid-area: label;
     min-width: 0;
   }
 
   .rec-overflow-right {
-    flex-shrink: 1;
-    min-width: 0;
+    display: contents;
 
     .status-badge {
-      white-space: normal;
-      text-align: center;
-      font-size: 11.5px;
-      padding: 3px 8px;
-      line-height: 1.25;
+      grid-area: badge;
+      justify-self: start;
+      margin-left: 38px;
+      font-size: 12px;
+      padding: 3px 10px;
+    }
+
+    .rec-overflow-chevron {
+      grid-area: chevron;
     }
   }
 }

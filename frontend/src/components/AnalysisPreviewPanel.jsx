@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { apiRequest } from "../api";
 import { splitFundingSource, getCategoryMeta } from "./CategoryDonutCard";
 import { formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
+import LoadingSpinner from "./LoadingSpinner";
 
 // A quick look at what the selected month's data actually looks like before running the model on
 // it.
@@ -45,7 +46,7 @@ function AnalysisPreviewPanel({ userId, month, onReadinessChange }) {
   }, [userId, month]);
 
   if (loading) {
-    return <p className="section-description">Loading your spending data...</p>;
+    return <LoadingSpinner text="Loading your spending data..." />;
   }
 
   const categoryTotals = {};

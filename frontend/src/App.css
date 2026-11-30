@@ -10709,3 +10709,54 @@ button.card-header-link {
     min-width: 12px;
   }
 }
+
+/* ---- Loading spinner (shown while a page or card waits for its data) ---- */
+
+.loading-spinner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.loading-spinner-card {
+  padding: 14px 0;
+}
+
+.loading-spinner-page {
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-height: 50vh;
+  font-size: 15px;
+}
+
+.loading-spinner-circle {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--accent-bg);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: loading-spin 0.8s linear infinite;
+}
+
+.loading-spinner-page .loading-spinner-circle {
+  width: 40px;
+  height: 40px;
+  border-width: 4px;
+}
+
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner-circle {
+    animation-duration: 2.4s;
+  }
+}

@@ -14,6 +14,7 @@ import { formatCurrency, formatMonthLabel } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import { categoryLabel } from "../components/categorySymbols";
 import "../App.css";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 // Table cells sit under "(RM)" headers, so just the number, e.g. 1,234.50
 const formatAmount = (amount) =>
@@ -375,7 +376,7 @@ function Budgets() {
           </div>
         </div>
         {loading && !summary ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading your budgets..." />
         ) : (
           <>
             <div className="budget-plan-card">
@@ -603,9 +604,9 @@ function Budgets() {
           </select>
         </div>
         {loading && !summary ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading your budgets..." />
         ) : chartRange === "last" && prevLoading ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading your budgets..." />
         ) : (
           <BudgetVsActualChart rows={chartRows} />
         )}
@@ -631,7 +632,7 @@ function Budgets() {
         )}
 
         {loading && !summary ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading your budgets..." />
         ) : sortedRows.length === 0 ? (
           <p className="section-description">No budgets set and no expenses recorded yet.</p>
         ) : tableRows.length === 0 ? (

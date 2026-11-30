@@ -4,6 +4,7 @@ import { apiRequest } from "../api";
 import CategoryIcon from "./CategoryIcon";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { showToast } from "./toastEvents";
+import LoadingSpinner from "./LoadingSpinner";
 
 const displayName = (name) => name.replace(/_/g, " ");
 
@@ -201,7 +202,7 @@ function RecurringItemsCard({ userId, type, refreshKey }) {
       </h2>
       <p className="section-description">{text.description}</p>
       {loading ? (
-        <p className="section-description">Loading...</p>
+        <LoadingSpinner />
       ) : (
         <>
           {items.length > 0 && (

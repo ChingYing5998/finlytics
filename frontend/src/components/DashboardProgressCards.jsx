@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import CategoryIcon, { GoalIcon } from "./CategoryIcon";
 import { getCategoryMeta } from "./CategoryDonutCard";
 import { formatCurrency } from "../pages/aiAnalysisShared";
+import LoadingSpinner from "./LoadingSpinner";
 
 // Dashboard cards for this month's budget progress and the user's savings goals.
 
@@ -52,7 +53,7 @@ export function BudgetProgressCard({ budgetData }) {
         )}
       </div>
       {!budgetData ? (
-        <p className="section-description">Loading...</p>
+        <LoadingSpinner />
       ) : budgeted.length === 0 ? (
         <div className="dashboard-empty-state">
           <p>No budgets set for this month yet.</p>

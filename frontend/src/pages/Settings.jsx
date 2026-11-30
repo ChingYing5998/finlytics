@@ -10,6 +10,7 @@ import RecurringItemsCard from "../components/RecurringItemsCard";
 import CreateCategoryModal from "../components/CreateCategoryModal";
 import RenameCategoryModal from "../components/RenameCategoryModal";
 import "../App.css";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const REMINDER_FREQUENCIES = [
   { value: "daily", label: "Daily" },
@@ -202,7 +203,7 @@ function Settings() {
   };
 
   if (loading) {
-    return <p className="section-description">Loading settings...</p>;
+    return <LoadingSpinner size="page" text="Loading your settings..." />;
   }
 
   return (
@@ -286,7 +287,7 @@ function Settings() {
         {categoriesError && <p className="form-error">{categoriesError}</p>}
 
         {categoriesLoading ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner />
         ) : (
           <ul className="category-settings-list">
             {sortedCategories.map((category) => (

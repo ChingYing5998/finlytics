@@ -13,6 +13,7 @@ import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import FinishGoalModal from "../components/FinishGoalModal";
 import { goalSymbol } from "../components/categorySymbols";
 import "../App.css";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
@@ -326,7 +327,7 @@ function SavingsGoals() {
         {error && <p className="form-error">{error}</p>}
 
         {loading ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading your savings goals..." />
         ) : goals.length === 0 ? (
           <div className="savings-goal-empty">
             <div className="savings-goal-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">savings</span></div>

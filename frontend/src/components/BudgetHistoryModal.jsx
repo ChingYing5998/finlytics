@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { apiRequest } from "../api";
+import LoadingSpinner from "./LoadingSpinner";
 // Whole ringgit and short month names (e.g. "Nov 2026"), so all four columns fit on a phone
 const formatCurrency = (amount) =>
   `RM${Math.round(Number(amount)).toLocaleString()}`;
@@ -31,7 +32,7 @@ function BudgetHistoryModal({ userId, onClose }) {
         {error && <p className="form-error">{error}</p>}
 
         {!history ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading budget history..." />
         ) : (
           <div className="table-scroll-wrap">
           <table className="data-table budget-history-table">

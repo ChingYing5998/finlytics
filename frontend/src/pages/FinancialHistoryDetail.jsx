@@ -9,6 +9,7 @@ import RecommendationsBody from "../components/RecommendationsBody";
 import PlanComparison from "../components/PlanComparison";
 import AnalysisProgress from "../components/AnalysisProgress";
 import "../App.css";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 // The amounts Quick Analysis sends to /predict. Categories left at 0 aren't in the saved plan, so
 // they start at 0 here.
@@ -95,7 +96,7 @@ function FinancialHistoryDetail() {
     return (
       <div className="financial-history-detail-page">
         <section className="card">
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner size="page" text="Loading this analysis..." />
         </section>
       </div>
     );

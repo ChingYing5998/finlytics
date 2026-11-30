@@ -11,6 +11,7 @@ import { MONEY_PARTS, share } from "../components/moneyParts";
 import BehaviourIcon from "../components/BehaviourIcon";
 import "../App.css";
 import Pagination from "../components/Pagination";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const PAGE_SIZE = 8;
 
@@ -405,7 +406,7 @@ function FinancialHistory() {
           Your monthly income and expenses over the last {monthlySummary.length || trendsMonths} months.
         </p>
         {trendsLoading ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading your history..." />
         ) : !hasTrendData ? (
           <div className="dashboard-empty-state">
             <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span>
@@ -531,7 +532,7 @@ function FinancialHistory() {
           {error && <p className="form-error">{error}</p>}
 
           {loading && (
-            <p className="section-description">Loading...</p>
+            <LoadingSpinner text="Loading your history..." />
           )}
 
           {!loading && !error && filteredHistory.length === 0 && (

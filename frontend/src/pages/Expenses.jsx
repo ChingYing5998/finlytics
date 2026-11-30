@@ -12,6 +12,7 @@ import CategoryIcon from "../components/CategoryIcon";
 import { categoryLabel } from "../components/categorySymbols";
 import "../App.css";
 import Pagination from "../components/Pagination";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const displayName = categoryLabel;
 
@@ -469,7 +470,7 @@ function Expenses() {
           {error && <p className="form-error">{error}</p>}
 
           {loading ? (
-            <p className="section-description">Loading...</p>
+            <LoadingSpinner text="Loading your transactions..." />
           ) : sortedExpenses.length === 0 ? (
             <p className="section-description">
               No {activeType.toLowerCase()} transactions found for this filter.

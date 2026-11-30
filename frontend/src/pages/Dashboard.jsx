@@ -16,6 +16,7 @@ import ProgressSection from "../components/ProgressSection";
 import SpendingInsightsCard from "../components/SpendingInsightsCard";
 import { clearLeftoverReminder, leftoverReminderActive } from "../components/leftoverReminder";
 import "../App.css";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const BEHAVIOUR_META = {
   Healthy: { face: "sentiment_satisfied", className: "badge-healthy" },
@@ -395,7 +396,7 @@ function Dashboard() {
   };
 
   if (loading) {
-    return <p className="section-description">Loading dashboard...</p>;
+    return <LoadingSpinner size="page" text="Loading your dashboard..." />;
   }
 
   if (error) {
@@ -1003,7 +1004,7 @@ function Dashboard() {
             Monthly Calendar
           </h3>
           {monthExpensesLoading && monthExpenses.length === 0 ? (
-            <p className="section-description">Loading...</p>
+            <LoadingSpinner />
           ) : (
             <ExpenseCalendar
               monthStr={selectedMonth}
@@ -1119,7 +1120,7 @@ function Dashboard() {
             </div>
           </div>
           {topCategoryLoading ? (
-            <p className="section-description">Loading...</p>
+            <LoadingSpinner />
           ) : topCategoryEntries.length === 0 ? (
             <p className="section-description">No expenses logged for this period.</p>
           ) : (

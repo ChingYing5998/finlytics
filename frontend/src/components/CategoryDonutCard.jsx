@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import CategoryIcon from "./CategoryIcon";
+import LoadingSpinner from "./LoadingSpinner";
 
 export const CATEGORY_META = {
   Rent: { label: "Rent", icon: "🏠", color: "var(--cat-1)" },
@@ -146,7 +147,7 @@ function CategoryDonutCard({
         </div>
       </div>
       {loading ? (
-        <p className="section-description">Loading...</p>
+        <LoadingSpinner />
       ) : entries.length === 0 ? (
         <p className="section-description">No expenses logged for this period.</p>
       ) : (

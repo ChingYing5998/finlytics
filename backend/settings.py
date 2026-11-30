@@ -17,10 +17,6 @@ from database import (
     update_savings_target,
     get_user_by_id,
     update_user_password,
-    get_recurring_income_settings,
-    update_recurring_income_settings,
-    has_income_logged_for_month,
-    next_month_str,
     find_category,
     get_recurring_expenses,
     add_recurring_expense,
@@ -127,113 +123,21 @@ def update_savings_goal():
 
 
 # ==========================================================
-# Recurring Monthly Income
+# Recurring Monthly Expenses and Income
 # ==========================================================
-# A default income the system auto-logs as an ordinary, editable Income transaction once a month
-# (see database.ensure_recurring_income_for_month()).
+# Fixed bills (type 'Expense') and regular incomes such as a salary (type 'Income') that the
+# system auto-logs as ordinary, editable transactions once a month
+# (see database.ensure_recurring_expenses_for_month() / ensure_recurring_income_for_month()).
 
-@settings_bp.route("/recurring-income", methods=["GET"])
-def view_recurring_income():
-    user_id = request.args.get("user_id", type=int)
-
-    if not user_id:
-        return jsonify({"error": "user_id is required."}), 400
-
-    settings = get_recurring_income_settings(user_id) or {
-        "enabled": False,
-        "amount": 0,
-        "day_of_month": 1,
-        "category": None,
-        "effective_from_month": None
-    }
-
-    return jsonify({
-        "success": True,
-        "settings": settings
-    })
+RECURRING_TYPES = ("Expense", "Income")
 
 
-@settings_bp.route("/recurring-income", methods=["PUT"])
-def update_recurring_income():
-    data = request.get_json()
-
-    if not data:
-        return jsonify({"error": "No recurring income data was provided."}), 400
-
-    try:
-        user_id = int(data["user_id"])
-        amount = float(data["amount"])
-        day_of_month = int(data["day_of_month"])
-
-    except (KeyError, TypeError, ValueError):
-        return jsonify({
-            "error": "user_id, amount and day_of_month are required."
-        }), 400
-
-    guard = verified_email_required(user_id)
-    if guard:
-        return guard
-
-    enabled = bool(data.get("enabled"))
-    category = data.get("category")
-
-    if amount < 0:
-        return jsonify({"error": "Amount cannot be negative."}), 400
-
-    if day_of_month < 1 or day_of_month > 28:
-        return jsonify({"error": "Day of month must be between 1 and 28."}), 400
-
-    if enabled:
-        if not category:
-            return jsonify({"error": "An income category is required."}), 400
-
-        if not find_category(user_id, "Income", category):
-            return jsonify({"error": "Unknown income category."}), 400
-
-    current_month = date.today().strftime("%Y-%m")
-
-    # This month already has its own Income row in this category (manual or from a previous
-    # recurring setup).
-    already_settled_this_month = bool(
-        category and has_income_logged_for_month(user_id, category, current_month)
-    )
-
-    effective_from_month = (
-        next_month_str(current_month) if already_settled_this_month else current_month
-    )
-
-    update_recurring_income_settings(
-        user_id, enabled, amount, day_of_month, category, effective_from_month
-    )
-
-    return jsonify({"success": True})
+def _recurring_type(value):
+    return value if value in RECURRING_TYPES else None
 
 
-# ==========================================================
-# Recurring Monthly Expenses
-# ==========================================================
-# Fixed bills the system auto-logs as ordinary, editable Expense transactions once a month
-# (see database.ensure_recurring_expenses_for_month()).
-
-@settings_bp.route("/recurring-expenses", methods=["GET"])
-def view_recurring_expenses():
-    user_id = request.args.get("user_id", type=int)
-
-    if not user_id:
-        return jsonify({"error": "user_id is required."}), 400
-
-    return jsonify({
-        "success": True,
-        "recurring_expenses": get_recurring_expenses(user_id)
-    })
-
-
-@settings_bp.route("/recurring-expenses", methods=["POST"])
-def create_recurring_expense():
-    data = request.get_json()
-
-    if not data:
-        return jsonify({"error": "No recurring expense data was provided."}), 400
+def _parse_recurring_item(data):
+    """Validates the fields shared by adding and editing. Returns (fields, error_response)."""
 
     try:
         user_id = int(data["user_id"])
@@ -242,31 +146,71 @@ def create_recurring_expense():
         category = data["category"]
 
     except (KeyError, TypeError, ValueError):
-        return jsonify({
+        return None, (jsonify({
             "error": "user_id, category, amount and day_of_month are required."
-        }), 400
+        }), 400)
+
+    item_type = _recurring_type(data.get("type") or "Expense")
+
+    if not item_type:
+        return None, (jsonify({"error": "type must be 'Expense' or 'Income'."}), 400)
 
     guard = verified_email_required(user_id)
     if guard:
-        return guard
+        return None, guard
 
     if amount <= 0:
-        return jsonify({"error": "Amount must be greater than 0."}), 400
+        return None, (jsonify({"error": "Amount must be greater than 0."}), 400)
 
     if day_of_month < 1 or day_of_month > 28:
-        return jsonify({"error": "Day of month must be between 1 and 28."}), 400
+        return None, (jsonify({"error": "Day of month must be between 1 and 28."}), 400)
 
-    if not find_category(user_id, "Expense", category):
-        return jsonify({"error": "Unknown expense category."}), 400
+    if not find_category(user_id, item_type, category):
+        return None, (jsonify({"error": f"Unknown {item_type.lower()} category."}), 400)
 
-    description = (data.get("description") or "").strip()[:60]
+    return {
+        "user_id": user_id,
+        "amount": amount,
+        "day_of_month": day_of_month,
+        "category": category,
+        "item_type": item_type,
+        "description": (data.get("description") or "").strip()[:60]
+    }, None
 
-    # Starts this month if the bill's day has not passed yet; otherwise next month, since this
-    # month's bill has probably been paid and logged already.
-    effective_from_month = bill_start_month(day_of_month)
+
+@settings_bp.route("/recurring-expenses", methods=["GET"])
+def view_recurring_expenses():
+    user_id = request.args.get("user_id", type=int)
+    item_type = _recurring_type(request.args.get("type") or "Expense")
+
+    if not user_id or not item_type:
+        return jsonify({"error": "user_id and a valid type are required."}), 400
+
+    return jsonify({
+        "success": True,
+        "recurring_expenses": get_recurring_expenses(user_id, item_type)
+    })
+
+
+@settings_bp.route("/recurring-expenses", methods=["POST"])
+def create_recurring_expense():
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "No recurring item data was provided."}), 400
+
+    fields, error = _parse_recurring_item(data)
+
+    if error:
+        return error
+
+    # Starts this month if its day has not passed yet; otherwise next month, since this month's
+    # bill or income has probably been paid and logged already.
+    effective_from_month = bill_start_month(fields["day_of_month"])
 
     recurring_id = add_recurring_expense(
-        user_id, category, description, amount, day_of_month, effective_from_month
+        fields["user_id"], fields["category"], fields["description"], fields["amount"],
+        fields["day_of_month"], effective_from_month, fields["item_type"]
     )
 
     return jsonify({
@@ -281,36 +225,18 @@ def edit_recurring_expense(recurring_id):
     data = request.get_json()
 
     if not data:
-        return jsonify({"error": "No recurring expense data was provided."}), 400
+        return jsonify({"error": "No recurring item data was provided."}), 400
 
-    try:
-        user_id = int(data["user_id"])
-        amount = float(data["amount"])
-        day_of_month = int(data["day_of_month"])
-        category = data["category"]
+    fields, error = _parse_recurring_item(data)
 
-    except (KeyError, TypeError, ValueError):
-        return jsonify({
-            "error": "user_id, category, amount and day_of_month are required."
-        }), 400
+    if error:
+        return error
 
-    guard = verified_email_required(user_id)
-    if guard:
-        return guard
-
-    if amount <= 0:
-        return jsonify({"error": "Amount must be greater than 0."}), 400
-
-    if day_of_month < 1 or day_of_month > 28:
-        return jsonify({"error": "Day of month must be between 1 and 28."}), 400
-
-    if not find_category(user_id, "Expense", category):
-        return jsonify({"error": "Unknown expense category."}), 400
-
-    description = (data.get("description") or "").strip()[:60]
-
-    if not update_recurring_expense(recurring_id, user_id, category, description, amount, day_of_month):
-        return jsonify({"error": "Recurring expense not found."}), 404
+    if not update_recurring_expense(
+        recurring_id, fields["user_id"], fields["category"], fields["description"],
+        fields["amount"], fields["day_of_month"], fields["item_type"]
+    ):
+        return jsonify({"error": "Recurring item not found."}), 404
 
     return jsonify({"success": True})
 
@@ -327,7 +253,7 @@ def remove_recurring_expense(recurring_id):
         return guard
 
     if not delete_recurring_expense(recurring_id, user_id):
-        return jsonify({"error": "Recurring expense not found."}), 404
+        return jsonify({"error": "Recurring item not found."}), 404
 
     return jsonify({"success": True})
 

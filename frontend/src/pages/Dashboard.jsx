@@ -680,7 +680,7 @@ function Dashboard() {
       timestamp: item.created_at,
       isRead: !!item.is_read,
       link: item.type === "goal_completed" ? "/savings-goals"
-        : item.type === "recurring_expense_added" ? "/expenses" : null
+        : item.type === "recurring_expense_added" || item.type === "recurring_income_added" ? "/expenses" : null
     });
   });
 

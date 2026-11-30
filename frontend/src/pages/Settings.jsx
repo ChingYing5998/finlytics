@@ -81,6 +81,13 @@ function Settings() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount loading pattern
   useEffect(loadCategories, [user.user_id]);
 
+  // Add Expense and Edit Budgets link here as /settings#categories
+  useEffect(() => {
+    if (!loading && !categoriesLoading && window.location.hash === "#categories") {
+      document.getElementById("categories")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, categoriesLoading]);
+
   const sortedCategories = [...categories].sort((a, b) => {
     if (a.name === "Others" || a.name === "Other") return 1;
     if (b.name === "Others" || b.name === "Other") return -1;
@@ -256,7 +263,7 @@ function Settings() {
         />
       )}
 
-      <section className="card">
+      <section className="card" id="categories">
         <h2>
           <span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">category</span></span>
           Categories
@@ -265,26 +272,9 @@ function Settings() {
           Each category is classified as <strong>Essential</strong> (necessary expenses) or{" "}
           <strong>Discretionary</strong> (optional or lifestyle spending). Essential ones are never
           suggested for cuts in the Suggested Financial Plan. Changing a type also updates previously
-          recorded expenses; completed analyses are not changed.
+          recorded expenses; completed analyses are not changed. Built-in categories can&apos;t be
+          renamed or deleted; you can rename or delete the <strong>Custom</strong> ones you create.
         </p>
-        <ul className="category-settings-legend">
-          <li>
-            <span className="material-symbols-outlined" aria-hidden="true">lock</span>
-            <span><strong>Built-in, locked:</strong> the spending behaviour model always groups these
-            the same way, so their type is fixed and they cannot be deleted.</span>
-          </li>
-          <li>
-            <span className="material-symbols-outlined" aria-hidden="true">category</span>
-            <span><strong>Built-in (Transfer, Others):</strong> you can choose their type, but every
-            account needs them, so they cannot be deleted. Others also holds the transactions of
-            deleted categories.</span>
-          </li>
-          <li>
-            <span className="material-symbols-outlined" aria-hidden="true">sell</span>
-            <span><strong>Custom:</strong> categories you created. You can choose their type and
-            delete them; their transactions then move to Others.</span>
-          </li>
-        </ul>
         <button
           type="button"
           className="create-category-button"
@@ -304,7 +294,20 @@ function Settings() {
                 <CategoryIcon category={category.name} size={30} />
                 <span className="category-settings-name">
                   {displayName(category.name)}
-                  {!category.is_default && <span className="category-settings-custom-tag">Custom</span>}
+                  {category.is_default ? (
+                    !category.type_fixed && (
+                      <span
+                        className="category-settings-builtin-tag"
+                        title={category.name === "Others"
+                          ? "Built-in: every account needs it, and the transactions of deleted categories move here."
+                          : "Built-in: every account has it, so it can't be renamed or deleted. You can choose its type."}
+                      >
+                        Built-in
+                      </span>
+                    )
+                  ) : (
+                    <span className="category-settings-custom-tag" title="You created this category, so you can rename or delete it.">Custom</span>
+                  )}
                 </span>
 
                 {/* Built-in categories the analysis always groups the same way have a fixed
@@ -312,7 +315,7 @@ function Settings() {
                 {category.type_fixed ? (
                   <span
                     className={`category-settings-fixed category-settings-fixed-${category.spending_type === "Essential" ? "essential" : "discretionary"}`}
-                    title="Fixed: the analysis always groups this category the same way"
+                    title="Built-in and fixed: the spending behaviour model always groups this category the same way, so its type can't change and it can't be deleted."
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">lock</span>
                     {category.spending_type}

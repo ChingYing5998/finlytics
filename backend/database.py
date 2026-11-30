@@ -589,7 +589,8 @@ def create_tables():
     # ------------------------------------------------------
     # Recurring Monthly Income
     # ------------------------------------------------------
-    # One row per user - the amount/day/category currently in effect.
+    # The older one-income-per-user setting. Kept only so migrate_recurring_income_settings() can
+    # move it into recurring_expenses, which now holds automatic incomes as well as bills.
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS recurring_income_settings (
@@ -636,6 +637,19 @@ def create_tables():
         )
     """)
 
+    # type: 'Expense' (bills) or 'Income' (e.g. salary) - both kinds share this table, so a user
+    # can have several automatic incomes as well as several bills.
+
+    try:
+        cursor.execute(
+            "ALTER TABLE recurring_expenses ADD COLUMN type TEXT NOT NULL DEFAULT 'Expense'"
+        )
+
+    except sqlite3.OperationalError:
+        pass
+
+    migrate_recurring_income_settings(cursor)
+
     remove_unused_columns(cursor)
 
     connection.commit()
@@ -656,6 +670,38 @@ UNUSED_COLUMNS = (
     ("user_preferences", "habit_difficulty"),
     ("savings_goal_contributions", "note"),
 )
+
+
+def migrate_recurring_income_settings(cursor):
+    """Older versions allowed one automatic income per user (recurring_income_settings). Each one
+    still switched on becomes an Income row in recurring_expenses, with the months that already
+    have income in that category marked as done, so nothing is added twice."""
+
+    cursor.execute("""
+        SELECT user_id, amount, day_of_month, category, effective_from_month
+        FROM recurring_income_settings
+        WHERE enabled = 1 AND amount > 0 AND category IS NOT NULL
+            AND effective_from_month IS NOT NULL
+    """)
+
+    for row in cursor.fetchall():
+        user_id, amount, day_of_month, category, effective_from_month = tuple(row)
+        cursor.execute("""
+            INSERT INTO recurring_expenses (
+                user_id, category, description, amount, day_of_month, effective_from_month, type
+            )
+            VALUES (?, ?, '', ?, ?, ?, 'Income')
+        """, (user_id, category, amount, day_of_month, effective_from_month))
+        recurring_id = cursor.lastrowid
+        cursor.execute("""
+            INSERT OR IGNORE INTO recurring_expense_log (recurring_id, month)
+            SELECT DISTINCT ?, substr(expense_date, 1, 7) FROM expenses
+            WHERE user_id = ? AND type = 'Income' AND category = ?
+                AND substr(expense_date, 1, 7) >= ?
+        """, (recurring_id, user_id, category, effective_from_month))
+        cursor.execute(
+            "UPDATE recurring_income_settings SET enabled = 0 WHERE user_id = ?", (user_id,)
+        )
 
 
 def remove_unused_columns(cursor):
@@ -1622,7 +1668,8 @@ def delete_category(category_id, user_id):
             WHERE user_id = ? AND type = 'Expense' AND category = ?
         """, (moved_to, (others["spending_type"] if others else None) or "Essential", user_id, name))
         cursor.execute("""
-            UPDATE recurring_expenses SET category = ? WHERE user_id = ? AND category = ?
+            UPDATE recurring_expenses SET category = ?
+            WHERE user_id = ? AND type = 'Expense' AND category = ?
         """, (moved_to, user_id, name))
         cursor.execute("""
             DELETE FROM budgets WHERE user_id = ? AND category = ?
@@ -1632,7 +1679,8 @@ def delete_category(category_id, user_id):
             UPDATE expenses SET category = ? WHERE user_id = ? AND type = 'Income' AND category = ?
         """, (moved_to, user_id, name))
         cursor.execute("""
-            UPDATE recurring_income_settings SET category = ? WHERE user_id = ? AND category = ?
+            UPDATE recurring_expenses SET category = ?
+            WHERE user_id = ? AND type = 'Income' AND category = ?
         """, (moved_to, user_id, name))
 
     cursor.execute("DELETE FROM categories WHERE category_id = ? AND user_id = ?", (category_id, user_id))
@@ -2514,111 +2562,20 @@ def update_savings_target(user_id, monthly_savings_target):
 
 
 # ==========================================================
-# Recurring Monthly Income
+# Recurring Monthly Expenses and Income
 # ==========================================================
+# Bills (type 'Expense') and regular incomes such as a salary (type 'Income') share the
+# recurring_expenses table.
 
-def get_recurring_income_settings(user_id):
-    connection = get_connection()
-    cursor = connection.cursor()
-    cursor.execute("""
-        SELECT * FROM recurring_income_settings WHERE user_id = ?
-    """, (user_id,))
-
-    row = cursor.fetchone()
-    connection.close()
-
-    return dict(row) if row else None
-
-
-def update_recurring_income_settings(
-    user_id, enabled, amount, day_of_month, category, effective_from_month
-):
-    connection = get_connection()
-    cursor = connection.cursor()
-    cursor.execute("""
-        INSERT INTO recurring_income_settings (
-            user_id, enabled, amount, day_of_month, category,
-            effective_from_month, updated_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
-        ON CONFLICT (user_id) DO UPDATE SET
-            enabled = excluded.enabled,
-            amount = excluded.amount,
-            day_of_month = excluded.day_of_month,
-            category = excluded.category,
-            effective_from_month = excluded.effective_from_month,
-            updated_at = excluded.updated_at
-    """, (user_id, int(enabled), amount, day_of_month, category, effective_from_month))
-
-    connection.commit()
-    connection.close()
-
-
-def has_income_logged_for_month(user_id, category, month):
-    """Whether an Income row already exists in `category` for `month` - manual or auto-created, doesn't matter which."""
+def get_recurring_expenses(user_id, item_type="Expense"):
+    """The user's automatic bills (item_type 'Expense') or automatic incomes ('Income')."""
 
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute("""
-        SELECT 1 FROM expenses
-        WHERE user_id = ? AND type = 'Income' AND category = ?
-            AND substr(expense_date, 1, 7) = ?
-        LIMIT 1
-    """, (user_id, category, month))
-
-    exists = cursor.fetchone() is not None
-    connection.close()
-
-    return exists
-
-
-# Lets only one request add the recurring income at a time, so it is never added twice in one month.
-_recurring_income_lock = threading.Lock()
-
-
-def ensure_recurring_income_for_month(user_id, month):
-    """Idempotent check-and-create: if this user has recurring income enabled, the configured day has arrived (for the current month - any fully past month qualifies outright), and `month` doesn't already have an Income row in that category (manual or auto-created, doesn't matter which), insert one as a perfectly ordinary, editable Income expense row - no special flag marks it as auto-created, by design, since the user should be able to treat/edit it exactly like anything they typed in themselves."""
-
-    settings = get_recurring_income_settings(user_id)
-
-    if not settings or not settings["enabled"]:
-        return False
-
-    if not settings["effective_from_month"] or month < settings["effective_from_month"]:
-        return False
-
-    current_month = date.today().strftime("%Y-%m")
-
-    if month > current_month:
-        return False
-
-    if month == current_month and date.today().day < settings["day_of_month"]:
-        return False
-
-    with _recurring_income_lock:
-        if has_income_logged_for_month(user_id, settings["category"], month):
-            return False
-
-        expense_date = f"{month}-{settings['day_of_month']:02d}"
-        add_expense(
-            user_id, expense_date, settings["category"], "Recurring Income",
-            settings["amount"], expense_type="Income"
-        )
-
-    return True
-
-
-# ==========================================================
-# Recurring Monthly Expenses
-# ==========================================================
-
-def get_recurring_expenses(user_id):
-    connection = get_connection()
-    cursor = connection.cursor()
-    cursor.execute("""
-        SELECT * FROM recurring_expenses WHERE user_id = ?
+        SELECT * FROM recurring_expenses WHERE user_id = ? AND type = ?
         ORDER BY day_of_month, recurring_id
-    """, (user_id,))
+    """, (user_id, item_type))
 
     rows = [dict(row) for row in cursor.fetchall()]
     connection.close()
@@ -2626,15 +2583,17 @@ def get_recurring_expenses(user_id):
     return rows
 
 
-def add_recurring_expense(user_id, category, description, amount, day_of_month, effective_from_month):
+def add_recurring_expense(
+    user_id, category, description, amount, day_of_month, effective_from_month, item_type="Expense"
+):
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute("""
         INSERT INTO recurring_expenses (
-            user_id, category, description, amount, day_of_month, effective_from_month
+            user_id, category, description, amount, day_of_month, effective_from_month, type
         )
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (user_id, category, description, amount, day_of_month, effective_from_month))
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (user_id, category, description, amount, day_of_month, effective_from_month, item_type))
 
     recurring_id = cursor.lastrowid
     connection.commit()
@@ -2663,16 +2622,18 @@ def delete_recurring_expense(recurring_id, user_id):
     return deleted
 
 
-def update_recurring_expense(recurring_id, user_id, category, description, amount, day_of_month):
-    """Changes a bill from the next time it is added. Expenses it already added stay as they are."""
+def update_recurring_expense(
+    recurring_id, user_id, category, description, amount, day_of_month, item_type="Expense"
+):
+    """Changes a bill or income from the next time it is added. Transactions it already added stay as they are."""
 
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute("""
         UPDATE recurring_expenses
         SET category = ?, description = ?, amount = ?, day_of_month = ?
-        WHERE recurring_id = ? AND user_id = ?
-    """, (category, description, amount, day_of_month, recurring_id, user_id))
+        WHERE recurring_id = ? AND user_id = ? AND type = ?
+    """, (category, description, amount, day_of_month, recurring_id, user_id, item_type))
 
     updated = cursor.rowcount > 0
     connection.commit()
@@ -2694,7 +2655,9 @@ def bill_start_month(day_of_month, after_month=None):
     return start
 
 
-def start_recurring_from_expense(user_id, expense_id, category, description, amount, expense_date):
+def start_recurring_from_expense(
+    user_id, expense_id, category, description, amount, expense_date, item_type="Expense"
+):
     """'Repeat every month' on the Add Expense form: turns the expense just added into a monthly
     bill on the same day (29-31 become 28, so it works in every month). The expense's own month
     is marked as done, so it is never added twice."""
@@ -2704,7 +2667,7 @@ def start_recurring_from_expense(user_id, expense_id, category, description, amo
     effective_from_month = bill_start_month(day_of_month, after_month=expense_month)
 
     recurring_id = add_recurring_expense(
-        user_id, category, description, amount, day_of_month, effective_from_month
+        user_id, category, description, amount, day_of_month, effective_from_month, item_type
     )
 
     connection = get_connection()
@@ -2726,7 +2689,19 @@ _recurring_expense_lock = threading.Lock()
 
 
 def ensure_recurring_expenses_for_month(user_id, month):
-    """Adds each recurring bill as an ordinary, editable Expense transaction once per month, on or after its day (any fully past month from the start month qualifies). recurring_expense_log remembers the months already added, so editing or deleting the transaction never brings it back. Returns how many were added."""
+    """Adds each automatic bill as an ordinary, editable Expense transaction once per month."""
+
+    return _ensure_recurring_for_month(user_id, month, "Expense")
+
+
+def ensure_recurring_income_for_month(user_id, month):
+    """Adds each automatic income as an ordinary, editable Income transaction once per month."""
+
+    return _ensure_recurring_for_month(user_id, month, "Income")
+
+
+def _ensure_recurring_for_month(user_id, month, item_type):
+    """Adds each recurring item once per month, on or after its day (any fully past month from the start month qualifies). recurring_expense_log remembers the months already added, so editing or deleting the transaction never brings it back. Returns how many were added."""
 
     current_month = date.today().strftime("%Y-%m")
 
@@ -2736,18 +2711,18 @@ def ensure_recurring_expenses_for_month(user_id, month):
     added = 0
 
     with _recurring_expense_lock:
-        for bill in get_recurring_expenses(user_id):
-            if month < bill["effective_from_month"]:
+        for item in get_recurring_expenses(user_id, item_type):
+            if month < item["effective_from_month"]:
                 continue
 
-            if month == current_month and date.today().day < bill["day_of_month"]:
+            if month == current_month and date.today().day < item["day_of_month"]:
                 continue
 
             connection = get_connection()
             cursor = connection.cursor()
             cursor.execute("""
                 INSERT OR IGNORE INTO recurring_expense_log (recurring_id, month) VALUES (?, ?)
-            """, (bill["recurring_id"], month))
+            """, (item["recurring_id"], month))
             newly_logged = cursor.rowcount > 0
             connection.commit()
             connection.close()
@@ -2755,27 +2730,41 @@ def ensure_recurring_expenses_for_month(user_id, month):
             if not newly_logged:
                 continue
 
-            category_row = find_category(user_id, "Expense", bill["category"])
-            spending_type = (category_row or {}).get("spending_type") or "Essential"
+            if item_type == "Expense":
+                category_row = find_category(user_id, "Expense", item["category"])
+                spending_type = (category_row or {}).get("spending_type") or "Essential"
+                default_description = "Recurring Expense"
+            else:
+                spending_type = None
+                default_description = "Recurring Income"
 
             add_expense(
-                user_id, f"{month}-{bill['day_of_month']:02d}", bill["category"],
-                bill["description"] or "Recurring Expense", bill["amount"],
-                expense_type="Expense", spending_type=spending_type,
-                recurring_id=bill["recurring_id"]
+                user_id, f"{month}-{item['day_of_month']:02d}", item["category"],
+                item["description"] or default_description, item["amount"],
+                expense_type=item_type, spending_type=spending_type,
+                recurring_id=item["recurring_id"]
             )
             added += 1
 
-            # Tells the user, so an expense they didn't type in themselves is never a surprise
-            name = bill["description"] or bill["category"].replace("_", " ")
+            # Tells the user, so a transaction they didn't type in themselves is never a surprise
+            name = item["description"] or item["category"].replace("_", " ")
+            month_label = datetime.strptime(month, '%Y-%m').strftime('%B %Y')
             connection = get_connection()
             cursor = connection.cursor()
-            _create_notification(
-                cursor, user_id, "recurring_expense_added", "Monthly Expense Added",
-                f"{name} (RM{bill['amount']:,.2f}) was added automatically for "
-                f"{datetime.strptime(month, '%Y-%m').strftime('%B %Y')}.",
-                "event_repeat", "accent"
-            )
+
+            if item_type == "Expense":
+                _create_notification(
+                    cursor, user_id, "recurring_expense_added", "Monthly Expense Added",
+                    f"{name} (RM{item['amount']:,.2f}) was added automatically for {month_label}.",
+                    "event_repeat", "accent"
+                )
+            else:
+                _create_notification(
+                    cursor, user_id, "recurring_income_added", "Monthly Income Added",
+                    f"{name} (RM{item['amount']:,.2f}) was added automatically as income for {month_label}.",
+                    "payments", "success"
+                )
+
             connection.commit()
             connection.close()
 

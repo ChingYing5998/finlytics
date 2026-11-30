@@ -123,12 +123,12 @@ def create_expense():
         "expense_id": expense_id
     }
 
-    # "Repeat every month" ticked: this expense also becomes an automatic monthly bill
+    # "Repeat every month" ticked: this expense or income also becomes an automatic monthly item
     # (managed in Settings). Not for expenses paid from a savings goal.
-    if (data.get("repeat_monthly") and expense_type == "Expense" and not funded_by_goal_id
-            and _is_iso_date(expense_date)):
+    if data.get("repeat_monthly") and not funded_by_goal_id and _is_iso_date(expense_date):
         recurring_id, day_of_month, effective_from_month = start_recurring_from_expense(
-            user_id, expense_id, category, description.strip()[:60], amount, expense_date
+            user_id, expense_id, category, description.strip()[:60], amount, expense_date,
+            expense_type
         )
         response.update({
             "recurring_id": recurring_id,

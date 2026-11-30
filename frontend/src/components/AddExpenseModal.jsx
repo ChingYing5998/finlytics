@@ -133,7 +133,8 @@ function AddExpenseModal({
 
   // "Repeat every month": only for a new Expense not paid from savings. The bill repeats on the
   // same day as the expense date (29-31 become 28, so it works in every month).
-  const canRepeat = !isEditing && activeType === "Expense" && !selectedGoal;
+  const canRepeat = !isEditing && !selectedGoal;
+  const repeatNoun = activeType === "Income" ? "income" : "expense";
   const repeatDay = Math.min(Number(formData.expense_date.slice(8, 10)) || 1, 28);
 
   const submitExpense = async () => {
@@ -169,7 +170,7 @@ function AddExpenseModal({
         if (result.recurring_id) {
           showToast({
             tone: "success",
-            text: `This expense will be added automatically on day ${result.day_of_month} of every month. You can change or stop it in Settings.`
+            text: `This ${repeatNoun} will be added automatically on day ${result.day_of_month} of every month. You can change or stop it in Settings.`
           });
         }
       }
@@ -313,7 +314,9 @@ function AddExpenseModal({
             </select>
             </div>
             {formData.category && (
-              <p className="form-hint">{categoryHint(formData.category)}</p>
+              <p className="form-hint">
+                {activeType === "Income" ? "Counted as income for this month." : categoryHint(formData.category)}
+              </p>
             )}
           </div>
           <button
@@ -465,15 +468,17 @@ function AddExpenseModal({
                   onChange={(event) => setRepeatMonthly(event.target.checked)}
                 />
                 <span>
-                  <strong>Repeat every month</strong> (e.g. rent, phone bill or insurance)
+                  <strong>Repeat every month</strong>{" "}
+                  {activeType === "Income" ? "(e.g. salary or a part-time job)" : "(e.g. rent, phone bill or insurance)"}
                 </span>
               </label>
               {repeatMonthly && (
                 <p className="form-hint form-hint-with-icon">
                   <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
                   <span>
-                    This expense will be added automatically on day {repeatDay} of every month.
-                    You can change or stop it in Settings, under Automatic Monthly Expenses.
+                    This {repeatNoun} will be added automatically on day {repeatDay} of every month.
+                    You can change or stop it in Settings, under Automatic Monthly{" "}
+                    {activeType === "Income" ? "Income" : "Expenses"}.
                   </span>
                 </p>
               )}

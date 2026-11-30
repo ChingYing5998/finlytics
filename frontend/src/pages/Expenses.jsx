@@ -336,9 +336,12 @@ function Expenses() {
           <div>
             <h1 className="dashboard-title">Expenses</h1>
             <p className="dashboard-header-sub">Manage and track your expenses.</p>
-            <Link to="/settings#automatic-expenses" className="manage-auto-expenses-link">
+            <Link
+              to={activeType === "Income" ? "/settings#automatic-income" : "/settings#automatic-expenses"}
+              className="manage-auto-expenses-link"
+            >
               <span className="material-symbols-outlined" aria-hidden="true">event_repeat</span>
-              Manage automatic monthly expenses
+              {activeType === "Income" ? "Manage automatic monthly income" : "Manage automatic monthly expenses"}
             </Link>
           </div>
           <div className="dashboard-header-controls">
@@ -501,7 +504,7 @@ function Expenses() {
                         {expense.description || "—"}
                         {expense.recurring_id && (
                           <Link
-                            to="/settings#automatic-expenses"
+                            to={expense.type === "Income" ? "/settings#automatic-income" : "/settings#automatic-expenses"}
                             className="auto-expense-badge"
                             title="Added automatically every month. Click to manage it in Settings."
                           >

@@ -1155,6 +1155,7 @@ def get_latest_assessment(user_id, month):
     cursor = connection.cursor()
     cursor.execute("""
         SELECT
+            p.prediction_id,
             f.Income,
             f.Desired_Savings,
             p.spending_behaviour,

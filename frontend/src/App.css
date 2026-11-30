@@ -10346,36 +10346,19 @@ button.card-header-link {
   white-space: nowrap;
 }
 
-/* ---- Settings: category kinds ---- */
+/* ---- Settings: category tags ---- */
 
-.category-settings-legend {
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border-radius: 12px;
+.category-settings-builtin-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
   background: var(--bg);
-  font-size: 13px;
-  line-height: 1.5;
   color: var(--text);
-
-  li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .material-symbols-outlined {
-    font-size: 17px;
-    margin-top: 1px;
-    color: var(--text);
-  }
-
-  strong {
-    color: var(--text-h);
-  }
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+  cursor: help;
 }
 
 .category-settings-custom-tag {

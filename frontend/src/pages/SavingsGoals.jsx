@@ -440,6 +440,22 @@ function SavingsGoals() {
                         <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
                         Goal Completed
                       </button>
+                    ) : goal.status === "Paused" ? (
+                      // A paused goal takes no money until it is resumed
+                      <>
+                        <p className="savings-goal-paused-note">
+                          <span className="material-symbols-outlined" aria-hidden="true">pause_circle</span>
+                          Paused: no money can be added and no reminders are sent. Resume to continue.
+                        </p>
+                        <button
+                          type="button"
+                          className="predict-button savings-goal-primary-action"
+                          onClick={() => handlePauseToggle(goal)}
+                        >
+                          <span className="material-symbols-outlined button-icon" aria-hidden="true">play_circle</span>
+                          Resume Goal
+                        </button>
+                      </>
                     ) : (
                       <button
                         type="button"
@@ -633,7 +649,7 @@ function SavingsGoals() {
           goal={finishingGoal}
           otherGoals={goals.filter(
             (g) => g.goal_id !== finishingGoal.goal_id
-              && (g.status === "Active" || g.status === "Paused")
+              && g.status === "Active"
           )}
           onClose={() => setFinishingGoal(null)}
           onSaved={() => {

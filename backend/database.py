@@ -2318,7 +2318,7 @@ def delete_savings_goal(goal_id, user_id):
 
 
 def set_goal_pause_state(goal_id, user_id, paused):
-    """Toggles a goal between 'Active' and 'Paused' - no money moves, it just stops nagging for the planned contribution."""
+    """Toggles a goal between 'Active' and 'Paused'. No money moves; a paused goal takes no new money and is not reminded about its planned contribution until resumed."""
 
     connection = get_connection()
     cursor = connection.cursor()
@@ -2363,9 +2363,9 @@ def finish_savings_goal(goal_id, user_id, new_status, resolution, transfer_to_go
             connection.close()
             return False, "Cannot transfer a goal's savings to itself."
 
-        if target["status"] not in ("Active", "Paused"):
+        if target["status"] != "Active":
             connection.close()
-            return False, "Can only transfer to an active or paused goal."
+            return False, "Can only transfer to an active goal. Resume a paused goal first."
 
         if amount > 0:
             cursor.execute("""

@@ -10102,8 +10102,16 @@ button.card-header-link {
   }
 }
 
+/* Smaller, red bin, the same as the other delete buttons */
 .category-settings-delete {
   flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+
+  .material-symbols-outlined {
+    font-size: 17px;
+    color: var(--danger);
+  }
 }
 
 .savings-target-notice {

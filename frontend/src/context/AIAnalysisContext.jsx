@@ -44,33 +44,17 @@ export function AIAnalysisProvider({ children }) {
   const [error, setError] = useState("");
 
   // ==========================================================
-  // Load Whatever Was Already Analysed For This Month
+  // New Month -> Clear The Result
   // ==========================================================
-  // AI Spending Analysis is now one record per month (see save_prediction()).
-
-  const [checkingExisting, setCheckingExisting] = useState(true);
+  // Only a result from pressing Analyse is shown, so it always uses the user's latest data. Past
+  // analyses are in Financial History. (The page also starts empty each time it is opened, as
+  // this provider only wraps Monthly Analysis.)
 
   useEffect(() => {
-    let cancelled = false;
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-month-change loading pattern
-    setCheckingExisting(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the result when the month changes
     setResult(null);
     setError("");
-
-    apiRequest(`/assessment-for-month?user_id=${user.user_id}&month=${month}`)
-      .then((data) => {
-        if (!cancelled && data.found) setResult(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setCheckingExisting(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user.user_id, month]);
+  }, [month]);
 
   // ==========================================================
   // Run Prediction Against Flask Backend
@@ -120,7 +104,6 @@ export function AIAnalysisProvider({ children }) {
     handleMonthChange,
     result,
     loading,
-    checkingExisting,
     error,
     handleAnalyse
   };

@@ -10318,3 +10318,10 @@ button.card-header-link {
     background: color-mix(in srgb, var(--danger) 22%, var(--danger-bg));
   }
 }
+
+/* Monthly Analysis: link to the last saved result in Financial History */
+.analysed-note-link {
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}

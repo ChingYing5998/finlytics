@@ -18,7 +18,6 @@ function AIAnalysis() {
     handleMonthChange,
     result,
     loading,
-    checkingExisting,
     error,
     handleAnalyse
   } = useAIAnalysis();
@@ -51,28 +50,12 @@ function AIAnalysis() {
           goal, and runs them through the spending behaviour model.
         </p>
         <AnalysisPreviewPanel userId={user.user_id} month={month} />
-        {checkingExisting ? (
-          <p className="section-description">Checking for an existing analysis...</p>
-        ) : result ? (
-          <>
-            <p className="section-description analysed-note">
-              <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
-              {formatMonthLabel(month)} has already been analysed.
-              <br />
-              Analysed on: {formatFullDateTime(result.created_at)}
-            </p>
-            <p className="section-description">
-              New transactions added after the last analysis? Re-analyse to update your results.
-            </p>
-            <button
-              type="button"
-              className="predict-button predict-button--compact secondary-button"
-              onClick={handleAnalyse}
-              disabled={loading}
-            >
-              {loading ? "Analysing..." : "Re-analyse My Spending"}
-            </button>
-          </>
+        {result ? (
+          <p className="section-description analysed-note">
+            <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            Analysed on {formatFullDateTime(result.created_at)}. This result is saved in{" "}
+            <Link to="/financial-history" className="analysed-note-link">Financial History</Link>.
+          </p>
         ) : (
           <>
             <p className="section-description">

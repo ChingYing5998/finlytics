@@ -85,7 +85,7 @@ function CreateCategoryModal({ userId, type, onClose, onCreated }) {
           {type === "Expense" && (
             <div className="form-group">
               <label>Spending Type</label>
-              <div className="spending-type-toggle">
+              <div className="spending-type-toggle spending-type-toggle-equal">
                 <label
                   className={`spending-type-option ${spendingType === "Essential" ? "spending-type-option-selected" : ""}`}
                 >

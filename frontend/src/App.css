@@ -5338,6 +5338,23 @@ select option {
   border-color: var(--accent);
 }
 
+/* Create Category: Essential and Discretionary as two boxes of the same width, so the highlight
+   is the same size whichever is picked */
+.spending-type-toggle-equal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  .spending-type-option {
+    justify-content: center;
+    border-color: var(--border);
+  }
+
+  .spending-type-option-selected {
+    border-color: var(--accent);
+  }
+}
+
 .spending-type-option-title {
   font-weight: 700;
   color: var(--text-h);
@@ -6510,20 +6527,40 @@ select option {
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  cursor: pointer;  transition: filter 0.15s, transform 0.1s;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
 
   &:hover {
-    filter: brightness(0.9);
     transform: scale(1.08);
+  }
+
+  svg,
+  .material-symbols-outlined {
+    transition: fill 0.15s, color 0.15s;
   }
 }
 
 .table-icon-button-edit {
   background: var(--accent-bg);
+
+  /* Hover: darker background and icon, so it's clear which button the pointer is on */
+  &:hover {
+    background: var(--accent-border);
+
+    svg { fill: var(--text-h); }
+    .material-symbols-outlined { color: var(--text-h); }
+  }
 }
 
 .table-icon-button-delete {
   background: var(--danger-bg);
+
+  &:hover {
+    background: color-mix(in srgb, var(--danger) 22%, var(--danger-bg));
+
+    svg { fill: var(--danger); }
+    .material-symbols-outlined { color: var(--danger); }
+  }
 }
 
 /* ---- Spending by Category (Expenses page) ---- */
@@ -10156,6 +10193,10 @@ button.card-header-link {
   color: #dc2626;
 }
 
+.recurring-bill-item .table-icon-button-edit:hover .material-symbols-outlined {
+  color: var(--text-h);
+}
+
 .manage-auto-expenses-link {
   display: inline-flex;
   align-items: center;
@@ -10193,55 +10234,6 @@ button.card-header-link {
   .material-symbols-outlined {
     font-size: 13px;
   }
-}
-
-/* ---- Manage Categories (Budgets page) ---- */
-
-.category-budgets-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.manage-categories-list {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-  max-height: 340px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.manage-categories-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 46px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.manage-categories-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-h);
-}
-
-.manage-categories-builtin {
-  font-size: 12px;
-  color: var(--text);
-}
-
-.manage-categories-delete .material-symbols-outlined {
-  font-size: 18px;
-  color: #dc2626;
 }
 
 /* ---- Phone-width pop-ups ---- */
@@ -10290,5 +10282,39 @@ button.card-header-link {
     padding-left: 6px;
     padding-right: 6px;
     font-size: 12.5px;
+  }
+}
+
+/* ---- Edit Budgets: create and delete categories ---- */
+
+.budget-modal-category-row-new {
+  border-radius: 10px;
+  background: var(--accent-bg);
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.budget-modal-category-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--danger) 22%, var(--danger-bg));
   }
 }

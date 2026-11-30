@@ -7620,7 +7620,7 @@ select option {
 /* Icon | name | type | delete: fixed columns, so the type controls and delete buttons line up */
 .category-settings-row {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 250px 30px;
+  grid-template-columns: 30px minmax(0, 1fr) 250px 62px;
   grid-template-areas: "icon name type action";
   align-items: center;
   gap: 12px;
@@ -10102,6 +10102,22 @@ button.card-header-link {
   }
 }
 
+.category-settings-action {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.category-settings-rename {
+  width: 28px;
+  height: 28px;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+    color: var(--text);
+  }
+}
+
 /* Smaller, red bin, the same as the other delete buttons */
 .category-settings-delete {
   flex-shrink: 0;
@@ -10411,7 +10427,7 @@ button.card-header-link {
 /* Phones: the type control moves under the name */
 @media (max-width: 560px) {
   .category-settings-row {
-    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    grid-template-columns: 30px minmax(0, 1fr) 62px;
     grid-template-areas:
       "icon name action"
       "type type type";

@@ -328,7 +328,6 @@ function Budgets() {
             </span>
             <span>
               <p className="quick-action-title">Create Budget</p>
-              <p className="quick-action-sub">Set or update your monthly budgets.</p>
             </span>
           </button>
           <button type="button" className="quick-action-button" onClick={() => setConfirmAction("copy")}>
@@ -337,7 +336,6 @@ function Budgets() {
             </span>
             <span>
               <p className="quick-action-title">Copy Previous Month</p>
-              <p className="quick-action-sub">Use last month's budgets as a template.</p>
             </span>
           </button>
           <button
@@ -351,7 +349,6 @@ function Budgets() {
             </span>
             <span>
               <p className="quick-action-title">Reset Budgets</p>
-              <p className="quick-action-sub">Clear all category budgets.</p>
             </span>
           </button>
           <button type="button" className="quick-action-button" onClick={() => setShowHistory(true)}>
@@ -360,7 +357,6 @@ function Budgets() {
             </span>
             <span>
               <p className="quick-action-title">View Budget History</p>
-              <p className="quick-action-sub">See past month budgets and spend.</p>
             </span>
           </button>
         </div>

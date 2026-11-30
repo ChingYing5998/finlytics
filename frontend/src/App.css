@@ -7417,18 +7417,13 @@ select option {
   }
 
   .budget-quick-actions-card .quick-action-button {
-    align-items: center;
     padding: 10px 11px;
-  }
-
-  .budget-quick-actions-card .quick-action-sub {
-    display: none;
   }
 }
 
 .quick-action-button {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   padding: 14px;
   border-radius: 14px;
@@ -7464,12 +7459,6 @@ select option {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text-h);
-}
-
-.quick-action-sub {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--text);
 }
 
 /* ---- Create/Edit Budget modal ---- */
@@ -10577,5 +10566,59 @@ button.card-header-link {
     .rec-overflow-chevron {
       grid-area: chevron;
     }
+  }
+}
+
+/* Monthly Spending Preview on phones: a list with full names and amounts instead of six narrow
+   bars whose names get cut off */
+.spending-preview-list {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .spending-preview-chart {
+    display: none;
+  }
+
+  .spending-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .spending-preview-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 13.5px;
+  }
+
+  .spending-preview-list-name {
+    font-weight: 600;
+    color: var(--text-h);
+    overflow-wrap: anywhere;
+  }
+
+  .spending-preview-list-amount {
+    font-weight: 700;
+    color: var(--text-h);
+    white-space: nowrap;
+  }
+
+  .spending-preview-list-track {
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .spending-preview-list-fill {
+    height: 100%;
+    border-radius: 4px;
   }
 }

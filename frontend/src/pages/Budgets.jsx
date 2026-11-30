@@ -432,7 +432,7 @@ function Budgets() {
             {totalBudget > 0 ? (
               <>
                 <div className="budget-monthly-figures">
-                  <div className="budget-monthly-figure">
+                  <div className="budget-monthly-figure budget-monthly-figure-spent">
                     <span className="budget-monthly-figure-icon budget-monthly-figure-icon-spent" aria-hidden="true">
                       <span className="material-symbols-outlined">payments</span>
                     </span>
@@ -443,15 +443,18 @@ function Budgets() {
                     </div>
                   </div>
                   <div className="budget-monthly-figure-divider" />
-                  <div className="budget-monthly-figure">
-                    <span className="budget-monthly-figure-icon budget-monthly-figure-icon-remaining" aria-hidden="true">
-                      <span className="material-symbols-outlined">money_bag</span>
+                  <div className={`budget-monthly-figure budget-monthly-figure-remaining ${remaining < 0 ? "budget-monthly-figure-over" : ""}`}>
+                    <span
+                      className={`budget-monthly-figure-icon ${remaining < 0 ? "budget-monthly-figure-icon-spent" : "budget-monthly-figure-icon-remaining"}`}
+                      aria-hidden="true"
+                    >
+                      <span className="material-symbols-outlined">{remaining < 0 ? "warning" : "money_bag"}</span>
                     </span>
                     <div>
                       <p className={`budget-monthly-figure-amount ${remaining < 0 ? "budget-monthly-figure-amount-negative" : ""}`}>
-                        {remaining < 0 ? `-${formatCurrency(Math.abs(remaining))}` : formatCurrency(remaining)}
+                        {formatCurrency(Math.abs(remaining))}
                       </p>
-                      <p className="budget-monthly-figure-label">Remaining</p>
+                      <p className="budget-monthly-figure-label">{remaining < 0 ? "Over Budget" : "Remaining"}</p>
                       <p className="budget-monthly-figure-sub">Total Budget: {formatCurrency(totalBudget)}</p>
                     </div>
                   </div>
@@ -466,20 +469,9 @@ function Budgets() {
                         style={{ width: `${Math.min(utilisation * 100, 100)}%` }}
                       />
                     </div>
-                    <span
-                      className="budget-monthly-progress-badge"
-                      style={{ left: `clamp(30px, ${Math.min(Math.max(utilisation * 100, 0), 100)}%, calc(100% - 30px))` }}
-                    >
-                      {(utilisation * 100).toFixed(1)}%
-                    </span>
                   </div>
-                  <span className="budget-summary-percent">{(utilisation * 100).toFixed(1)}% used</span>
+                  <span className="budget-summary-percent">{(utilisation * 100).toFixed(1)}% of budget used</span>
                 </div>
-                <p className="budget-summary-remaining">
-                  {remaining >= 0
-                    ? `${formatCurrency(remaining)} remaining for this month`
-                    : `${formatCurrency(Math.abs(remaining))} over budget`}
-                </p>
                 {unbudgetedSpent > 0 && (
                   <p className="budget-unbudgeted-note">
                     You also spent {formatCurrency(unbudgetedSpent)} in categories without a budget.

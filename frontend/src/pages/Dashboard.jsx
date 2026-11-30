@@ -1155,7 +1155,13 @@ function Dashboard() {
           <div className="card-header-row">
             <h3><span className="section-icon-badge section-icon-badge-accent"><span className="material-symbols-outlined" aria-hidden="true">analytics</span></span>Spending Behaviour</h3>
             {summary.ai_insight && (
-              <Link to="/monthly-analysis" className="card-header-link">View Analysis</Link>
+              // Opens this saved analysis in Financial History (Monthly Analysis starts empty)
+              <Link
+                to={summary.ai_insight.prediction_id ? `/financial-history/${summary.ai_insight.prediction_id}` : "/financial-history"}
+                className="card-header-link"
+              >
+                View Analysis
+              </Link>
             )}
           </div>
           {summary.ai_insight ? (

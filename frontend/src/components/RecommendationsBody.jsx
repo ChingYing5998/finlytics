@@ -1141,9 +1141,9 @@ function RecommendationsBody({
                   }
                 </button>
                 <p className="section-description">
-                  See how the suggested changes could affect your
-                  budget before making any changes. Simulating is a
-                  preview only, applying actually updates your budget.
+                  Opens a preview of these changes first. Then choose <strong>Simulate Scenario</strong>{" "}
+                  to see the effect without saving anything, or <strong>Apply to Budget</strong> to save
+                  the suggested amounts as your budget limits. Your transactions are never changed.
                 </p>
               </>
             )}

@@ -44,9 +44,12 @@
     position: fixed;
     left: 0;
     top: 0;
+    bottom: 0;
     z-index: 60;
     width: min(280px, 85vw);
-    height: 100svh;
+    /* top + bottom instead of a fixed height, so the menu always reaches the bottom of the screen,
+       even when the phone browser's address bar shrinks while scrolling */
+    height: auto;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
     transform: translateX(-105%);
     transition: transform 0.22s ease;
@@ -5175,6 +5178,7 @@ select option {
   width: 100%;
   max-width: 420px;
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -10456,5 +10460,107 @@ button.card-header-link {
   a {
     font-weight: 700;
     color: var(--accent);
+  }
+}
+
+/* ---- Phone fixes ---- */
+
+/* Budgets: Spent and Remaining as two clearly separate tiles */
+.budget-monthly-figures {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  .budget-monthly-figure-divider {
+    display: none;
+  }
+}
+
+.budget-monthly-figure {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.budget-monthly-figure-remaining {
+  background: var(--success-bg);
+  border-color: color-mix(in srgb, var(--success) 30%, transparent);
+}
+
+.budget-monthly-figure-over {
+  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+@container (max-width: 460px) {
+  .budget-monthly-figures {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+/* Budgets: a line above "How your budgeted categories are doing", so it reads as its own part */
+.budget-stat-cards-caption {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Expenses: "Manage automatic monthly expenses" looks like a button */
+.manage-auto-expenses-link {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--accent-bg);
+
+  &:hover {
+    text-decoration: none;
+    background: var(--accent-border);
+  }
+}
+
+@media (max-width: 560px) {
+  /* Settings categories: a locked type badge stays on the name's line, on the right */
+  .category-settings-row:has(.category-settings-fixed) {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-areas: "icon name type";
+
+    .category-settings-action {
+      display: none;
+    }
+  }
+
+  .category-settings-row .category-settings-fixed {
+    justify-self: end;
+  }
+
+  /* Financial History, Compare Months: "vs" on its own line, centred between the two months */
+  .compare-periods-selectors {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .compare-periods-vs {
+    padding: 0;
+    text-align: center;
+  }
+
+  /* Analysis: "Above Your Usual Range" wraps instead of running off the card */
+  .rec-overflow-label {
+    min-width: 0;
+  }
+
+  .rec-overflow-right {
+    flex-shrink: 1;
+    min-width: 0;
+
+    .status-badge {
+      white-space: normal;
+      text-align: center;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      line-height: 1.25;
+    }
   }
 }

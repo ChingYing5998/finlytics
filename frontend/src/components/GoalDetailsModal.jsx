@@ -194,7 +194,14 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
           </>
         )}
 
-        {goal.status !== "Closed" && (
+        {goal.status === "Paused" && (
+          <p className="savings-goal-paused-note">
+            <span className="material-symbols-outlined" aria-hidden="true">pause_circle</span>
+            This goal is paused, so no money can be added. Resume it from the goal card to continue.
+          </p>
+        )}
+
+        {goal.status !== "Closed" && goal.status !== "Paused" && (
           <div className="goal-details-lifecycle-actions">
             <button
               type="button"

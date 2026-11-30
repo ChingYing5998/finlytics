@@ -201,8 +201,8 @@ def remove_goal(goal_id):
 # ==========================================================
 # Pause / Resume a Savings Goal
 # ==========================================================
-# No money moves - a paused goal just stops being nagged for its planned contribution until
-# resumed.
+# A paused goal takes no money (Add Money, transfers and the leftover prompt all skip it) and is
+# not reminded about its planned contribution until resumed.
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/pause", methods=["PUT"])
 def pause_goal(goal_id):
@@ -332,6 +332,10 @@ def contribute(goal_id):
 
     if not goal:
         return jsonify({"error": "Savings goal not found."}), 404
+
+    # A paused goal takes no money until it is resumed
+    if goal.get("status") == "Paused":
+        return jsonify({"error": "This goal is paused. Resume it to add money."}), 400
 
     contribution_date = data.get("date") or date.today().strftime("%Y-%m-%d")
 

@@ -10441,3 +10441,34 @@ button.card-header-link {
     }
   }
 }
+
+/* Savings Goals: note on a paused goal, above Resume Goal */
+.savings-goal-paused-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--warning-bg);
+  color: var(--text-h);
+  font-size: 12.5px;
+  line-height: 1.45;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+    color: var(--warning);
+    margin-top: 1px;
+  }
+}
+
+.savings-goal-primary-action:has(.button-icon) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  .button-icon {
+    font-size: 19px;
+  }
+}

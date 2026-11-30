@@ -10622,3 +10622,90 @@ button.card-header-link {
     border-radius: 4px;
   }
 }
+
+/* Savings Goals: heading above completed and closed goals (shown last) */
+.savings-goals-finished-heading {
+  grid-column: 1 / -1;
+  margin: 10px 0 -4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* Settings categories: locked Essential and Discretionary badges the same width */
+.category-settings-fixed {
+  min-width: 136px;
+  justify-content: center;
+}
+
+/* Pagination: "…" between page numbers when there are many pages */
+.pagination-gap {
+  min-width: 18px;
+  text-align: center;
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Monthly Analysis: what is missing before a month can be analysed */
+.analysis-missing-data {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--warning-bg);
+  color: var(--text-h);
+  font-size: 13.5px;
+
+  ul {
+    margin: 6px 0 0;
+    padding-left: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  a {
+    font-weight: 700;
+    color: var(--accent);
+  }
+}
+
+.analysis-missing-data-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 700;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--warning);
+  }
+}
+
+/* Phones: page buttons slightly smaller, so ‹ 1 … 4 5 6 … 11 › stays on one line */
+@media (max-width: 480px) {
+  .pagination-row {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .pagination-pages {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .pagination-arrow-btn,
+  .pagination-page-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .pagination-gap {
+    min-width: 12px;
+  }
+}

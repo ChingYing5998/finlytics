@@ -11,6 +11,7 @@ import { formatMonthLabel } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import { categoryLabel } from "../components/categorySymbols";
 import "../App.css";
+import Pagination from "../components/Pagination";
 
 const displayName = categoryLabel;
 
@@ -562,29 +563,7 @@ function Expenses() {
             </p>
           )}
 
-          {totalPages > 1 && (
-            <div className="pagination-row">
-              <button
-                type="button"
-                className="predict-button secondary-button"
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                disabled={currentPage === 1}
-              >
-                ← Previous
-              </button>
-              <span className="pagination-status">
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                className="predict-button secondary-button"
-                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-                disabled={currentPage === totalPages}
-              >
-                Next →
-              </button>
-            </div>
-          )}
+          <Pagination currentPage={currentPage} totalPages={totalPages} onChange={setPage} />
         </section>
         <div className="expenses-side-col">
           <CategoryDonutCard

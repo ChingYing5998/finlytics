@@ -17,6 +17,7 @@ from database import (
     get_savings_goal_by_id,
     get_expense_by_id,
     ensure_recurring_expenses_for_month,
+    ensure_recurring_income_for_month,
     start_recurring_from_expense
 )
 
@@ -158,8 +159,12 @@ def get_expenses():
     if expense_type not in VALID_TYPES:
         return jsonify({"error": "type must be 'Expense' or 'Income'."}), 400
 
+    # Automatic monthly bills and incomes due by now are added before listing, so the list is
+    # complete whichever page asks first
     if month and expense_type == "Expense":
         ensure_recurring_expenses_for_month(user_id, month)
+    elif month and expense_type == "Income":
+        ensure_recurring_income_for_month(user_id, month)
 
     expenses = list_expenses(
         user_id, month=month, category=category, expense_type=expense_type,

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 
@@ -202,6 +202,19 @@ function SavingsGoals() {
   // Goals still being saved for (not paused or completed), and how much of the monthly savings
   // target they don't cover yet.
   const activeGoals = goals.filter((goal) => goal.status === "Active");
+
+  // Goals in progress first (nearest target date first), then paused ones, then completed and
+  // closed goals at the bottom (most recent first)
+  const STATUS_ORDER = { Active: 0, Paused: 1, Completed: 2, Closed: 3 };
+  const isFinished = (goal) => goal.status === "Completed" || goal.status === "Closed";
+  const orderedGoals = [...goals].sort((a, b) => {
+    const byStatus = (STATUS_ORDER[a.status] ?? 4) - (STATUS_ORDER[b.status] ?? 4);
+    if (byStatus !== 0) return byStatus;
+    if (isFinished(a)) return b.goal_id - a.goal_id;
+    if (a.target_date && b.target_date) return a.target_date.localeCompare(b.target_date);
+    if (a.target_date || b.target_date) return a.target_date ? -1 : 1;
+    return a.goal_id - b.goal_id;
+  });
   const unassignedTarget = savedTarget - activeGoals.reduce(
     (sum, goal) => sum + (goal.monthly_contribution || 0), 0
   );
@@ -325,7 +338,7 @@ function SavingsGoals() {
           </div>
         ) : (
           <div className="savings-goals-grid">
-            {goals.map((goal) => {
+            {orderedGoals.map((goal, index) => {
               // total_contributed never regresses when money is spent from the goal, unlike
               // saved_amount.
               const totalContributed = goal.total_contributed ?? goal.saved_amount;
@@ -339,7 +352,14 @@ function SavingsGoals() {
               // Once a goal has reached its target, pausing/closing no longer make sense.
               const hasReachedTarget = progress >= 1;
 
+              // A small heading before the first finished (completed or closed) goal
+              const isFirstFinished = isFinished(goal) && (index === 0 || !isFinished(orderedGoals[index - 1]));
+
               return (
+                <Fragment key={goal.goal_id}>
+                {isFirstFinished && (
+                  <p className="savings-goals-finished-heading">Finished goals</p>
+                )}
                 <div
                   className="savings-goal-card savings-goal-card-clickable"
                   key={goal.goal_id}
@@ -573,6 +593,7 @@ function SavingsGoals() {
                     </div>
                   </div>
                 </div>
+                </Fragment>
               );
             })}
           </div>

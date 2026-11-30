@@ -549,6 +549,13 @@ def analyse():
         ensure_recurring_expenses_for_month(user_id, month)
         income = get_income_total(user_id, month)
         expense_totals = get_expense_totals_for_ml(user_id, month)
+
+        # A month with no expenses would give a misleading result, so it isn't analysed
+        if sum(expense_totals.values()) <= 0:
+            return jsonify({
+                "error": "No expenses have been logged for this month yet, so there's nothing to "
+                         "analyse. Add this month's expenses first."
+            }), 400
         miscellaneous_breakdown = get_miscellaneous_breakdown_for_ml(user_id, month)
         savings_funded_categories = get_savings_funded_totals_by_category(user_id, month)
         desired_savings = get_savings_goal(user_id)

@@ -137,6 +137,29 @@ function AnalysisPreviewPanel({ userId, month }) {
               );
             })}
           </div>
+          {/* Phones: the same categories as a list, so full names and amounts fit */}
+          <ul className="spending-preview-list">
+            {categoryEntries.slice(0, 6).map(([category, amount]) => {
+              const meta = getCategoryMeta(category);
+
+              return (
+                <li className="spending-preview-list-row" key={category}>
+                  <span className="spending-preview-list-name">{meta.label}</span>
+                  <span className="spending-preview-list-amount">{formatCurrency(amount)}</span>
+                  <span className="spending-preview-list-track">
+                    <span
+                      className="spending-preview-list-fill"
+                      style={{
+                        display: "block",
+                        width: `${maxCategoryAmount > 0 ? (amount / maxCategoryAmount) * 100 : 0}%`,
+                        background: meta.color
+                      }}
+                    />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
     </>

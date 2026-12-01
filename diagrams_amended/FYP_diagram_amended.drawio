@@ -3328,7 +3328,7 @@
             <mxPoint x="490" y="632" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="234YHD2xLcyYGbmsCzDa-43" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#222222;fontFamily=Arial;fontSize=13;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;entryX=0.026;entryY=0.022;entryDx=0;entryDy=0;entryPerimeter=0;" target="234YHD2xLcyYGbmsCzDa-27" value="Fill in date, category, description and amount, tick Repeat every month (optional), click Save">
+        <mxCell id="234YHD2xLcyYGbmsCzDa-43" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#222222;fontFamily=Arial;fontSize=13;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;entryX=0.026;entryY=0.022;entryDx=0;entryDy=0;entryPerimeter=0;" target="234YHD2xLcyYGbmsCzDa-27" value="Fill in date, category, description and amount,&lt;br&gt;tick Repeat every month (optional), click Save">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="490" y="746" as="sourcePoint" />
             <mxPoint x="760" y="746" as="targetPoint" />

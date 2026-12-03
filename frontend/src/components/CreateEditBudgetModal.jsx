@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
@@ -177,7 +176,7 @@ function CreateEditBudgetModal({
         </button>
         <p className="category-manage-hint">
           To rename or delete a category, go to{" "}
-          <Link to="/settings#categories">Settings → Categories</Link>.
+          <strong>Settings → Categories</strong>.
         </p>
         {categories.length === 0 ? (
           <p className="section-description">No expense categories yet.</p>

@@ -65,3 +65,7 @@ finance_backup_*.db
 # Local database copies and env files (never commit)
 database codespace/
 
+
+# White-box test outputs
+backend/tests/whitebox_results.json
+backend/coverage.json

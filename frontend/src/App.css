@@ -10760,3 +10760,148 @@ button.card-header-link {
     animation-duration: 2.4s;
   }
 }
+
+/* ---- Settings: categories as cards (your own) and tiles (built-in) ---- */
+.catset-section-title {
+  margin: 18px 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.catset-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.catset-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.catset-card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.catset-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.catset-card-name {
+  flex: 1;
+  min-width: 0;
+  padding-top: 6px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.catset-card-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.catset-card-toggle.spending-type-toggle-equal {
+  margin-top: 10px;
+  gap: 8px;
+
+  .spending-type-option {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+}
+
+.catset-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.catset-tile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: help;
+}
+
+.catset-tile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.catset-tile-name {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.catset-tile-type {
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.catset-tile-type-discretionary {
+  color: var(--warning);
+}
+
+/* Transfer and Others: the type can be changed, so it is a small dropdown */
+.catset-tile-select {
+  margin-top: 2px;
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  padding-right: 16px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236a89a7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+}
+
+@media (max-width: 560px) {
+  .catset-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .catset-tile {
+    gap: 7px;
+    padding: 8px 7px;
+  }
+
+  .catset-tile-select {
+    padding-left: 3px;
+    font-size: 11px;
+  }
+}

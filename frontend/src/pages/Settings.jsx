@@ -95,6 +95,9 @@ function Settings() {
     return displayName(a.name).localeCompare(displayName(b.name));
   });
 
+  const customCategories = sortedCategories.filter((category) => !category.is_default);
+  const builtInCategories = sortedCategories.filter((category) => category.is_default);
+
   // Only categories the user created can be deleted; their transactions move to Others.
   const handleDeleteCategory = async () => {
     const category = categoryToDelete;
@@ -274,7 +277,7 @@ function Settings() {
           <strong>Discretionary</strong> (optional or lifestyle spending). Essential ones are never
           suggested for cuts in the Suggested Financial Plan. Changing a type also updates previously
           recorded expenses; completed analyses are not changed. Built-in categories can&apos;t be
-          renamed or deleted; you can rename or delete the <strong>Custom</strong> ones you create.
+          renamed or deleted; you can rename or delete the ones you create.
         </p>
         <button
           type="button"
@@ -289,86 +292,99 @@ function Settings() {
         {categoriesLoading ? (
           <LoadingSpinner />
         ) : (
-          <ul className="category-settings-list">
-            {sortedCategories.map((category) => (
-              <li className="category-settings-row" key={category.category_id}>
-                <CategoryIcon category={category.name} size={30} />
-                <span className="category-settings-name">
-                  {displayName(category.name)}
-                  {category.is_default ? (
-                    !category.type_fixed && (
-                      <span
-                        className="category-settings-builtin-tag"
-                        title={category.name === "Others"
-                          ? "Built-in: every account needs it, and the transactions of deleted categories move here."
-                          : "Built-in: every account has it, so it can't be renamed or deleted. You can choose its type."}
-                      >
-                        Built-in
+          <>
+            <p className="catset-section-title">Your categories</p>
+            {customCategories.length === 0 ? (
+              <p className="catset-empty">
+                You haven&apos;t created any categories yet. Press <strong>Create Category</strong> to add one.
+              </p>
+            ) : (
+              <ul className="catset-cards">
+                {customCategories.map((category) => (
+                  <li className="catset-card" key={category.category_id}>
+                    <div className="catset-card-head">
+                      <CategoryIcon category={category.name} size={32} />
+                      <span className="catset-card-name">{displayName(category.name)}</span>
+                      <span className="catset-card-actions">
+                        <button
+                          type="button"
+                          className="table-icon-button table-icon-button-edit category-settings-rename"
+                          onClick={() => setCategoryToRename(category)}
+                          aria-label={`Rename ${displayName(category.name)}`}
+                          title="Rename this category"
+                        >
+                          <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="table-icon-button table-icon-button-delete category-settings-delete"
+                          onClick={() => setCategoryToDelete(category)}
+                          aria-label={`Delete ${displayName(category.name)}`}
+                          title="Delete this category"
+                        >
+                          <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                        </button>
                       </span>
-                    )
-                  ) : (
-                    <span className="category-settings-custom-tag" title="You created this category, so you can rename or delete it.">Custom</span>
-                  )}
-                </span>
+                    </div>
+                    <div className="spending-type-toggle spending-type-toggle-equal catset-card-toggle">
+                      {["Essential", "Discretionary"].map((option) => (
+                        <label
+                          key={option}
+                          className={`spending-type-option ${category.spending_type === option ? "spending-type-option-selected" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name={`category-${category.category_id}-spending-type`}
+                            value={option}
+                            checked={category.spending_type === option}
+                            disabled={savingCategoryId === category.category_id}
+                            onChange={() => handleSpendingTypeChange(category, option)}
+                          />
+                          <span>{option}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-                {/* Built-in categories the analysis always groups the same way have a fixed
-                   type; only the others can be changed. */}
-                {category.type_fixed ? (
-                  <span
-                    className={`category-settings-fixed category-settings-fixed-${category.spending_type === "Essential" ? "essential" : "discretionary"}`}
-                    title="Built-in and fixed: the spending behaviour model always groups this category the same way, so its type can't change and it can't be deleted."
-                  >
-                    <span className="material-symbols-outlined" aria-hidden="true">lock</span>
-                    {category.spending_type}
-                  </span>
-                ) : (
-                <div className="spending-type-toggle spending-type-toggle-equal category-settings-toggle">
-                  {["Essential", "Discretionary"].map((option) => (
-                    <label
-                      key={option}
-                      className={`spending-type-option ${category.spending_type === option ? "spending-type-option-selected" : ""}`}
-                    >
-                      <input
-                        type="radio"
-                        name={`category-${category.category_id}-spending-type`}
-                        value={option}
-                        checked={category.spending_type === option}
+            <p className="catset-section-title">Built-in categories</p>
+            <ul className="catset-tiles">
+              {builtInCategories.map((category) => (
+                <li
+                  className="catset-tile"
+                  key={category.category_id}
+                  title={category.type_fixed
+                    ? "Built-in: the spending behaviour model always groups this category the same way, so its type can't change."
+                    : "Built-in: every account has it, so it can't be renamed or deleted. You can choose its type."}
+                >
+                  <CategoryIcon category={category.name} size={28} />
+                  <span className="catset-tile-text">
+                    <span className="catset-tile-name">{displayName(category.name)}</span>
+                    {/* Built-in categories the analysis always groups the same way have a fixed
+                       type; only the others (Transfer, Others) can be changed. */}
+                    {category.type_fixed ? (
+                      <span className={`catset-tile-type catset-tile-type-${category.spending_type === "Essential" ? "essential" : "discretionary"}`}>
+                        {category.spending_type}
+                      </span>
+                    ) : (
+                      <select
+                        className={`catset-tile-select catset-tile-type-${category.spending_type === "Essential" ? "essential" : "discretionary"}`}
+                        value={category.spending_type}
                         disabled={savingCategoryId === category.category_id}
-                        onChange={() => handleSpendingTypeChange(category, option)}
-                      />
-                      <span>{option}</span>
-                    </label>
-                  ))}
-                </div>
-                )}
-                {/* Its own column (empty for built-in categories), so every row lines up */}
-                <span className="category-settings-action">
-                  {!category.is_default && (
-                    <button
-                      type="button"
-                      className="table-icon-button table-icon-button-edit category-settings-rename"
-                      onClick={() => setCategoryToRename(category)}
-                      aria-label={`Rename ${displayName(category.name)}`}
-                      title="Rename this category"
-                    >
-                      <span className="material-symbols-outlined" aria-hidden="true">edit</span>
-                    </button>
-                  )}
-                  {!category.is_default && (
-                    <button
-                      type="button"
-                      className="table-icon-button table-icon-button-delete category-settings-delete"
-                      onClick={() => setCategoryToDelete(category)}
-                      aria-label={`Delete ${displayName(category.name)}`}
-                      title="Delete this category"
-                    >
-                      <span className="material-symbols-outlined" aria-hidden="true">delete</span>
-                    </button>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+                        onChange={(event) => handleSpendingTypeChange(category, event.target.value)}
+                        aria-label={`Type of ${displayName(category.name)}`}
+                      >
+                        <option value="Essential">Essential</option>
+                        <option value="Discretionary">Discretionary</option>
+                      </select>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {showCreateCategory && (
           <CreateCategoryModal

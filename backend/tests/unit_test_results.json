@@ -1,0 +1,371 @@
+[
+ {
+  "id": "AM-01",
+  "module": "Automatic Monthly Items",
+  "procedure": "Add an automatic item on day 31",
+  "test_data": "Day: 31",
+  "expected": "Rejected: day must be between 1 and 28",
+  "actual": "400: \"Day of month must be between 1 and 28.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "AM-02",
+  "module": "Automatic Monthly Items",
+  "procedure": "Add an automatic item with an amount of zero",
+  "test_data": "Amount: 0",
+  "expected": "Rejected: amount must be greater than 0",
+  "actual": "400: \"Amount must be greater than 0.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "AM-03",
+  "module": "Automatic Monthly Items",
+  "procedure": "Add a valid automatic monthly expense",
+  "test_data": "Rent, Room rent, RM700.00, day 1",
+  "expected": "Saved, starting from the next month it is due",
+  "actual": "200: starts 2027-01",
+  "status": "Pass"
+ },
+ {
+  "id": "AM-04",
+  "module": "Automatic Monthly Items",
+  "procedure": "Open the month twice, so the automatic items are processed twice",
+  "test_data": "Internet bill, RM120.00, day 1, month 2026-12",
+  "expected": "Added only once",
+  "actual": "Added 1 then 0; Internet transactions this month: 1",
+  "status": "Pass"
+ },
+ {
+  "id": "AM-05",
+  "module": "Automatic Monthly Items",
+  "procedure": "Process a future month before it starts",
+  "test_data": "Month 2027-01",
+  "expected": "Nothing added until the month and day arrive",
+  "actual": "Items added: 0",
+  "status": "Pass"
+ },
+ {
+  "id": "BU-01",
+  "module": "Manage Budgets",
+  "procedure": "Save a negative budget amount",
+  "test_data": "Groceries: -100",
+  "expected": "Rejected: budget amount cannot be negative",
+  "actual": "400: \"Budget amount cannot be negative.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "BU-02",
+  "module": "Manage Budgets",
+  "procedure": "Save a category budget for the month",
+  "test_data": "Groceries: RM600.00, 2026-12",
+  "expected": "Saved for that month",
+  "actual": "200: Groceries budget = RM600.00",
+  "status": "Pass"
+ },
+ {
+  "id": "BU-03",
+  "module": "Manage Budgets",
+  "procedure": "Clear a category's budget",
+  "test_data": "Groceries: 0",
+  "expected": "Budget removed (no limit set)",
+  "actual": "200: Groceries budget = RM0.00",
+  "status": "Pass"
+ },
+ {
+  "id": "CA-01",
+  "module": "Categories",
+  "procedure": "Create a category with a blank name",
+  "test_data": "Name: (spaces only)",
+  "expected": "Rejected: category name is required",
+  "actual": "400: \"Category name is required.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "CA-02",
+  "module": "Categories",
+  "procedure": "Create a custom category",
+  "test_data": "Gym, Discretionary",
+  "expected": "Created and available for transactions and budgets",
+  "actual": "200: created",
+  "status": "Pass"
+ },
+ {
+  "id": "CA-03",
+  "module": "Categories",
+  "procedure": "Create a category whose name already exists (different capitals)",
+  "test_data": "gym",
+  "expected": "Rejected: a category with this name already exists",
+  "actual": "409: \"A category with this name already exists.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "CA-04",
+  "module": "Categories",
+  "procedure": "Rename a custom category to the name of another category",
+  "test_data": "Gym -> Groceries",
+  "expected": "Rejected: a category with this name already exists",
+  "actual": "409: \"A category with this name already exists.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "CA-05",
+  "module": "Categories",
+  "procedure": "Delete a built-in category",
+  "test_data": "Groceries",
+  "expected": "Rejected: built-in categories cannot be deleted",
+  "actual": "400: \"Built-in categories cannot be deleted.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "FR-01",
+  "module": "Financial Ratios",
+  "procedure": "Calculate the ratios for a month with no income",
+  "test_data": "Income: 0",
+  "expected": "Stopped with a message that no income is logged",
+  "actual": "ValueError: \"No income has been logged for this month yet, so there's not...\"",
+  "status": "Pass"
+ },
+ {
+  "id": "FR-02",
+  "module": "Financial Ratios",
+  "procedure": "Calculate the ratios for a normal month",
+  "test_data": "Income 4,000; savings target 300; expenses 2,000 (essential 1,800)",
+  "expected": "Savings Rate 0.0750, Expense Ratio 0.5000, Essential Spending Ratio 0.4500",
+  "actual": "Savings Rate 0.0750, Expense Ratio 0.5000, Essential Spending Ratio 0.4500",
+  "status": "Pass"
+ },
+ {
+  "id": "FR-03",
+  "module": "Financial Ratios",
+  "procedure": "Calculate the ratios when spending is more than income",
+  "test_data": "Income 4,000; expenses 4,500",
+  "expected": "Savings Rate 0 (no money left to save)",
+  "actual": "Savings Rate 0.0000, Expense Ratio 1.1250",
+  "status": "Pass"
+ },
+ {
+  "id": "LG-01",
+  "module": "Login",
+  "procedure": "Log in with an email that is not registered",
+  "test_data": "nobody@example.com",
+  "expected": "Rejected: invalid email or password",
+  "actual": "401: \"Invalid email or password.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "LG-02",
+  "module": "Login",
+  "procedure": "Log in with the correct password before verifying the email",
+  "test_data": "amy@example.com / Amy12345",
+  "expected": "Rejected: please verify your email first",
+  "actual": "403: \"Please verify your email address before logging in. Check your inbox for the verification link, or request a new one.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "LG-03",
+  "module": "Login",
+  "procedure": "Log in with a verified account and the correct password",
+  "test_data": "tester@example.com / Test1234",
+  "expected": "Logged in and the user's details returned",
+  "actual": "200: logged in as user 2",
+  "status": "Pass"
+ },
+ {
+  "id": "LG-04",
+  "module": "Login",
+  "procedure": "Log in with the wrong password",
+  "test_data": "amy@example.com / Wrong999",
+  "expected": "Rejected, showing the attempts remaining",
+  "actual": "401: \"Invalid email or password. 2 attempts remaining.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "LG-05",
+  "module": "Login",
+  "procedure": "Enter the wrong password three times in a row",
+  "test_data": "amy@example.com / Wrong999 (3rd attempt)",
+  "expected": "Account locked for 15 minutes",
+  "actual": "423: \"Too many failed login attempts. Your account has been temporarily locked. Please try again later.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "LG-06",
+  "module": "Login",
+  "procedure": "Log in with the correct password while the account is locked",
+  "test_data": "amy@example.com / Amy12345",
+  "expected": "Still rejected until the lock ends",
+  "actual": "423: \"Account temporarily locked. Please try again later.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "SG-01",
+  "module": "Savings Goals",
+  "procedure": "Create a goal without a name",
+  "test_data": "Name: (blank)",
+  "expected": "Rejected: goal name is required",
+  "actual": "400: \"Goal name is required.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "SG-02",
+  "module": "Savings Goals",
+  "procedure": "Create a goal with a target of zero",
+  "test_data": "Target: 0",
+  "expected": "Rejected: target must be greater than 0",
+  "actual": "400: \"target_amount must be greater than 0.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "SG-03",
+  "module": "Savings Goals",
+  "procedure": "Create a valid savings goal",
+  "test_data": "Laptop, target RM1,000.00, RM100.00 monthly",
+  "expected": "Goal created as Active",
+  "actual": "200: goal 1 created",
+  "status": "Pass"
+ },
+ {
+  "id": "SG-04",
+  "module": "Savings Goals",
+  "procedure": "Add money with an amount of zero",
+  "test_data": "Amount: 0",
+  "expected": "Rejected: amount must be greater than 0",
+  "actual": "400: \"amount must be greater than 0.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "SG-05",
+  "module": "Savings Goals",
+  "procedure": "Add money to an active goal",
+  "test_data": "Amount: RM300.00",
+  "expected": "Contribution saved and progress updated",
+  "actual": "200: saved RM300.00 of RM1000.00",
+  "status": "Pass"
+ },
+ {
+  "id": "SG-06",
+  "module": "Savings Goals",
+  "procedure": "Pause the goal, then add money",
+  "test_data": "Amount: RM100.00 (goal paused)",
+  "expected": "Rejected: resume the goal to add money",
+  "actual": "400: \"This goal is paused. Resume it to add money.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "SG-07",
+  "module": "Savings Goals",
+  "procedure": "Resume the goal and add enough money to reach the target",
+  "test_data": "Amount: RM700.00 (total RM1,000.00)",
+  "expected": "Goal marked Completed",
+  "actual": "200: status = Completed",
+  "status": "Pass"
+ },
+ {
+  "id": "SU-01",
+  "module": "Sign Up",
+  "procedure": "Submit the sign-up form with every field empty",
+  "test_data": "Name, email and password: (blank)",
+  "expected": "Rejected: all fields are required",
+  "actual": "400: \"Name, email and password are all required.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "SU-02",
+  "module": "Sign Up",
+  "procedure": "Sign up with a password shorter than 6 characters",
+  "test_data": "Password: abc12",
+  "expected": "Rejected: password must be at least 6 characters",
+  "actual": "400: \"Password must be at least 6 characters.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "SU-03",
+  "module": "Sign Up",
+  "procedure": "Sign up with valid details",
+  "test_data": "Amy, amy@example.com, Amy12345",
+  "expected": "Account created, not verified yet, verification link issued",
+  "actual": "200: account created, email_verified = False",
+  "status": "Pass"
+ },
+ {
+  "id": "SU-04",
+  "module": "Sign Up",
+  "procedure": "Sign up again with an email that is already registered (different capitals)",
+  "test_data": "AMY@example.com",
+  "expected": "Rejected: an account with this email already exists",
+  "actual": "409: \"An account with this email already exists.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-01",
+  "module": "Manage Transactions",
+  "procedure": "Save an expense with the amount left blank",
+  "test_data": "Amount: (blank)",
+  "expected": "Rejected: amount is required, nothing saved",
+  "actual": "400: \"user_id, expense_date, category and amount are required.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-02",
+  "module": "Manage Transactions",
+  "procedure": "Save an expense with an amount of zero",
+  "test_data": "Amount: 0",
+  "expected": "Rejected: amount must be greater than 0",
+  "actual": "400: \"Amount must be greater than 0.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-03",
+  "module": "Manage Transactions",
+  "procedure": "Save an expense with a negative amount",
+  "test_data": "Amount: -50",
+  "expected": "Rejected: amount must be greater than 0",
+  "actual": "400: \"Amount must be greater than 0.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-04",
+  "module": "Manage Transactions",
+  "procedure": "Save an expense with a category that does not exist",
+  "test_data": "Category: Holiday",
+  "expected": "Rejected: unknown category",
+  "actual": "400: \"Unknown category.\"",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-05",
+  "module": "Manage Transactions",
+  "procedure": "Save a valid expense",
+  "test_data": "Groceries, RM50.00, today",
+  "expected": "Saved and added to the month's list",
+  "actual": "200: saved (transactions this month 0 -> 1)",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-06",
+  "module": "Manage Transactions",
+  "procedure": "Save an expense with Repeat every month ticked",
+  "test_data": "Utilities, Phone bill, RM80.00, Repeat every month",
+  "expected": "Saved, and an automatic monthly item starting next month",
+  "actual": "200: saved, automatic item 1 from 2027-01",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-07",
+  "module": "Manage Transactions",
+  "procedure": "Edit an expense's amount",
+  "test_data": "RM50.00 -> RM75.00",
+  "expected": "Updated amount saved",
+  "actual": "200: amount is now RM75.00",
+  "status": "Pass"
+ },
+ {
+  "id": "TR-08",
+  "module": "Manage Transactions",
+  "procedure": "Delete an expense",
+  "test_data": "Expense ID 1",
+  "expected": "Removed from the list",
+  "actual": "200: removed",
+  "status": "Pass"
+ }
+]

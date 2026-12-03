@@ -65,5 +65,7 @@ finance_backup_*.db
 # Local database copies and env files (never commit)
 database codespace/
 
-# Unit test output (regenerated on every run)
-backend/tests/unit_test_results.json
+
+# White-box test outputs
+backend/tests/whitebox_results.json
+backend/coverage.json

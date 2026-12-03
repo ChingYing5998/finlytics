@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import { GoalIcon } from "./CategoryIcon";
+import LoadingSpinner from "./LoadingSpinner";
 
 const FREQUENCY_UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
 
@@ -155,7 +156,7 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
         {error && <p className="form-error">{error}</p>}
 
         {!contributions ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading goal activity..." />
         ) : contributions.length === 0 ? (
           <p className="section-description">
             No activity yet. Add money to start tracking your savings

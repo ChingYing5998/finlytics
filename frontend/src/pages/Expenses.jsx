@@ -11,6 +11,8 @@ import { formatMonthLabel } from "./aiAnalysisShared";
 import CategoryIcon from "../components/CategoryIcon";
 import { categoryLabel } from "../components/categorySymbols";
 import "../App.css";
+import Pagination from "../components/Pagination";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const displayName = categoryLabel;
 
@@ -468,7 +470,7 @@ function Expenses() {
           {error && <p className="form-error">{error}</p>}
 
           {loading ? (
-            <p className="section-description">Loading...</p>
+            <LoadingSpinner text="Loading your transactions..." />
           ) : sortedExpenses.length === 0 ? (
             <p className="section-description">
               No {activeType.toLowerCase()} transactions found for this filter.
@@ -562,29 +564,7 @@ function Expenses() {
             </p>
           )}
 
-          {totalPages > 1 && (
-            <div className="pagination-row">
-              <button
-                type="button"
-                className="predict-button secondary-button"
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                disabled={currentPage === 1}
-              >
-                ← Previous
-              </button>
-              <span className="pagination-status">
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                className="predict-button secondary-button"
-                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-                disabled={currentPage === totalPages}
-              >
-                Next →
-              </button>
-            </div>
-          )}
+          <Pagination currentPage={currentPage} totalPages={totalPages} onChange={setPage} />
         </section>
         <div className="expenses-side-col">
           <CategoryDonutCard

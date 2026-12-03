@@ -327,6 +327,10 @@ function AddExpenseModal({
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Create Category
           </button>
+          <p className="category-manage-hint">
+            To rename or delete a category, go to{" "}
+            <strong>Settings → Categories</strong>.
+          </p>
           <CurrencyField
             id="modal_amount"
             name="amount"

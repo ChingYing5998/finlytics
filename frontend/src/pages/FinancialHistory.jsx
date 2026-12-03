@@ -10,6 +10,8 @@ import { MoneyBar, MoneyLegend } from "../components/MoneyBreakdown";
 import { MONEY_PARTS, share } from "../components/moneyParts";
 import BehaviourIcon from "../components/BehaviourIcon";
 import "../App.css";
+import Pagination from "../components/Pagination";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const PAGE_SIZE = 8;
 
@@ -404,7 +406,7 @@ function FinancialHistory() {
           Your monthly income and expenses over the last {monthlySummary.length || trendsMonths} months.
         </p>
         {trendsLoading ? (
-          <p className="section-description">Loading...</p>
+          <LoadingSpinner text="Loading your history..." />
         ) : !hasTrendData ? (
           <div className="dashboard-empty-state">
             <span className="dashboard-empty-icon"><span className="material-symbols-outlined" aria-hidden="true">bar_chart</span></span>
@@ -530,7 +532,7 @@ function FinancialHistory() {
           {error && <p className="form-error">{error}</p>}
 
           {loading && (
-            <p className="section-description">Loading...</p>
+            <LoadingSpinner text="Loading your history..." />
           )}
 
           {!loading && !error && filteredHistory.length === 0 && (
@@ -649,40 +651,7 @@ function FinancialHistory() {
             </p>
           )}
 
-          {totalPages > 1 && (
-            <div className="pagination-row">
-              <button
-                type="button"
-                className="pagination-arrow-btn"
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                disabled={currentPage === 1}
-                aria-label="Previous page"
-              >
-                ‹
-              </button>
-              <div className="pagination-pages">
-                {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
-                  <button
-                    key={pageNumber}
-                    type="button"
-                    className={`pagination-page-btn ${pageNumber === currentPage ? "pagination-page-btn-active" : ""}`}
-                    onClick={() => setPage(pageNumber)}
-                  >
-                    {pageNumber}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="pagination-arrow-btn"
-                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-                disabled={currentPage === totalPages}
-                aria-label="Next page"
-              >
-                ›
-              </button>
-            </div>
-          )}
+          <Pagination currentPage={currentPage} totalPages={totalPages} onChange={setPage} />
         </section>
 
       {showExportReport && (

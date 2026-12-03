@@ -4,13 +4,14 @@ import { Link } from "react-router-dom";
 import { apiRequest } from "../api";
 import { splitFundingSource, getCategoryMeta } from "./CategoryDonutCard";
 import { formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
+import LoadingSpinner from "./LoadingSpinner";
 
 // A quick look at what the selected month's data actually looks like before running the model on
 // it.
 const shortAmount = (amount) =>
   amount >= 1000 ? `RM${(amount / 1000).toFixed(amount >= 10000 ? 0 : 1)}k` : `RM${Math.round(amount)}`;
 
-function AnalysisPreviewPanel({ userId, month }) {
+function AnalysisPreviewPanel({ userId, month, onReadinessChange }) {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingsTarget, setSavingsTarget] = useState(null);
@@ -26,14 +27,26 @@ function AnalysisPreviewPanel({ userId, month }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/month-change pattern
     setLoading(true);
 
-    apiRequest(`/expenses?user_id=${userId}&month=${month}&type=Expense`)
-      .then((data) => setExpenses(data.expenses))
-      .catch(() => setExpenses([]))
+    // Income too, so Monthly Analysis can tell the user what is missing before they press Analyse
+    Promise.all([
+      apiRequest(`/expenses?user_id=${userId}&month=${month}&type=Expense`)
+        .then((data) => data.expenses)
+        .catch(() => []),
+      apiRequest(`/expenses?user_id=${userId}&month=${month}&type=Income`)
+        .then((data) => data.expenses.length)
+        .catch(() => 0)
+    ])
+      .then(([monthExpenses, monthIncomeCount]) => {
+        setExpenses(monthExpenses);
+        onReadinessChange?.({ hasExpenses: monthExpenses.length > 0, hasIncome: monthIncomeCount > 0 });
+      })
       .finally(() => setLoading(false));
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reloads when the user or month changes
   }, [userId, month]);
 
   if (loading) {
-    return <p className="section-description">Loading your spending data...</p>;
+    return <LoadingSpinner text="Loading your spending data..." />;
   }
 
   const categoryTotals = {};
@@ -79,7 +92,7 @@ function AnalysisPreviewPanel({ userId, month }) {
             <span className="material-symbols-outlined" aria-hidden="true">edit_note</span>
             {hasData
               ? "Data from your logged expenses"
-              : "Log some expenses for this month to get an accurate analysis"
+              : "Add this month's expenses to analyse it"
             }
           </li>
         </ul>

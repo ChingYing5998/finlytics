@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { API_BASE } from "../api";
 import { useAuth } from "../context/useAuth";
@@ -45,9 +45,23 @@ const DEFAULT_BENCHMARK = {
 function ModelBenchmarkInfo({ benchmark }) {
   const figures = { ...DEFAULT_BENCHMARK, ...(benchmark || {}) };
   const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+
+  // Tapping anywhere else closes it (phones don't move focus away from the button on a tap, so
+  // onBlur alone never fires there)
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeIfOutside = (event) => {
+      if (boxRef.current && !boxRef.current.contains(event.target)) setOpen(false);
+    };
+
+    document.addEventListener("pointerdown", closeIfOutside);
+    return () => document.removeEventListener("pointerdown", closeIfOutside);
+  }, [open]);
 
   return (
-    <div className={`model-info${open ? " is-open" : ""}`}>
+    <div className={`model-info${open ? " is-open" : ""}`} ref={boxRef}>
       <button
         type="button"
         className="model-info-trigger"

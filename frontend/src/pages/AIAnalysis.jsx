@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../context/useAuth";
@@ -21,6 +22,17 @@ function AIAnalysis() {
     error,
     handleAnalyse
   } = useAIAnalysis();
+
+  // What the selected month has (from the preview panel). Analyse stays off until there is both
+  // income and at least one expense, since an empty month would give a misleading result.
+  const [readiness, setReadiness] = useState(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset while the new month loads
+    setReadiness(null);
+  }, [month]);
+
+  const canAnalyse = readiness !== null && readiness.hasIncome && readiness.hasExpenses;
 
   return (
     <div className="ai-analysis-page">
@@ -49,7 +61,7 @@ function AIAnalysis() {
           logged for {formatMonthLabel(month)}, plus your savings
           goal, and runs them through the spending behaviour model.
         </p>
-        <AnalysisPreviewPanel userId={user.user_id} month={month} />
+        <AnalysisPreviewPanel userId={user.user_id} month={month} onReadinessChange={setReadiness} />
         {result ? (
           <p className="section-description analysed-note">
             <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
@@ -58,14 +70,31 @@ function AIAnalysis() {
           </p>
         ) : (
           <>
-            <p className="section-description">
-              When you&apos;re ready, analyse your {formatMonthLabel(month)} spending.
-            </p>
+            {readiness && !canAnalyse ? (
+              <div className="analysis-missing-data">
+                <p className="analysis-missing-data-title">
+                  <span className="material-symbols-outlined" aria-hidden="true">info</span>
+                  {formatMonthLabel(month)} can&apos;t be analysed yet
+                </p>
+                <ul>
+                  {!readiness.hasIncome && (
+                    <li>No income logged. <Link to="/expenses">Log this month&apos;s income</Link></li>
+                  )}
+                  {!readiness.hasExpenses && (
+                    <li>No expenses logged. <Link to="/expenses">Add this month&apos;s expenses</Link></li>
+                  )}
+                </ul>
+              </div>
+            ) : (
+              <p className="section-description">
+                When you&apos;re ready, analyse your {formatMonthLabel(month)} spending.
+              </p>
+            )}
             <button
               type="button"
               className="predict-button"
               onClick={handleAnalyse}
-              disabled={loading}
+              disabled={loading || !canAnalyse}
             >
               {loading ? "Analysing..." : "Analyse My Spending"}
             </button>

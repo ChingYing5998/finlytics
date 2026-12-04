@@ -78,10 +78,10 @@ function AIAnalysis() {
                 </p>
                 <ul>
                   {!readiness.hasIncome && (
-                    <li>No income logged. <Link to="/expenses">Log this month&apos;s income</Link></li>
+                    <li>No income logged. <Link to={`/expenses?month=${month}&type=Income`}>Log this month&apos;s income</Link></li>
                   )}
                   {!readiness.hasExpenses && (
-                    <li>No expenses logged. <Link to="/expenses">Add this month&apos;s expenses</Link></li>
+                    <li>No expenses logged. <Link to={`/expenses?month=${month}`}>Add this month&apos;s expenses</Link></li>
                   )}
                 </ul>
               </div>
@@ -124,7 +124,7 @@ function AIAnalysis() {
                 automatically every month.
               </p>
             </div>
-            <Link to="/expenses" className="predict-button predict-button--compact analysis-notice-button">
+            <Link to={`/expenses?month=${month}&type=Income`} className="predict-button predict-button--compact analysis-notice-button">
               Log Income
             </Link>
           </section>

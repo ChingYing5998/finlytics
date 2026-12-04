@@ -82,7 +82,9 @@ function Expenses() {
   const [modalState, setModalState] = useState(null);
   const [deletingExpense, setDeletingExpense] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [activeType, setActiveType] = useState("Expense");
+  const [activeType, setActiveType] = useState(
+    searchParams.get("type") === "Income" ? "Income" : "Expense"
+  );
   const [categoryFilter, setCategoryFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [sortBy, setSortBy] = useState("date_desc");

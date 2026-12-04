@@ -21,6 +21,7 @@ from database import (
     create_password_reset,
     get_valid_password_reset,
     mark_password_reset_used,
+    reset_login_attempts,
     update_user_password
 )
 from mailer import send_email
@@ -204,5 +205,8 @@ def reset_password():
     password_hash = generate_password_hash(new_password)
     update_user_password(reset_entry["user_id"], password_hash)
     mark_password_reset_used(token_hash)
+    # The user has proved they own the email, so a lockout from earlier wrong passwords is lifted
+    # and they can log in with the new password straight away.
+    reset_login_attempts(reset_entry["user_id"])
 
     return jsonify({"success": True})

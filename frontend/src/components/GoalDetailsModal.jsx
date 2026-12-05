@@ -146,10 +146,12 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
             </div>
           )}
         </div>
-        <p className="form-hint form-hint-with-icon goal-details-edit-hint">
-          <span className="material-symbols-outlined" aria-hidden="true">info</span>
-          <span>You can change the target, date and monthly amount with Edit on the goal card.</span>
-        </p>
+        {goal.status !== "Completed" && goal.status !== "Closed" && (
+          <p className="form-hint form-hint-with-icon goal-details-edit-hint">
+            <span className="material-symbols-outlined" aria-hidden="true">info</span>
+            <span>You can change the target, date and monthly amount with Edit on the goal card.</span>
+          </p>
+        )}
         <p className="flag-card-label goal-details-history-label">
           Goal Activity
         </p>
@@ -202,14 +204,21 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
           </p>
         )}
 
-        {goal.status !== "Closed" && goal.status !== "Paused" && (
+        {goal.status === "Completed" && (
+          <p className="form-hint form-hint-with-icon">
+            <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            <span>This goal is completed, so it can no longer be edited or receive more money. The money saved in it can still be used to pay for an expense.</span>
+          </p>
+        )}
+
+        {(goal.status === "Active" || !goal.status) && (
           <div className="goal-details-lifecycle-actions">
             <button
               type="button"
               className="predict-button goal-details-add-money"
               onClick={onAddMoney}
             >
-              {goal.status === "Completed" ? "+ Add More Money" : "+ Add Money"}
+              + Add Money
             </button>
           </div>
         )}

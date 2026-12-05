@@ -154,6 +154,11 @@ def edit_goal(goal_id):
     if guard:
         return guard
 
+    # A finished goal (Completed or Closed) is kept as a record and can no longer be edited
+    current = get_savings_goal_by_id(goal_id, user_id)
+    if current and current.get("status") in ("Completed", "Closed"):
+        return jsonify({"error": "This goal is finished, so it can no longer be edited."}), 400
+
     try:
         (
             name, icon, target_amount, target_date,
@@ -336,6 +341,10 @@ def contribute(goal_id):
     # A paused goal takes no money until it is resumed
     if goal.get("status") == "Paused":
         return jsonify({"error": "This goal is paused. Resume it to add money."}), 400
+
+    # A finished goal takes no more money
+    if goal.get("status") in ("Completed", "Closed"):
+        return jsonify({"error": "This goal is finished, so no more money can be added."}), 400
 
     contribution_date = data.get("date") or date.today().strftime("%Y-%m-%d")
 

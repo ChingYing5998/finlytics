@@ -488,7 +488,8 @@ function SavingsGoals() {
                     )}
 
                     <div className="savings-goal-secondary-actions">
-                      {goal.status !== "Closed" && (
+                      {/* A finished goal (Completed or Closed) can no longer be edited */}
+                      {goal.status !== "Closed" && goal.status !== "Completed" && (
                         <button
                           type="button"
                           className="text-button"
@@ -566,16 +567,6 @@ function SavingsGoals() {
                                   Close Goal
                                 </button>
                               </>
-                            )}
-
-                            {goal.status === "Completed" && (
-                              <button
-                                type="button"
-                                onClick={() => { setContributingGoal(goal); closeMenu(); }}
-                              >
-                                <span className="material-symbols-outlined" aria-hidden="true">add_circle</span>
-                                Add More Money
-                              </button>
                             )}
 
                             <button

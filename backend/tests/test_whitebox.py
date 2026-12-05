@@ -514,6 +514,10 @@ def test_sg_contribute(client, record, user, unverified):
     goal_id = new_goal(client, user).get_json()["goal_id"]
     paused_id = new_goal(client, user, name="Paused goal").get_json()["goal_id"]
     client.put(f"/savings-goals/{paused_id}/pause", json={"user_id": user})
+    done_id = new_goal(client, user, name="Finished goal", target_amount=100).get_json()["goal_id"]
+    client.post(f"/savings-goals/{done_id}/contribute", json={"user_id": user, "amount": 100})
+    client.post(f"/savings-goals/{done_id}/finish",
+                json={"user_id": user, "status": "Completed", "resolution": "keep"})
     cases = [
         ("WB-SG-09", "no body", "Empty body", goal_id, {}, 400, "No contribution data"),
         ("WB-SG-10", "user_id missing", "No user_id", goal_id, {"amount": 50}, 400,
@@ -530,6 +534,8 @@ def test_sg_contribute(client, record, user, unverified):
          400, "paused"),
         ("WB-SG-16", "valid contribution", "Active goal, RM50", goal_id,
          {"user_id": user, "amount": 50}, 200, "success"),
+        ("WB-SG-17", "goal finished", "Completed goal, RM50", done_id,
+         {"user_id": user, "amount": 50}, 400, "finished"),
     ]
     for case_id, path, test_input, gid, payload, code, text in cases:
         check(record, case_id, SG, "contribute", path, test_input,

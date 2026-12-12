@@ -92,8 +92,8 @@ export function AIAnalysisProvider({ children }) {
   // ==========================================================
   // Analyse My Spending
   // ==========================================================
-  // Pulls the month's real Income/Expense transactions plus the user's saved savings goal - the
-  // backend aggregates them into the same input the model expects.
+  // Pulls the month's real Income/Expense transactions plus the user's saved savings goal 
+  // the backend aggregates them into the same input the model expects.
 
   const handleAnalyse = async () => {
     await runPrediction("/analyse", { month });

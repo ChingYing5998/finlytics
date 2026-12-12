@@ -144,8 +144,7 @@ def run_due_reminders(now=None):
         if cursor.fetchone():
             continue  # they've already logged something - no reminder needed
 
-        # Claim today's reminder first, so two checks running at the same time can't both email
-        # the same user.
+        # Claim today's reminder first, so two checks running at the same time can't both email the same user.
         cursor.execute("""
             UPDATE user_preferences SET last_reminded_on = ?
             WHERE user_id = ? AND (last_reminded_on IS NULL OR last_reminded_on != ?)
@@ -159,8 +158,7 @@ def run_due_reminders(now=None):
             sent += 1
             print(f"[reminders] Sent a reminder email to {pref['email']}", flush=True)
         else:
-            # Sending failed (e.g. SMTP problem) - give today back so the next check tries again
-            # instead of skipping the user all day.
+            # Sending failed -> give today back so the next check tries again instead of skipping the user all day.
             cursor.execute("""
                 UPDATE user_preferences SET last_reminded_on = ?
                 WHERE user_id = ?

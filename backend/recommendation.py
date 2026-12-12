@@ -403,49 +403,39 @@ def generate_recommendations(
             "setting a structured monthly budget."
         )
     }
-
     if spending_behaviour in closing_messages:
         add_recommendation(
             closing_messages[spending_behaviour]
         )
 
     # ======================================================
-    # Rule-Mapping: prioritise the recommendation tied to the
-    # single most influential SHAP feature
+    # Rule-Mapping: prioritise the recommendation tied to the single most influential SHAP feature
     # ======================================================
-    # This is the explicit SHAP -> threshold rule -> recommendation link: whichever recommendation
-    # above addresses the feature with the largest |SHAP value| is surfaced first and annotated,
-    # rather than SHAP and the recommendation engine staying two unconnected outputs.
+    # This is the explicit SHAP -> threshold rule -> recommendation link.
 
     top_feature = get_top_shap_feature(shap_explanation)
-
     if top_feature:
         prioritised = [
             item for item in scored_recommendations
             if item["driver"] == top_feature
         ]
-
         if prioritised:
             rest = [
                 item for item in scored_recommendations
                 if item["driver"] != top_feature
             ]
-
             for item in prioritised:
                 item["text"] += " This was the strongest factor in your classification."
-
             scored_recommendations = prioritised + rest
 
     # ------------------------------------------------------
     # Remove duplicate recommendations
     # ------------------------------------------------------
-
     recommendations = list(
         dict.fromkeys(
             item["text"] for item in scored_recommendations
         )
     )
-
     return recommendations
 
 

@@ -32,13 +32,11 @@ load_dotenv()
 
 auth_bp = Blueprint("auth", __name__)
 
-# After this many wrong passwords in a row, the account is locked for LOCKOUT_MINUTES rather than
-# immediately.
+# After this many wrong passwords in a row, the account is locked for LOCKOUT_MINUTES rather than immediately.
 FAILED_LOGIN_LOCKOUT_THRESHOLD = 3
 LOCKOUT_MINUTES = 15
 
-# The OAuth Client ID from Google Cloud Console (console.cloud.google.com -> APIs & Services ->
-# Credentials).
+# The OAuth Client ID from Google Cloud Console (console.cloud.google.com -> APIs & Services -> Credentials).
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
 
 
@@ -259,21 +257,17 @@ def login():
                 )
             }), 401
 
-        # No account with this email - same generic wording, just without an attempt count, so a
-        # wrong password on an unknown email can't be told apart from one on a real account by
-        # whether a count is present.
+        # No account with this email exists, so we don't increment any counters or lock anything out -> just return the generic error.
         return jsonify({
             "error": "Invalid email or password."
         }), 401
 
-    # Password is correct at this point - reset the failed-attempt counter regardless of what
-    # happens next (verification check below), so an unverified account doesn't slowly get locked
-    # out just from someone correctly re-entering a password it can't use yet anyway.
+    # Password is correct at this point -> reset the failed-attempt counter regardless of what happens next (verification check below), 
+    # so an unverified account doesn't slowly get locked out just from someone correctly re-entering a password it can't use yet anyway.
     reset_login_attempts(user["user_id"])
 
-    # Checked only now, so a wrong password on an unverified account still just gets the generic
-    # "Invalid email or password" above, rather than leaking verification status to someone who
-    # doesn't actually know the password.
+    # email verified check is after the password check so that a malicious actor can't probe for unverified accounts 
+    # by trying to log in with random passwords and seeing if they get the "verify your email" message.
     if not user["email_verified"]:
         return jsonify({
             "error": (

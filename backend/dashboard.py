@@ -4,9 +4,7 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
-
 from database import (
     get_latest_assessment,
     list_expenses,
@@ -24,15 +22,12 @@ from database import (
 )
 from recommendation import get_top_shap_feature
 
-
 dashboard_bp = Blueprint("dashboard", __name__)
-
 
 # ==========================================================
 # Dashboard Summary
 # ==========================================================
-# Income comes from the month's real Income transactions and desired savings from the user's saved
-# savings goal.
+# Income comes from the month's real Income transactions and desired savings from the user's saved savings goal.
 
 @dashboard_bp.route("/dashboard", methods=["GET"])
 def dashboard():
@@ -140,8 +135,7 @@ def dashboard():
         "goal_contributions": goal_contributions,
         "saved_to_goals": saved_to_goals,
         "remaining": remaining,
-        # Money carried in from all earlier months that is not in a savings goal (the opening
-        # balance).
+        # Money carried in from all earlier months that is not in a savings goal (the opening balance).
         "previous_month": previous_month,
         "carried_over_balance": max(opening_balance, 0),
         "opening_balance": opening_balance,

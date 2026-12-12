@@ -7,12 +7,9 @@ import hashlib
 import os
 import secrets
 from datetime import datetime, timedelta
-
 from dotenv import load_dotenv
 from flask import Blueprint, request, jsonify
-
 load_dotenv()
-
 from database import (
     get_valid_email_verification,
     mark_email_verification_used,
@@ -22,7 +19,6 @@ from database import (
     get_user_by_email
 )
 from mailer import send_email
-
 
 email_verification_bp = Blueprint("email_verification", __name__)
 

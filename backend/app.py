@@ -63,11 +63,8 @@ from reminders import reminders_bp, ensure_reminder_columns, start_reminder_thre
 # ==========================================================
 
 app = Flask(__name__)
-
 CORS(app)
-
 create_tables()
-
 app.register_blueprint(auth_bp)
 app.register_blueprint(expenses_bp)
 app.register_blueprint(dashboard_bp)
@@ -159,8 +156,7 @@ shap_background = joblib.load(SHAP_BACKGROUND_PATH)
 # ==========================================================
 explainer = ExactShapExplainer(model.predict_proba, shap_background)
 
-# for testing: Draw one throw-away waterfall plot, so loading the plotting libraries  
-# happens at start-up instead of during the first user's prediction.
+# for testing: Draw one throw-away waterfall plot, so loading the plotting libraries happens at start-up instead of during the first user's prediction.
 try:
     shap_waterfall_png([0.1, -0.05, 0.02], 0.3, [10, 70, 60], ["a", "b", "c"])
 except Exception as error:
@@ -176,8 +172,6 @@ except Exception as error:
 # of the user (one extra model call).
 STABILITY_CHECK = os.environ.get("STABILITY_CHECK", "1") != "0"
 
-# Preprocessed (labelled) dataset saved by the notebook. Older runs saved it as
-# 01_clustered_dataset.csv, which is used if the new file is not there yet.
 PREPROCESSED_DATASET_PATH = next(
     (
         path for path in (
@@ -200,9 +194,7 @@ MODEL_PERFORMANCE = load_deployed_benchmark(
     os.path.join(BASE_DIR, "results")
 )
 
-# Model benchmark shown to the user as a static banner: the deployed model's offline results on
-# the labelled users (measured above - the same CPU result as the notebook's "Deployed TabPFN -
-# Train vs Test" cell), with the notebook's saved figures as a fallback.
+# Model benchmark shown to the user as a static banner -> the deployed model's offline results on the labelled users
 NOTEBOOK_PERFORMANCE = load_model_performance(os.path.join(BASE_DIR, "results"))
 
 _benchmark_source = MODEL_PERFORMANCE or NOTEBOOK_PERFORMANCE or {}
@@ -236,7 +228,6 @@ report.MODEL_BENCHMARK = MODEL_BENCHMARK
 # Model Performance Route
 # ==========================================================
 # GET /model-performance shows the test accuracy measured when the backend started.
-
 @app.route(
     "/model-performance",
     methods=["GET"]
@@ -348,15 +339,13 @@ def run_prediction_pipeline(data):
                     user_shap_values[i]
                 )
 
-        # SHAP waterfall plot for the web page - the same shap.waterfall_plot as the notebook:
-        # from the base value (the model's average probability for this category) to this
-        # prediction's probability.
+        # SHAP waterfall plot for the web page
+        # from the base value (the model's average probability for this category) to prediction's probability.
         plotted_ratios = waterfall_display_values(
             np.asarray(processed_data, dtype=float).reshape(-1) * 100
         )
 
-        # Same order as the plot: Savings_Rate, Expense_Ratio, Essential_Spending_Ratio - the page
-        # shows these exact numbers.
+        # Same order as the plot: Savings_Rate, Expense_Ratio, Essential_Spending_Ratio 
         shap_feature_values = dict(zip(
             ["Savings_Rate", "Expense_Ratio", "Essential_Spending_Ratio"],
             plotted_ratios.tolist()
@@ -527,10 +516,8 @@ def split_commitment_categories(miscellaneous_breakdown):
 # ==========================================================
 # Spending Behaviour Analysis From Real Transactions
 # ==========================================================
-# Aggregates the user's own Income/Expense transactions for a month (plus their saved savings goal
-# as Desired_Savings) into the same shaped input /predict expects, then runs the same pipeline -
-# so the model, SHAP explainer and recommendation engine never see a difference between manual and
-# real data.
+# Aggregates the user's own Income/Expense transactions for a month into the same shaped input /predict expects, then runs the same pipeline
+# so the model, SHAP explainer and recommendation engine never see a difference between manual and real data.
 @app.route("/analyse", methods=["POST"])
 def analyse():
     try:

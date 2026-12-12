@@ -154,7 +154,8 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
 
 
 def stability_check(model, user_features, predicted_class):
-    """Prediction stability (sensitivity analysis): the user's ratios are changed by up to +/-STABILITY_CHANGE to make STABILITY_VERSIONS versions, the model predicts them, and stability is the share of versions that keep the same category as the user's prediction."""
+    """Prediction stability (sensitivity analysis): the user's ratios are changed by up to +/-STABILITY_CHANGE to make STABILITY_VERSIONS versions, 
+    the model predicts them, and stability is the share of versions that keep the same category as the user's prediction."""
 
     import numpy as np
     import torch

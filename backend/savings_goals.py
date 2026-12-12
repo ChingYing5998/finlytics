@@ -349,7 +349,7 @@ def contribute(goal_id):
     contribution_date = data.get("date") or date.today().strftime("%Y-%m-%d")
 
     # 'Initial' is only ever set by create_goal() recording savings the user already had before
-    # creating the goal - anything else from a client is a regular top-up.
+    # creating the goal -> anything else from a client is a regular top-up.
     contribution_type = "Initial" if data.get("type") == "Initial" else "Manual"
     add_goal_contribution(user_id, goal_id, amount, contribution_date, contribution_type)
 

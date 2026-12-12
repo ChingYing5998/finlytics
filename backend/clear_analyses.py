@@ -2,10 +2,6 @@
 # clear_analyses.py
 # Clear the Spending Analysis History (e.g. before UAT)
 # ==========================================================
-# Deletes every saved analysis - predictions, their SHAP values, recommendations and the amounts
-# each analysis used (financial_data) - and keeps everything else: users, categories, expenses,
-# budgets, savings goals, the savings target, recurring income and settings.
-# Usage: python clear_analyses.py [user_id]  (a backup is saved first)
 
 import os
 import shutil

@@ -47,9 +47,8 @@ def create_starting_savings_goals(user_id, goal_types, monthly_savings_target):
         for goal in get_savings_goals(user_id)
     }
 
-    # Equal split rounded to the sen; the last goal takes the leftover sen so the goals add up to
-    # the target exactly (RM2,000 between six goals: five get RM333.33 and the last RM333.35, not
-    # RM1,999.98).
+    # Equal split rounded to the sen; the last goal takes the leftover sen so the goals add up to the target exactly 
+    # (EXP -> RM2,000 between six goals: five get RM333.33 and the last RM333.35, not RM1,999.98).
     base_amount = round(monthly_savings_target / len(names), 2)
     amounts = [base_amount] * len(names)
     amounts[-1] = round(monthly_savings_target - base_amount * (len(names) - 1), 2)

@@ -452,10 +452,8 @@ function RecommendationsBody({
       .map(buildFeatureCard)
   ];
 
-  // Showing every flagged category as a full card gets overwhelming once more than a few are above
-  // range.
+  // Showing every flagged category as a full card gets overwhelming once more than a few are above range.
   const CARD_LIMIT = 3;
-
   const cardTier = (card) => {
     if (card.isTopShapDriver) return 0;
     if (card.flagged) return 1;
@@ -466,11 +464,9 @@ function RecommendationsBody({
     const tierDiff = cardTier(a) - cardTier(b);
     return tierDiff !== 0 ? tierDiff : b.excess - a.excess;
   });
-
   const recommendationCards = sortedRecommendationCards.slice(0, CARD_LIMIT);
 
-  // Several cards can address the top SHAP feature (e.g. two essential categories); only the
-  // highest-priority one gets the label.
+  // Several cards can address the top SHAP feature only the  highest-priority one gets the label.
   const topPriorityKey = sortedRecommendationCards.find((card) => card.isTopShapDriver)?.key;
 
   // Flagged categories bumped out of the top cards still need to be visible somewhere on this

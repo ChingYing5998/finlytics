@@ -181,7 +181,7 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
       : formatPercent(result.features[feature] ?? 0);
   };
 
-  // Plain-language reading of the SHAP values: the model's starting point (average probability),
+  // Plain-language reading of the SHAP values -> the model's starting point (average probability),
   // where this user ended up, and each ratio's push in everyday words, biggest effect first.
   const predictedProbability = result.probabilities?.[result.spending_behaviour] ?? null;
   const shapTotal = shapEntries.reduce((sum, [, value]) => sum + value, 0);

@@ -1,8 +1,6 @@
-# Finlytics
+# Intelligence-Based Personal Finance Management System for Spending Behaviour Analysis and Personalised Financial Recommendations
 
-**FYP Title: Developing an Intelligence-Based Personal Finance Management System for Spending Behaviour Analysis and Personalised Financial Recommendations**
-
-Final Year Project by Chong Ching Ying (TP070004), B.Sc. (Hons) Computer Science (Data Analytics), Asia Pacific University of Technology & Innovation.
+Final Year Project prototype.
 
 Finlytics is a web application that lets users record their income and expenses, set budgets and savings goals, and analyse their monthly spending. A pre-trained TabPFN v3 model classifies each month as **Healthy**, **Moderate** or **Unhealthy** spending behaviour, SHAP explains the result, and the system gives personalised recommendations and a suggested financial plan.
 

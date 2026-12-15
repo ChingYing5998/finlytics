@@ -9,13 +9,9 @@ import threading
 import time
 from datetime import datetime, timedelta
 
-from flask import Blueprint, request, jsonify
-
 from database import get_connection
 from mailer import send_email, is_configured
 
-
-reminders_bp = Blueprint("reminders", __name__)
 
 # Reminder times are the user's local time - the server itself may run in UTC, so "now" is worked out in this time zone.
 REMINDER_TIMEZONE = os.environ.get("REMINDER_TIMEZONE", "Asia/Kuala_Lumpur")
@@ -181,15 +177,3 @@ def start_reminder_thread():
             time.sleep(CHECK_EVERY_SECONDS)
 
     threading.Thread(target=loop, daemon=True, name="reminders").start()
-
-
-# For an external scheduler (e.g. cron-job.org every 15 minutes) on hosts that sleep when idle -
-# each call wakes the server and sends whatever is due.
-@reminders_bp.route("/reminders/run", methods=["GET", "POST"])
-def run_reminders_route():
-    expected_key = os.environ.get("REMINDER_CRON_KEY")
-
-    if not expected_key or request.args.get("key") != expected_key:
-        return jsonify({"error": "Not allowed."}), 403
-
-    return jsonify({"success": True, "sent": run_due_reminders()})

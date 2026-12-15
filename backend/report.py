@@ -22,7 +22,6 @@ from database import (
     get_connection, get_user_by_id, get_assessment_detail,
     get_budgets, list_expenses, split_expense_by_funding_source
 )
-from preprocessing import compute_financial_profile
 from history import _build_assessment_payload
 
 
@@ -56,10 +55,6 @@ BORDER = colors.HexColor("#E5E7EB")
 
 styles = getSampleStyleSheet()
 
-STYLE_META = ParagraphStyle(
-    "Meta", parent=styles["Normal"], fontName="Helvetica",
-    fontSize=9, textColor=TEXT_BODY, leading=14
-)
 STYLE_SECTION = ParagraphStyle(
     "Section", parent=styles["Normal"], fontName="Helvetica-Bold",
     fontSize=13, leading=17, textColor=TEXT_HEAD, spaceBefore=22, spaceAfter=8,
@@ -69,10 +64,6 @@ STYLE_STAT_LABEL = ParagraphStyle(
     "StatLabel", parent=styles["Normal"], fontName="Helvetica",
     fontSize=9, leading=20, textColor=TEXT_MUTED
 )
-STYLE_STAT_VALUE = ParagraphStyle(
-    "StatValue", parent=styles["Normal"], fontName="Helvetica-Bold",
-    fontSize=14, leading=18, textColor=TEXT_HEAD, spaceAfter=10
-)
 STYLE_BODY = ParagraphStyle(
     "Body", parent=styles["Normal"], fontName="Helvetica",
     fontSize=9.5, textColor=TEXT_BODY, leading=14
@@ -81,10 +72,6 @@ STYLE_MONTH_HEADING = ParagraphStyle(
     "MonthHeading", parent=styles["Normal"], fontName="Helvetica-Bold",
     fontSize=10.5, leading=14, textColor=TEXT_HEAD, spaceBefore=10, spaceAfter=4,
     keepWithNext=1
-)
-STYLE_REC_TITLE = ParagraphStyle(
-    "RecTitle", parent=styles["Normal"], fontName="Helvetica-Bold",
-    fontSize=9.5, leading=13, textColor=ACCENT, spaceBefore=6
 )
 
 
@@ -377,10 +364,6 @@ SHAP_LABELS = {
     "Essential_Spending_Ratio": "Spending on Needs"
 }
 
-STYLE_RESULT = ParagraphStyle(
-    "Result", parent=styles["Normal"], fontName="Helvetica",
-    fontSize=10.5, leading=15, textColor=TEXT_HEAD
-)
 STYLE_SUBHEADING = ParagraphStyle(
     "SubHeading", parent=styles["Normal"], fontName="Helvetica-Bold",
     fontSize=10, leading=14, textColor=TEXT_HEAD, spaceBefore=10, spaceAfter=3,
@@ -1451,8 +1434,6 @@ def _financial_plan_elements(payload, heading=None):
     categories = plan.get("categories") or []
     savings = plan.get("savings") or {}
     features = payload.get("features") or {}
-    income = features.get("Income") or 0
-    ranges = payload.get("feature_ranges") or {}
     elements = [_heading("Suggested Financial Plan", heading)]
     reducible = [item for item in categories if item.get("status") == "Reduce"]
 

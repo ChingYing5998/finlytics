@@ -326,40 +326,6 @@ def financial_history_detail(prediction_id):
 
 
 # ==========================================================
-# Whatever Was Analysed For A Given Month
-# ==========================================================
-# AI Analysis's month picker uses this to load an already-saved analysis the moment the user switches months, rather than only ever showing "Analyse My Spending"'s result for whichever
-# month happened to be selected when they last clicked it.
-
-@history_bp.route("/assessment-for-month", methods=["GET"])
-def assessment_for_month():
-    user_id = request.args.get("user_id", type=int)
-
-    if not user_id:
-        return jsonify({"error": "user_id is required."}), 400
-
-    month = request.args.get("month")
-
-    if not month:
-        return jsonify({"error": "month is required."}), 400
-
-    prediction_id = get_prediction_id_for_month(user_id, month)
-
-    if not prediction_id:
-        return jsonify({"success": True, "found": False})
-
-    detail = get_assessment_detail(user_id, prediction_id)
-
-    if not detail:
-        return jsonify({"success": True, "found": False})
-
-    payload = _build_assessment_payload(user_id, detail)
-    payload["found"] = True
-
-    return jsonify(payload)
-
-
-# ==========================================================
 # Compare Two Periods
 # ==========================================================
 # Financial History's "Compare Periods" card.

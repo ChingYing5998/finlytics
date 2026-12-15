@@ -8,7 +8,6 @@ import csv
 import io
 import traceback
 import zipfile
-from datetime import date
 from flask import Blueprint, request, jsonify, send_file
 from database import (
     get_connection,

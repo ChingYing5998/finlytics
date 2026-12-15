@@ -59,7 +59,7 @@ models_copy/
 logs_copy/
 
 
-# Backups made by backend/clear_analyses.py
+# Database backups
 finance_backup_*.db
 
 # Local database copies and env files (never commit)
@@ -69,3 +69,7 @@ database codespace/
 # White-box test outputs
 backend/tests/whitebox_results.json
 backend/coverage.json
+
+# CatBoost training logs (created when the notebook runs)
+logs/
+catboost_info/

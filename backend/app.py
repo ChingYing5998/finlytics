@@ -55,7 +55,7 @@ from savings_goals import savings_goals_bp
 from notifications import notifications_bp
 from export import export_bp
 from report import report_bp
-from reminders import reminders_bp, ensure_reminder_columns, start_reminder_thread
+from reminders import ensure_reminder_columns, start_reminder_thread
 
 
 # ==========================================================
@@ -79,7 +79,6 @@ app.register_blueprint(savings_goals_bp)
 app.register_blueprint(notifications_bp)
 app.register_blueprint(export_bp)
 app.register_blueprint(report_bp)
-app.register_blueprint(reminders_bp)
 
 # Reminder emails: make sure the column exists, then check every 5 minutes in the background.
 ensure_reminder_columns()

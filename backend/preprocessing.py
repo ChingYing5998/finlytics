@@ -171,13 +171,3 @@ def build_model_input(profile):
         ]],
         dtype=np.float32
     )
-
-
-# ==========================================================
-# Preprocess User Data
-# ==========================================================
-
-def preprocess_user_data(data):
-    profile = compute_financial_profile(data)
-
-    return build_model_input(profile)

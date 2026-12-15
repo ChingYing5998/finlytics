@@ -13,7 +13,7 @@ Finlytics is a web application that lets users record their income and expenses,
 | `results/` | Result tables saved by the notebook (the backend reads `06_deployed_model_benchmark.csv`) |
 | `figures/` | Charts saved by the notebook (EDA, clustering, confusion matrices, SHAP) |
 | `backend/` | Flask backend (REST API, SQLite database, prediction, SHAP, recommendations, PDF and CSV export) |
-| `backend/tests/` | White-box tests (pytest) and their results |
+| `backend/tests/` | White-box tests (pytest) and the function coverage script |
 | `frontend/` | React website (Vite) |
 | `.devcontainer/` | Setup and start scripts for running the system in GitHub Codespaces |
 
@@ -69,7 +69,17 @@ Optional: create `backend/.env` with `MAIL_USERNAME` and `MAIL_PASSWORD` (Gmail 
 
 ## Running the tests
 
+Install the test packages once, then run the tests from `backend/`:
+
 ```
+pip install pytest pytest-cov
 cd backend
 python -m pytest tests -v
+```
+
+To see the line and branch coverage of each tested function:
+
+```
+python -m pytest tests -v --cov=. --cov-branch --cov-report=json
+python tests/function_coverage.py
 ```

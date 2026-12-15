@@ -711,7 +711,7 @@ def _recommendation_cards(payload):
             )
             why = (
                 "This is a large enough share of your income to flag, although there's no usual range "
-                f"to compare this category against."
+                "to compare this category against."
             )
 
         footer = None

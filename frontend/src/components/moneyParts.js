@@ -1,5 +1,4 @@
-// The parts of "Where Your Money Goes" (needs, wants, other, saving, left over), shared by
-// MoneyBreakdown and Compare Months.
+// The parts of "Where Your Money Goes" (needs, wants, other, saving, left over), shared by MoneyBreakdown and Compare Months.
 
 export const MONEY_PARTS = [
   { key: "needs", label: "Needs", className: "money-part-needs" },

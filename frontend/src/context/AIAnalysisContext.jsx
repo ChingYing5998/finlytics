@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-
 import { apiRequest } from "../api";
 import { useAuth } from "./useAuth";
 import { AIAnalysisContext } from "./aiAnalysisContextValue";
 
-// Date/toISOString converts to UTC, which can land on the wrong side of a month boundary in any
-// timezone ahead or behind UTC.
+// Date/toISOString converts to UTC, which can land on the wrong side of a month boundary in any timezone ahead or behind UTC.
 const currentMonth = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -46,10 +44,7 @@ export function AIAnalysisProvider({ children }) {
   // ==========================================================
   // New Month -> Clear The Result
   // ==========================================================
-  // Only a result from pressing Analyse is shown, so it always uses the user's latest data. Past
-  // analyses are in Financial History. (The page also starts empty each time it is opened, as
-  // this provider only wraps Monthly Analysis.)
-
+  // Only a result from pressing Analyse is shown, so it always uses the user's latest data. Past analyses are in Financial History.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the result when the month changes
     setResult(null);
@@ -92,8 +87,7 @@ export function AIAnalysisProvider({ children }) {
   // ==========================================================
   // Analyse My Spending
   // ==========================================================
-  // Pulls the month's real Income/Expense transactions plus the user's saved savings goal 
-  // the backend aggregates them into the same input the model expects.
+  // Pulls the month's real Income/Expense transactions plus the user's saved savings goal the backend aggregates them into the same input the model expects.
 
   const handleAnalyse = async () => {
     await runPrediction("/analyse", { month });

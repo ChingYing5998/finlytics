@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { apiRequest } from "../api";
 
 const formatCurrency = (amount) =>
@@ -8,8 +7,7 @@ const formatCurrency = (amount) =>
     maximumFractionDigits: 2
   })}`;
 
-// Only ever opened for closing a goal before it's reached its target (a reached goal is marked
-// Completed automatically, with nothing to settle).
+// Only ever opened for closing a goal before it's reached its target (a reached goal is marked Completed automatically, with nothing to settle).
 function FinishGoalModal({ userId, goal, otherGoals, onClose, onSaved }) {
   const [resolution, setResolution] = useState("keep");
   const [transferToGoalId, setTransferToGoalId] = useState("");

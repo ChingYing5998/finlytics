@@ -1,33 +1,24 @@
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 const daysInMonth = (year, month) => new Date(year, month, 0).getDate();
-
 // Monday = 0 ... Sunday = 6, to match the Mon-first weekday header.
 const mondayIndex = (jsDay) => (jsDay + 6) % 7;
-
 const pad2 = (n) => String(n).padStart(2, "0");
-
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 // How much of one expense came out of this month's income vs money already saved in a goal.
 const splitFunding = (expense) => {
   const amount = expense.amount;
-
   if (expense.funded_by_goal_id) {
     const funded = expense.funded_amount != null ? expense.funded_amount : amount;
     const incomeFunded = Math.max(amount - funded, 0);
-
     return incomeFunded;
   }
-
   return amount;
 };
 
-// Classifies each day's total spend into a flat amount tier, shown as a small coloured dot under the
-// date (the amount itself shows on hover and in the day panel); "none" days have no dot.
+// Classifies each day's total spend into a flat amount tier, shown as a small coloured dot under the date (the amount itself shows on hover and in the day panel); "none" days have no dot.
 function getDayTotals(monthStr, expenses) {
   const byDate = {};
 

@@ -5,9 +5,7 @@
 
 import json
 import os
-
 from flask import Blueprint, request, jsonify
-
 from database import (
     get_miscellaneous_breakdown_for_ml,
     get_assessment_history,
@@ -31,10 +29,7 @@ from recommendation import (
     feature_ranges
 )
 
-
 history_bp = Blueprint("history", __name__)
-
-
 @history_bp.route("/financial-history", methods=["GET"])
 def financial_history():
     user_id = request.args.get("user_id", type=int)
@@ -54,9 +49,7 @@ def financial_history():
 # ==========================================================
 # Monthly Trends (Income vs Expenses, Savings, Spending by Category)
 # ==========================================================
-# Built from real expense/income data over time, independent of whether an AI Spending Analysis
-# was ever run for those months.
-
+# Built from real expense/income data over time, independent of whether an Monthly Spending Analysis was ever run for those months.
 @history_bp.route("/financial-trends", methods=["GET"])
 def financial_trends():
     user_id = request.args.get("user_id", type=int)
@@ -78,10 +71,7 @@ def financial_trends():
 # ==========================================================
 # Progress Over Time (Dashboard "Your Progress" section)
 # ==========================================================
-# For each month: the savings rate the analysis would use (savings target, capped at what was left
-# after spending, divided by income) and the result of the Monthly Analysis run for that month, if
-# any.
-
+# For each month: the savings rate the analysis would use (savings target, capped at what was left after spending, divided by income) and the result of the Monthly Analysis run for that month, if any.
 _RESULTS_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "results"
@@ -148,8 +138,7 @@ def financial_progress():
         income = entry["income"] or 0
         spending = entry["total_expenses"] or 0
 
-        # The target saved with that month's analysis, or today's target for months that were
-        # never analysed.
+        # The target saved with that month's analysis, or today's target for months that were never analysed.
         target = (
             assessment["Desired_Savings"]
             if assessment and assessment.get("Desired_Savings") is not None
@@ -179,8 +168,7 @@ def financial_progress():
 # ==========================================================
 # Rebuild The Recommendations View For One Past Assessment
 # ==========================================================
-# Shared by the "view one past assessment" route and "load whatever was analysed for this month"
-# route below.
+# Shared by the "view one past assessment" route and "load whatever was analysed for this month" route below.
 
 # The categories behind "Other spending" for a saved Monthly Analysis (with each one's Essential /
 # Discretionary type), so the plan treats them the same as the live page.
@@ -219,8 +207,7 @@ def _build_assessment_payload(user_id, detail):
         "Loan_Repayment": detail["Loan_Repayment"] or 0
     })
 
-    # savings_goals/savings_funded_categories reflect the user's CURRENT goals, not a historical
-    # snapshot (goal state was never recorded at analysis time).
+    # savings_goals/savings_funded_categories reflect the user's CURRENT goals, not a historical snapshot (goal state was never recorded at analysis time).
     savings_goals = get_savings_goals(user_id)
     spending_plan = build_spending_plan(profile, _other_spending_breakdown(user_id, detail, profile))
     spending_plan["categories"] = attach_savings_goals(
@@ -244,9 +231,8 @@ def _build_assessment_payload(user_id, detail):
         if has_shap else ""
     )
 
-    # SHAP waterfall plot redrawn from the stored SHAP values (the model isn't re-run): exact SHAP
-    # values add up to the predicted probability, so the base value is that probability minus
-    # their sum.
+    # SHAP waterfall plot redrawn from the stored SHAP values (the model isn't re-run): exact SHAP values add up to the predicted probability, 
+    # so the base value is that probability minus their sum.
     shap_waterfall = None
 
     # The ratios exactly as the plot shows them (see shap_utils.py)
@@ -322,8 +308,7 @@ def _build_assessment_payload(user_id, detail):
 # ==========================================================
 # Detail For One Past Assessment
 # ==========================================================
-# Rebuilds the same recommendation view a live analysis produces, from the financial data and SHAP
-# values recorded at the time.
+# Rebuilds the same recommendation view a live analysis produces, from the financial data and SHAP values recorded at the time.
 
 @history_bp.route("/financial-history/<int:prediction_id>", methods=["GET"])
 def financial_history_detail(prediction_id):
@@ -343,8 +328,7 @@ def financial_history_detail(prediction_id):
 # ==========================================================
 # Whatever Was Analysed For A Given Month
 # ==========================================================
-# AI Analysis's month picker uses this to load an already-saved analysis the moment the user
-# switches months, rather than only ever showing "Analyse My Spending"'s result for whichever
+# AI Analysis's month picker uses this to load an already-saved analysis the moment the user switches months, rather than only ever showing "Analyse My Spending"'s result for whichever
 # month happened to be selected when they last clicked it.
 
 @history_bp.route("/assessment-for-month", methods=["GET"])
@@ -410,8 +394,7 @@ def _build_compare_period(user_id, month):
     income = profile["Income"]
     wants = profile["Entertainment"] + profile["Eating_Out"]
 
-    # Unnecessary spending: each want above what's typical for this income (the dataset's Q75 for
-    # entertainment, eating out and other spending), the same measure the recommendations show.
+    # Unnecessary spending: each want above what's typical for this income (the dataset's Q75 for entertainment, eating out and other spending), the same measure the recommendations show.
     from recommendation import commitment_references
     misc_q75 = commitment_references()["Miscellaneous"]["q75"]
     unnecessary = (
@@ -432,8 +415,7 @@ def _build_compare_period(user_id, month):
         "needs": profile["Essential_Spending"],
         "wants": wants,
         "other": profile["Miscellaneous"],
-        # What could actually be saved (the target, capped at what was left after spending), the
-        # same savings the analysis used.
+        # What could actually be saved (the target, capped at what was left after spending), the same savings the analysis used.
         "saving": profile.get("Affordable_Savings", profile["Desired_Savings"]),
         "unnecessary_spending": unnecessary
     }

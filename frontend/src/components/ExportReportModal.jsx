@@ -1,10 +1,8 @@
 import { useState } from "react";
-
 import { API_BASE } from "../api";
 import CalendarField from "./CalendarField";
 
-// The PDF report offered here. A spending analysis is exported on its own instead, from its page
-// in Financial History (Export PDF), so it isn't repeated in this pop-up.
+// The PDF report offered here. A spending analysis is exported on its own instead, from its page in Financial History (Export PDF), so it isn't repeated in this pop-up.
 const REPORT_TYPES = [
   {
     key: "spending",
@@ -42,8 +40,7 @@ const shiftMonthStr = (monthStr, delta) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 };
 
-// Period is independent from Compare Periods / Financial History's own "Last N Months" trend
-// selector.
+// Period is independent from Compare Periods / Financial History's own "Last N Months" trend selector.
 function ExportReportModal({ userId, onClose }) {
   const [periodMode, setPeriodMode] = useState("last_6");
   const [customFrom, setCustomFrom] = useState(shiftMonthStr(todayMonthStr(), -2));
@@ -62,8 +59,7 @@ function ExportReportModal({ userId, onClose }) {
     ? `from_month=${customFrom}&to_month=${customTo}`
     : `months=${{ this_month: 1, last_3: 3, last_6: 6 }[periodMode]}`);
 
-  // "Jun 2026 to Nov 2026" (or "Nov 2026" for one month), the same period label the backend puts
-  // in the file names inside the ZIP.
+  // "Jun 2026 to Nov 2026" (or "Nov 2026" for one month), the same period label the backend puts in the file names inside the ZIP.
   const periodLabel = () => {
     const label = (monthStr) => {
       const [year, month] = monthStr.split("-").map(Number);

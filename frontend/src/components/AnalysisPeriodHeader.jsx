@@ -19,9 +19,7 @@ const formatGeneratedAt = (isoString) => {
   });
 };
 
-// Shared by AIAnalysis (AnalysisSummary) and Recommendations, so the behaviour classification +
-// analysis period always read identically in both places, side by side, instead of two separate
-// headers.
+// Shared by MonthlyAnalysis (AnalysisSummary) and Recommendations, so the behaviour classification + analysis period always read identically in both places
 function AnalysisPeriodHeader({ result, month }) {
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
 

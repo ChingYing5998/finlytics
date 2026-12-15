@@ -4,9 +4,7 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
-
 from auth_guard import verified_email_required
 from database import (
     add_expense,
@@ -21,9 +19,7 @@ from database import (
     start_recurring_from_expense
 )
 
-
 expenses_bp = Blueprint("expenses", __name__)
-
 
 VALID_TYPES = ("Expense", "Income")
 
@@ -124,8 +120,8 @@ def create_expense():
         "expense_id": expense_id
     }
 
-    # "Repeat every month" ticked: this expense or income also becomes an automatic monthly item
-    # (managed in Settings). Not for expenses paid from a savings goal.
+    # "Repeat every month" ticked: this expense or income also becomes an automatic monthly item that also can managed in Settings). 
+    # Not for expenses paid from a savings goal.
     if data.get("repeat_monthly") and not funded_by_goal_id and _is_iso_date(expense_date):
         recurring_id, day_of_month, effective_from_month = start_recurring_from_expense(
             user_id, expense_id, category, description.strip()[:60], amount, expense_date,
@@ -159,8 +155,7 @@ def get_expenses():
     if expense_type not in VALID_TYPES:
         return jsonify({"error": "type must be 'Expense' or 'Income'."}), 400
 
-    # Automatic monthly bills and incomes due by now are added before listing, so the list is
-    # complete whichever page asks first
+    # Automatic monthly bills and incomes due by now are added before listing, so the list is complete whichever page asks first
     if month and expense_type == "Expense":
         ensure_recurring_expenses_for_month(user_id, month)
     elif month and expense_type == "Income":

@@ -14,8 +14,7 @@ from datetime import datetime
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_PATH = os.path.join(BASE_DIR, "finance.db")
 
-# (table, id column, [(table that points to it, its column), ...]) Parents come before the tables
-# that point to them.
+# (table, id column, [(table that points to it, its column), ...]) Parents come before the tables that point to them.
 TABLES = [
     ("categories", "category_id", []),
     ("budgets", "budget_id", []),
@@ -42,8 +41,7 @@ def main():
         old_ids = [row[0] for row in cursor.execute(f"SELECT {key} FROM {table} ORDER BY {key}")]
         highest = old_ids[-1] if old_ids else 0
 
-        # Ascending order, and each new ID is never larger than the old one, so no two rows ever
-        # share an ID while this runs.
+        # Ascending order, and each new ID is never larger than the old one, so no two rows ever share an ID while this runs.
         for new_id, old_id in enumerate(old_ids, start=1):
             if new_id == old_id:
                 continue

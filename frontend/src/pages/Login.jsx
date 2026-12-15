@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import PasswordField from "../components/PasswordField";
@@ -30,8 +29,7 @@ function writeStoredLockout(email, lockedUntilIso) {
       JSON.stringify({ email, lockedUntil: lockedUntilIso })
     );
   } catch {
-    // Lockout still works server-side either way - it just won't be restored automatically if the
-    // page is refreshed.
+    // Lockout still works server-side either way - it just won't be restored automatically if the page is refreshed.
   }
 }
 
@@ -39,8 +37,7 @@ function clearStoredLockout() {
   try {
     localStorage.removeItem(LOCKOUT_STORAGE_KEY);
   } catch {
-    // Nothing to do - worst case a stale entry lingers harmlessly until it reads as expired next
-    // time.
+    // Nothing to do - worst case a stale entry lingers harmlessly until it reads as expired next time.
   }
 }
 

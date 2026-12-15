@@ -1,10 +1,8 @@
 import { useState } from "react";
-
 import { apiRequest } from "../api";
 import { categoryLabel } from "./categorySymbols";
 
-// Rename a category the user created (Settings). The new name is also used on its past
-// transactions, budgets and automatic monthly items.
+// Rename a category the user created (Settings). The new name is also used on its past transactions, budgets and automatic monthly items.
 function RenameCategoryModal({ userId, category, onClose, onRenamed }) {
   const [name, setName] = useState(categoryLabel(category.name));
   const [saving, setSaving] = useState(false);

@@ -1,22 +1,17 @@
 import { useEffect, useState } from "react";
-
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import { GoalIcon } from "./CategoryIcon";
 import LoadingSpinner from "./LoadingSpinner";
 
 const FREQUENCY_UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
-
 const displayName = (name) => name.replace(/_/g, " ");
-
 const formatTypeLabel = (type) => type.replace(/_/g, " ");
-
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })}`;
-
 const formatDate = (isoDate) =>
   new Date(`${isoDate}T00:00:00`).toLocaleDateString(undefined, {
     day: "numeric",
@@ -34,8 +29,7 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
       .catch((err) => setError(err.message));
   }, [goal.goal_id, userId]);
 
-  // total_contributed only ever grows (it ignores withdrawals), so progress/"goal reached" is
-  // based on it rather than saved_amount.
+  // total_contributed only ever grows (it ignores withdrawals), so progress/"goal reached" is based on it rather than saved_amount.
   const totalContributed = goal.total_contributed ?? goal.saved_amount;
   const totalUsed = goal.total_used ?? 0;
   const hasUsage = totalUsed > 0;
@@ -45,8 +39,7 @@ function GoalDetailsModal({ userId, goal, onClose, onAddMoney }) {
     ? Math.min(totalContributed / goal.target_amount, 1)
     : 0;
 
-  // The date the running total of contributions first reached the target - distinct from Target
-  // Date (when the user meant to reach it by).
+  // The date the running total of contributions first reached the target distinct from Target Date (when the user meant to reach it by).
   const reachedDate = (() => {
     if (!contributions || goal.target_amount <= 0 || totalContributed < goal.target_amount) {
       return null;

@@ -1,19 +1,14 @@
 # ==========================================================
 # renumber_categories.py
-# Make category and budget IDs continuous again (1, 2, 3, ...)
+# Make category and budget IDs continuous accordingly 
 # ==========================================================
-# Renumbers category and budget IDs in their current order (safe, as nothing links to them by ID).
-# Usage: python renumber_categories.py  (stop the backend first; a backup is saved first)
-
 import os
 import shutil
 import sqlite3
 from datetime import datetime
 
-
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_PATH = os.path.join(BASE_DIR, "finance.db")
-
 
 def main():
     if not os.path.exists(DATABASE_PATH):
@@ -29,8 +24,7 @@ def main():
     for table, key in (("categories", "category_id"), ("budgets", "budget_id")):
         before = cursor.execute(f"SELECT COUNT(*), MAX({key}) FROM {table}").fetchone()
 
-        # Ascending order, and each new ID is never larger than the old one, so no two rows ever
-        # share an ID while this runs.
+        # Ascending order, and each new ID is never larger than the old one, so no two rows ever share an ID while this runs.
         old_ids = [row[0] for row in cursor.execute(f"SELECT {key} FROM {table} ORDER BY {key}")]
         for new_id, old_id in enumerate(old_ids, start=1):
             if new_id != old_id:

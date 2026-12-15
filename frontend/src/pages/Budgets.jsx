@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
 import { useLocation } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import MonthNav, { getCurrentMonthStr, shiftMonthStr } from "../components/MonthNav";

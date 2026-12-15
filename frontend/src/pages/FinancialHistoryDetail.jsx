@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import { formatMonthLabel, PLAN_STAGES, PLAN_EXPECTED_SECONDS } from "./aiAnalysisShared";
@@ -11,8 +10,7 @@ import AnalysisProgress from "../components/AnalysisProgress";
 import "../App.css";
 import LoadingSpinner from "../components/LoadingSpinner";
 
-// The amounts Quick Analysis sends to /predict. Categories left at 0 aren't in the saved plan, so
-// they start at 0 here.
+// The amounts Quick Analysis sends to /predict. Categories left at 0 aren't in the saved plan, so they start at 0 here.
 const QUICK_FIELDS = [
   "Income", "Desired_Savings", "Rent", "Groceries", "Transport", "Utilities",
   "Entertainment", "Eating_Out", "Healthcare", "Education", "Insurance",
@@ -43,8 +41,7 @@ function FinancialHistoryDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // "Predict with Suggested Plan" for a saved Quick Analysis - the same preview as on the Quick
-  // Analysis page (nothing is saved).
+  // "Predict with Suggested Plan" for a saved Quick Analysis - the same preview as on the Quick Analysis page (nothing is saved).
   const [planResult, setPlanResult] = useState(null);
   const [predictingPlan, setPredictingPlan] = useState(false);
   const [planError, setPlanError] = useState("");
@@ -60,8 +57,7 @@ function FinancialHistoryDetail() {
       .finally(() => setLoading(false));
   }, [predictionId, user.user_id]);
 
-  // Rebuilds the amounts the analysis was run with from its saved plan, then uses the suggested
-  // amount for each category the plan reduces.
+  // Rebuilds the amounts the analysis was run with from its saved plan, then uses the suggested amount for each category the plan reduces.
   const handlePredictPlan = async () => {
     const planInput = { user_id: user.user_id, save: false };
 

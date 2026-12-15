@@ -2,11 +2,9 @@
 # notifications.py
 # Persisted Notifications (e.g. a savings goal reaching target)
 # ==========================================================
-# Separate from the Dashboard's budget/balance alerts, which stay purely computed client-side from
-# numbers it already has on every render.
+# Separate from the Dashboard's budget/balance alerts, which stay purely computed client-side from numbers it already has on every render.
 
 from flask import Blueprint, request, jsonify
-
 from database import (
     get_notifications,
     mark_all_notifications_read,
@@ -15,7 +13,6 @@ from database import (
 
 
 notifications_bp = Blueprint("notifications", __name__)
-
 
 @notifications_bp.route("/notifications", methods=["GET"])
 def view_notifications():

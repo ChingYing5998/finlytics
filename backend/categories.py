@@ -4,26 +4,20 @@
 # ==========================================================
 
 import re
-
 from flask import Blueprint, request, jsonify
-
 from auth_guard import verified_email_required
 from database import (
     get_categories, create_category, get_category_by_id, update_category, delete_category,
     rename_category
 )
 
-
 categories_bp = Blueprint("categories", __name__)
-
 VALID_TYPES = ("Expense", "Income")
 VALID_SPENDING_TYPES = ("Essential", "Discretionary")
-
 
 def _clean_name(value):
     """Extra spaces are removed, so "Pet  food " is saved as "Pet food"."""
     return re.sub(r"\s+", " ", value or "").strip()
-
 
 def _name_key(name):
     """Compares names ignoring capitals, spaces, underscores and punctuation, so "Pet food",

@@ -152,7 +152,6 @@ for table in TABLES_WITH_USER_ID:
 # ==========================================================
 
 cursor.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
-
 print(f"users: deleted {cursor.rowcount} row")
 
 
@@ -161,7 +160,5 @@ print(f"users: deleted {cursor.rowcount} row")
 # ==========================================================
 
 connection.commit()
-
 connection.close()
-
 print("Done.")

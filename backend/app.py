@@ -156,7 +156,7 @@ shap_background = joblib.load(SHAP_BACKGROUND_PATH)
 # ==========================================================
 explainer = ExactShapExplainer(model.predict_proba, shap_background)
 
-# for testing: Draw one throw-away waterfall plot, so loading the plotting libraries happens at start-up instead of during the first user's prediction.
+# for testing ->  Draw one throw-away waterfall plot, so loading the plotting libraries happens at start-up instead of during the first user's prediction.
 try:
     shap_waterfall_png([0.1, -0.05, 0.02], 0.3, [10, 70, 60], ["a", "b", "c"])
 except Exception as error:
@@ -168,8 +168,7 @@ except Exception as error:
 # ==========================================================
 # Read from the notebook's saved benchmark (results/06_deployed_model_benchmark.csv).
 
-# Prediction stability (sensitivity analysis) for each prediction: 100 slightly changed versions
-# of the user (one extra model call).
+# Prediction stability (sensitivity analysis) for each prediction: 100 slightly changed versions of the user (one extra model call).
 STABILITY_CHECK = os.environ.get("STABILITY_CHECK", "1") != "0"
 
 PREPROCESSED_DATASET_PATH = next(
@@ -199,8 +198,7 @@ NOTEBOOK_PERFORMANCE = load_model_performance(os.path.join(BASE_DIR, "results"))
 
 _benchmark_source = MODEL_PERFORMANCE or NOTEBOOK_PERFORMANCE or {}
 
-# Context size = the number of reference profiles the deployed TabPFN compares each user with
-# (e.g. "Pre-trained TabPFN, 2000 rows, ...").
+# Context size = the number of reference profiles the deployed TabPFN compares each user with (-> "Pre-trained TabPFN", 2000 rows).
 _context_match = re.search(
     r"(\d[\d,]*) rows",
     (NOTEBOOK_PERFORMANCE or {}).get("configuration", "")

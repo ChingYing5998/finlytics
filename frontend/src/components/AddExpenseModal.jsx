@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import CreateCategoryModal from "./CreateCategoryModal";
@@ -8,8 +7,7 @@ import { showToast } from "./toastEvents";
 import { categoryHint, categoryLabel } from "./categorySymbols";
 import CalendarField from "./CalendarField";
 
-// Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any
-// timezone ahead or behind UTC.
+// Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any timezone ahead or behind UTC.
 const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -25,9 +23,8 @@ const displayName = categoryLabel;
 
 const isCatchAll = (name) => name === "Others" || name === "Other";
 
-// Add/Edit form for a single Expense or Income entry, as a modal so it can be triggered from the
-// page header, a transaction row's edit icon, or the Calendar View's day panel - all three just
-// pass in different initialType/initialDate/editingExpense combinations.
+// Add & Edit form for a single Expense or Income entry, so it can be triggered from the page header, a transaction row's edit icon, or the Calendar View's day panel 
+// all three just pass in different initialType/initialDate/editingExpense combinations.
 function AddExpenseModal({
   userId,
   initialType = "Expense",
@@ -74,7 +71,7 @@ function AddExpenseModal({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-mount/tab-change pattern
     loadCategories(activeType).then((loadedCategories) => {
       if (!isEditing) {
-        // Keep the chosen category only if it belongs to this tab;
+        // Keep the chosen category only if it belongs to this tab
         // switching Expense -> Income must not keep "Rent"
         setFormData((current) => ({
           ...current,
@@ -97,8 +94,7 @@ function AddExpenseModal({
     }
   };
 
-  // Only a Completed goal's money can fund an expense - an Active/Paused goal's savings are still
-  // earmarked for its own target, not spendable yet.
+  // Only a Completed goal's money can fund an expense - an Active/Paused goal's savings are still earmarked for its own target
   const availableGoals = activeType === "Expense"
     ? (savingsGoals || []).filter(
         (goal) =>
@@ -125,14 +121,12 @@ function AddExpenseModal({
     ? Math.max(fundingAmount - selectedGoal.saved_amount, 0)
     : 0;
 
-  // A goal can optionally be linked to the category it was meant to cover (e.g. a "China Trip"
-  // goal linked to Travel).
+  // A goal can optionally be linked to the category it was meant to cover 
   const goalCategoryMismatch = Boolean(
     selectedGoal?.linked_category && selectedGoal.linked_category !== formData.category
   );
 
-  // "Repeat every month": only for a new Expense not paid from savings. The bill repeats on the
-  // same day as the expense date (29-31 become 28, so it works in every month).
+  // "Repeat every month" -> only for a new Expense not paid from savings. The bill repeats on the same day as the expense date (29-31 become 28 that works in every month).
   const canRepeat = !isEditing && !selectedGoal;
   const repeatNoun = activeType === "Income" ? "income" : "expense";
   const repeatDay = Math.min(Number(formData.expense_date.slice(8, 10)) || 1, 28);
@@ -195,8 +189,7 @@ function AddExpenseModal({
     }
   };
 
-  // Overspending alert: after an expense is saved, check that category's budget for the month and
-  // pop up a warning at 80% used or over the limit.
+  // Overspending alert -> after an expense is saved, check that category's budget for the month and pop up a warning at 80% used or over the limit.
   const warnIfOverBudget = (category, month) => {
     apiRequest(`/budgets?user_id=${userId}&month=${month}`)
       .then((data) => {

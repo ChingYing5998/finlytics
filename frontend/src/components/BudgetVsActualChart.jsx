@@ -6,8 +6,7 @@ const displayName = (name) => name.replace(/_/g, " ");
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-// Hover (desktop) / tap (touch) tooltip per bar, matching the pattern IncomeExpensesChart already
-// uses.
+// Hover (desktop) / tap (touch) tooltip per bar, matching the pattern IncomeExpensesChart already uses.
 function BudgetVsActualChart({ rows }) {
   const [activeBar, setActiveBar] = useState(null);
   const chartRows = rows.filter((row) => row.budget_amount > 0 || row.actual_amount > 0);
@@ -18,8 +17,7 @@ function BudgetVsActualChart({ rows }) {
 
   const maxValue = Math.max(1, ...chartRows.flatMap((row) => [row.budget_amount, row.actual_amount]));
 
-  // Click/tap always shows (never toggles off) so a hover-then-click on desktop can't make the
-  // tooltip disappear.
+  // Click/tap always shows (never toggles off) so a hover-then-click on desktop can't make the tooltip disappear.
   const selectBar = (event, key) => {
     event.stopPropagation();
     setActiveBar(key);

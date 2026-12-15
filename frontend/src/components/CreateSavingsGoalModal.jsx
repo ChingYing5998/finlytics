@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CurrencyField from "./CurrencyField";
@@ -20,8 +19,7 @@ const GOAL_NAME_SUGGESTIONS = [
   { name: "Wedding", icon: "💍" }
 ];
 
-// Average weeks/days per month - mirrors backend/savings_goals.py's FREQUENCY_MULTIPLIERS, used
-// here only to derive the required contribution for the selected cadence.
+// Average weeks/days per month - mirrors backend/savings_goals.py's FREQUENCY_MULTIPLIERS, used only to derive the required contribution for the selected cadence.
 const FREQUENCY_MULTIPLIERS = { Daily: 30.44, Weekly: 4.345, Monthly: 1 };
 const FREQUENCY_UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
 
@@ -31,8 +29,7 @@ const formatCurrency = (amount) =>
     maximumFractionDigits: 2
   })}`;
 
-// Date/toISOString converts to UTC, which silently shifts the calendar date/month by one in any
-// timezone ahead or behind UTC.
+// Date/toISOString converts to UTC, which silently shifts the calendar date/month by one in any timezone ahead or behind UTC.
 const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -42,8 +39,7 @@ const currentMonth = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 };
 
-// Whole months from today through the target month, inclusive of the target month itself (so "this
-// month" as a target still gives at least 1, never 0 or negative).
+// Whole months from today through the target month, inclusive of the target month itself (so "this month" as a target still gives at least 1, never 0 or negative).
 const monthsUntil = (targetDateStr) => {
   if (!targetDateStr) return null;
 
@@ -59,8 +55,7 @@ const monthsUntil = (targetDateStr) => {
 };
 
 function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarget = 0, unassignedTarget = 0, startFlexible = false, onClose, onSaved }) {
-  // initialName comes from a goal type picked during onboarding (e.g. "Emergency Fund"), so the
-  // new goal starts with that name and icon.
+  // initialName comes from a goal type picked during onboarding, so the new goal starts with that name and icon.
   const suggestedIcon = GOAL_NAME_SUGGESTIONS.find(
     (suggestion) => suggestion.name.toLowerCase() === (initialName || "").toLowerCase()
   )?.icon;
@@ -76,18 +71,15 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // Savings from before the goal existed in the app (e.g. cash already set aside) - only offered
-  // when creating a new goal.
+  // Savings from before the goal existed in the app (e.g. cash already set aside) -> only offered when creating a new goal.
   const [hasExistingSavings, setHasExistingSavings] = useState(false);
   const [existingSavingsAmount, setExistingSavingsAmount] = useState("");
   const [existingSavingsDate, setExistingSavingsDate] = useState(today());
 
-  // Recalculating live is right for a brand-new goal, but for an existing one it would silently
-  // show a different number than what was actually saved.
+  // Recalculating live is right for a brand-new goal, but for an existing one it would silently show a different number than what was actually saved.
   const [planTouched, setPlanTouched] = useState(false);
 
-  // "Flexible": the user only adds money when they have some left over (e.g. from an earlier
-  // month), with no fixed regular amount.
+  // "Flexible": the user only adds money when they have some left over, with no fixed regular amount.
   const [flexible, setFlexible] = useState(
     initialGoal
       ? Number(initialGoal.contribution_amount || 0) === 0
@@ -101,8 +93,7 @@ function CreateSavingsGoalModal({ userId, initialGoal, initialName, monthlyTarge
     ? (initialGoal?.saved_amount || 0)
     : (hasExistingSavings ? Number(existingSavingsAmount || 0) : 0);
 
-  // Only relevant while creating: if what's already saved already covers the target, there's
-  // nothing left to plan for, so Target Date/Contribution Frequency (and the required-contribution
+  // Only relevant while creating: if what's already saved already covers the target, there's nothing left to plan for, so Target Date/Contribution Frequency (and the required-contribution
   // sentence, which needs a target date to compute) are pointless to ask for.
   const isFullyReached = !isEditing
     && hasExistingSavings

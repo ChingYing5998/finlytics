@@ -1,9 +1,7 @@
 import { useState } from "react";
-
 import { apiRequest } from "../api";
 
-// Every custom category is shown with the same line "tag" icon across the app (see CategoryIcon),
-// so there's no icon to pick.
+// Every custom category shown with same line "tag" icon across the app (see CategoryIcon), so no icon to pick.
 const DEFAULT_ICON = "📦";
 
 function CreateCategoryModal({ userId, type, onClose, onCreated }) {

@@ -11,11 +11,9 @@ import urllib.error
 import urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr
-
 from dotenv import load_dotenv
 
-# Loads backend/.env into the process environment (MAIL_USERNAME etc.). It does nothing when no
-# .env file exists.
+# Loads backend/.env into the process environment (MAIL_USERNAME). It does nothing when no .env file exists.
 load_dotenv()
 
 MAIL_SERVER = os.environ.get("MAIL_SERVER", "smtp.gmail.com")
@@ -101,8 +99,7 @@ def send_email(to_email, subject, body, html_body=None):
         return True
 
     except Exception as error:
-        # Printed rather than silently swallowed - MAIL_USERNAME/ MAIL_PASSWORD being set but
-        # wrong (or the SMTP connection being blocked) would otherwise look identical to not
+        # Printed rather than silently swallowed - MAIL_USERNAME/ MAIL_PASSWORD being set but wrong (or the SMTP connection being blocked) would otherwise look identical to not
         # having configured email at all, from the API response alone.
         print(f"[mailer] Failed to send email to {to_email}: {error}")
 

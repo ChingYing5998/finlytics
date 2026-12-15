@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-
 import { apiRequest } from "../api";
 import LoadingSpinner from "./LoadingSpinner";
-// Whole ringgit and short month names (e.g. "Nov 2026"), so all four columns fit on a phone
+
+// Whole ringgit and short month names (EXP: "Nov 2026"), so all four columns fit on a phone
 const formatCurrency = (amount) =>
   `RM${Math.round(Number(amount)).toLocaleString()}`;
 

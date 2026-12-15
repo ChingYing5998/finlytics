@@ -9,9 +9,7 @@ import io
 import traceback
 import zipfile
 from datetime import date
-
 from flask import Blueprint, request, jsonify, send_file
-
 from database import (
     get_connection,
     get_budgets,
@@ -40,7 +38,6 @@ NEED_CATEGORIES = {
 }
 WANT_CATEGORIES = {"Eating_Out", "Entertainment"}
 
-
 def _need_or_want(category):
     """Need, Want or Other for an expense category."""
 
@@ -62,14 +59,12 @@ def _csv_bytes(fieldnames, rows):
     for row in rows:
         writer.writerow(row)
 
-    # utf-8-sig so the RM amounts and the file in general open with correct encoding straight in
-    # Excel, not just text editors.
+    # utf-8-sig so the RM amounts and the file in general open with correct encoding straight in Excel, not just text editors.
     return buffer.getvalue().encode("utf-8-sig")
 
 
 def _build_transactions_csv(user_id):
-    # Clear columns for Excel: the month, whether each expense was a need or a want, and whether
-    # it was paid from income or from a savings goal.
+    # Clear columns for Excel: the month, whether each expense was a need or a want, and whether it was paid from income or from a savings goal.
     goal_names = {goal["goal_id"]: goal["name"] for goal in get_savings_goals(user_id)}
     connection = get_connection()
     cursor = connection.cursor()
@@ -114,8 +109,7 @@ def _build_transactions_csv(user_id):
 
 
 def _build_monthly_summary_csv(user_id):
-    # One row per month: money in, money out (split into needs, wants and other), money saved to
-    # goals, what was left and the result of that month's Monthly Analysis.
+    # One row per month -> money in, money out (split into needs, wants and other), money saved to goals, what was left and the result of that month's Monthly Analysis.
     connection = get_connection()
     cursor = connection.cursor()
     cursor.execute("""
@@ -211,8 +205,7 @@ def _build_financial_analysis_csv(user_id):
         try:
             profile = compute_financial_profile(row)
         except (ValueError, KeyError, TypeError):
-            # A row with no/zero/malformed income can't be re-profiled (division by zero or a bad
-            # type) - skip it rather than fail the whole export over one historical row.
+            # A row with no/zero/malformed income can't be re-profiled (division by zero or a bad type) -> skip it rather than fail the whole export over one historical row.
             continue
 
         output_rows.append({
@@ -442,7 +435,6 @@ def _filter_csv_to_months(csv_text, month_list):
 @export_bp.route("/export/data", methods=["GET"])
 def export_data():
     user_id = request.args.get("user_id", type=int)
-
     if not user_id:
         return jsonify({"error": "user_id is required."}), 400
 
@@ -469,9 +461,8 @@ def export_data():
     except ValueError:
         return jsonify({"error": "from_month and to_month must be in YYYY-MM format."}), 400
 
-    # The period in every file name, e.g. "Transactions Jun 2026 to Nov 2026.csv"
+    # The period in every file name, EXP: "Transactions Jun 2026 to Nov 2026.csv"
     period_label = _period_label(month_list)
-
     try:
         buffer = io.BytesIO()
 
@@ -482,7 +473,6 @@ def export_data():
 
                     try:
                         zip_file.writestr(filename, _filter_csv_to_months(builder(user_id), month_list))
-
                     except Exception:
                         # One group's data shouldn't be able to sink the whole export.
                         traceback.print_exc()
@@ -491,17 +481,13 @@ def export_data():
                             f"Could not generate {filename} - please try again "
                             "or contact support if this keeps happening.\n"
                         )
-
         buffer.seek(0)
-
         return send_file(
             buffer,
             mimetype="application/zip",
             as_attachment=True,
             download_name=f"Finlytics Data {period_label}.zip"
         )
-
     except Exception as error:
         traceback.print_exc()
-
         return jsonify({"error": f"Export failed: {error}"}), 500

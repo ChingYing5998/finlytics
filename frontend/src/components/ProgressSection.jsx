@@ -1,23 +1,16 @@
 import { useEffect, useState } from "react";
-
 import { apiRequest } from "../api";
 import { BEHAVIOUR_META, formatMonthLabel } from "../pages/aiAnalysisShared";
 
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 const shortMonth = (month) => MONTH_SHORT[Number(month.split("-")[1]) - 1];
-
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
-
 // Axis ticks are whole steps (0%, 10%, 20%...), so no decimal
 const tickLabel = (value) => `${Math.round(value * 100)}%`;
-
 // One decimal, for the healthy range (e.g. 13.0% to 16.5%)
 const percent1 = (value) => `${(value * 100).toFixed(1)}%`;
-
 const money = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 // Chart geometry (SVG units; the SVG scales to the card width)
 const WIDTH = 520;
 const HEIGHT = 210;
@@ -157,8 +150,7 @@ function SavingsRateChart({ months, range }) {
   );
 }
 
-// "Your Progress" on the Dashboard: savings rate per month compared with healthy users in the
-// dataset, and each month's Monthly Analysis result.
+// "Your Progress" on the Dashboard: savings rate per month compared with healthy users in the dataset, and each month's Monthly Analysis result.
 function ProgressSection({ userId }) {
   const [months, setMonths] = useState(6);
   const [data, setData] = useState(null);

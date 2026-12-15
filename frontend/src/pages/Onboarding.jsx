@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import CurrencyField from "../components/CurrencyField";
@@ -32,8 +31,7 @@ function Onboarding() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
 
-  // Captured once on mount - flipping user.onboarding_completed locally after finishing this
-  // wizard must not redirect away from the "complete" screen it's meant to reveal.
+  // Captured once on mount - flipping user.onboarding_completed locally after finishing this wizard must not redirect away from the "complete" screen it's meant to reveal.
   const [wasAlreadyOnboarded] = useState(user?.onboarding_completed);
   const [step, setStep] = useState(1);
   const [goalTypes, setGoalTypes] = useState([]);

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
-
 import { useAuth } from "../context/useAuth";
 import BrandMark from "./BrandMark";
 import Toast from "./Toast";
@@ -18,7 +17,6 @@ const NAV_ITEMS = [
 
 function getInitials(name) {
   if (!name) return "?";
-
   return name
     .trim()
     .split(/\s+/)
@@ -31,12 +29,10 @@ function Layout() {
   const { user, logout } = useAuth();
   const location = useLocation();
 
-  // Phones / narrow windows: the sidebar slides in from the left (☰ button) instead of squeezing
-  // into a scrolling top bar.
+  // Phones / narrow windows: the sidebar slides in from the left (☰ button) instead of squeezing into a scrolling top bar.
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Close it after moving to another page
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on navigation
+  // Close it after moving to another page eslint-disable-next-line react-hooks/set-state-in-effect -- reset on navigation
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
   if (!user) {

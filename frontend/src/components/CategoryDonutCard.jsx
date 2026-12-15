@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-
 import CategoryIcon from "./CategoryIcon";
 import LoadingSpinner from "./LoadingSpinner";
 
@@ -19,8 +18,7 @@ export const CATEGORY_META = {
   Others: { label: "Others", icon: "📦", color: "var(--cat-other)" }
 };
 
-// Every colour a category can have. A category the user created gets one of the spare colours
-// picked from its name, so it keeps the same colour everywhere.
+// Every colour a category can have. A category the user created gets one of the spare colours picked from its name, so it keeps the same colour everywhere.
 const CATEGORY_PALETTE = [
   ...Array.from({ length: 14 }, (_, index) => `var(--cat-${index + 1})`),
   "var(--cat-other)"
@@ -39,9 +37,7 @@ export const getCategoryMeta = (category) =>
     color: colourFromName(category)
   };
 
-// Colours for one chart: each category keeps its usual colour, but if two would match (e.g. two
-// created categories), the later one takes the next colour not used yet in this chart, so no two
-// slices match.
+// Colours for one chart: each category keeps its usual colour
 const chartColours = (categories) => {
   const used = new Set();
   const colours = {};
@@ -60,8 +56,7 @@ const chartColours = (categories) => {
   return colours;
 };
 
-// Mirrors split_expense_by_funding_source in backend/database.py - how much of one expense came
-// out of this month's income vs money already saved in a goal.
+// Mirrors split_expense_by_funding_source in backend/database.py -> how much of one expense came out of this month's income vs money already saved in a goal.
 export const splitFundingSource = (expense) => {
   const amount = expense.amount;
 
@@ -81,8 +76,7 @@ const SEGMENT_GAP = 2;
 const formatPercent1 = (ratio) =>
   `${(ratio * 100).toFixed(1)}%`;
 
-// Category breakdown donut with a This Month/Last Month toggle, shared by Dashboard ("Top Spending
-// Categories") and Expenses ("Spending by Category") so both stay in sync with the same income-
+// Category breakdown donut with a This Month/Last Month toggle, shared by Dashboard ("Top Spending Categories") and Expenses ("Spending by Category") so both stay in sync with the same income-
 // funded-only convention instead of drifting into two slightly different charts.
 function CategoryDonutCard({
   title = "Spending by Category",
@@ -117,8 +111,7 @@ function CategoryDonutCard({
   const loading = donutRange === "last" && prevMonthLoading;
   const [activeCategory, setActiveCategory] = useState(null);
 
-  // SVG ring built from stacked circles (one per category) rather than the old conic-gradient div,
-  // so each slice is its own hit target.
+  // SVG ring built from stacked circles (one per category) rather than the old conic-gradient div, so each slice is its own hit target.
   const ringSize = 196;
   const strokeWidth = 24;
   const radius = (ringSize - strokeWidth) / 2;
@@ -168,8 +161,7 @@ function CategoryDonutCard({
                     const share = total > 0 ? amount / total : 0;
                     const segmentLength = share * circumference;
                     const isActive = activeCategory === category;
-                    // 2px surface gap between slices so neighbouring colours never touch (a tiny
-                    // slice keeps at least 1px).
+                    // 2px surface gap between slices so neighbouring colours never touch (a tiny slice keeps at least 1px).
                     const visibleLength = entries.length > 1
                       ? Math.max(segmentLength - SEGMENT_GAP, Math.min(segmentLength, 1))
                       : segmentLength;

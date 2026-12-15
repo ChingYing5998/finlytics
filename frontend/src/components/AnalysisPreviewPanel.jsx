@@ -6,8 +6,7 @@ import { splitFundingSource, getCategoryMeta } from "./CategoryDonutCard";
 import { formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
 import LoadingSpinner from "./LoadingSpinner";
 
-// A quick look at what the selected month's data actually looks like before running the model on
-// it.
+// A quick look at what the selected month's data actually looks like before running the model on it.
 const shortAmount = (amount) =>
   amount >= 1000 ? `RM${(amount / 1000).toFixed(amount >= 10000 ? 0 : 1)}k` : `RM${Math.round(amount)}`;
 

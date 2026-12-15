@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-
 import { API_BASE } from "../api";
 import { useAuth } from "../context/useAuth";
 import MoneyBreakdown from "./MoneyBreakdown";
@@ -12,8 +11,7 @@ import {
   formatMonthLabel
 } from "../pages/aiAnalysisShared";
 
-// Shared by AIAnalysis (a live result) and FinancialHistoryDetail (a past one, rebuilt from stored
-// data).
+// Shared by AIAnalysis (a live result) and FinancialHistoryDetail (a past one, rebuilt from stored data).
 
 const BEHAVIOUR_DESCRIPTIONS = {
   Healthy: "You are generally managing your spending well. Keep up your good financial habits!",
@@ -33,8 +31,7 @@ const formatGeneratedAt = (isoString) => {
   });
 };
 
-// Offline benchmark of the deployed model (accuracy needs a known label, so it describes the
-// model, not one live prediction).
+// Offline benchmark of the deployed model (accuracy needs a known label, so it describes the model, not one live prediction).
 const DEFAULT_BENCHMARK = {
   reference_profiles: 2000,
   test_macro_f1: 0.9980,
@@ -47,8 +44,7 @@ function ModelBenchmarkInfo({ benchmark }) {
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
 
-  // Tapping anywhere else closes it (phones don't move focus away from the button on a tap, so
-  // onBlur alone never fires there)
+  // Tapping anywhere else closes it (phones don't move focus away from the button on a tap, so onBlur alone never fires there)
   useEffect(() => {
     if (!open) return undefined;
 
@@ -83,8 +79,7 @@ function ModelBenchmarkInfo({ benchmark }) {
   );
 }
 
-// Prediction stability (sensitivity analysis): how many of 100 slightly changed versions of the
-// user's amounts (+/-2%) keep the same category.
+// Prediction stability (sensitivity analysis): how many of 100 slightly changed versions of the user's amounts (+/-2%) keep the same category.
 function PredictionStabilityCard({ result }) {
   const stability = result.stability;
 
@@ -136,8 +131,7 @@ function ExportPredictionButton({ predictionId, month, isQuickAnalysis }) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      // e.g. "Finlytics Spending Analysis November 2026.pdf"; a Quick Analysis has no month, so it
-      // uses the day it was exported.
+      // EXP: "Finlytics Spending Analysis November 2026.pdf"
       link.download = isQuickAnalysis || !month
         ? `Finlytics Quick Analysis ${new Date().toISOString().slice(0, 10)}.pdf`
         : `Finlytics Spending Analysis ${formatMonthLabel(month)}.pdf`;
@@ -172,8 +166,7 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
   const behaviourMeta = BEHAVIOUR_META[result.spending_behaviour];
   const shapEntries = Object.entries(result.shap_explanation || {});
 
-  // Each ratio exactly as the SHAP plot shows it (the backend sends the plot's own rounded
-  // numbers), so the table and plain-words text never differ from the plot.
+  // Each ratio exactly as the SHAP plot shows it (the backend sends the plot's own rounded numbers), so the table and plain-words text never differ from the plot.
   const shapRatioText = (feature) => {
     const plotted = result.shap_feature_values?.[feature];
     return typeof plotted === "number"
@@ -181,8 +174,7 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
       : formatPercent(result.features[feature] ?? 0);
   };
 
-  // Plain-language reading of the SHAP values -> the model's starting point (average probability),
-  // where this user ended up, and each ratio's push in everyday words, biggest effect first.
+  // Plain-language reading of the SHAP values -> the model's starting point (average probability), where this user ended up, and each ratio's push in everyday words, biggest effect first.
   const predictedProbability = result.probabilities?.[result.spending_behaviour] ?? null;
   const shapTotal = shapEntries.reduce((sum, [, value]) => sum + value, 0);
   const baseProbability = predictedProbability !== null ? predictedProbability - shapTotal : null;
@@ -207,8 +199,7 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
     ? Math.max(...shapEntries.map(([, value]) => Math.abs(value)), 0.0001)
     : 1;
 
-  // Wrapped so the table can switch to a compact layout (no bar, shorter pills) when the card is
-  // narrow, instead of the Impact column being cut off.
+  // Wrapped so the table can switch to a compact layout (no bar, shorter pills) when the card is narrow, instead of the Impact column being cut off.
   const shapTable = (
     <div className="table-scroll-wrap shap-table-wrap">
     <table className="data-table shap-table">
@@ -400,8 +391,7 @@ function AnalysisSummary({ result, month, isQuickAnalysis = false }) {
             </figure>
           )}
 
-          {/* The plain-words list already gives each ratio's SHAP value (same 2 decimals as the
-             plot), so the table is only needed when there's no plot to show. */}
+          {/* The plain-words list already gives each ratio's SHAP value (same 2 decimals), so the table is only needed when there's no plot to show. */}
           {!result.shap_waterfall_png && shapTable}
         </div>
       )}

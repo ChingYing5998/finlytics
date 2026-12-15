@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import { apiRequest } from "../api";
 import CategoryIcon from "./CategoryIcon";
 import DeleteConfirmModal from "./DeleteConfirmModal";
@@ -7,10 +6,8 @@ import { showToast } from "./toastEvents";
 import LoadingSpinner from "./LoadingSpinner";
 
 const displayName = (name) => name.replace(/_/g, " ");
-
 const formatAmount = (value) =>
   Number(value).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const isCatchAll = (name) => name === "Others" || name === "Other";
 
 // Wording for the two kinds of automatic monthly item in Settings.
@@ -45,8 +42,7 @@ const TEXT = {
   }
 };
 
-// One Settings card for automatic monthly bills (type "Expense") or incomes (type "Income"): a
-// list with edit and stop buttons, and a form to add or edit one.
+// One Settings card for automatic monthly bills (type "Expense") or incomes (type "Income"): a list with edit and stop buttons, and a form to add or edit one.
 function RecurringItemsCard({ userId, type, refreshKey }) {
   const text = TEXT[type];
   const sectionId = type === "Income" ? "automatic-income" : "automatic-expenses";

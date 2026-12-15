@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CurrencyField from "./CurrencyField";
@@ -18,8 +17,7 @@ const lastDayOf = (month) => {
   return `${month}-${String(day).padStart(2, "0")}`;
 };
 
-// Reminds the user about money left over from earlier months (their available balance at the start
-// of this month) and lets them move it into a savings goal, so it counts as saved.
+// Reminds the user about money left over from earlier months (their available balance at the start of this month) and lets them move it into a savings goal, so it counts as saved.
 function LeftoverPrompt({ userId, currentMonth, previousMonth, leftover, goals, onHide, onMoved }) {
   const activeGoals = goals.filter((goal) => goal.status === "Active");
   const navigate = useNavigate();

@@ -1,11 +1,8 @@
 import { useState } from "react";
-
 import { formatCurrency } from "../pages/aiAnalysisShared";
 import { MONEY_PARTS as PARTS, share } from "./moneyParts";
 
-// "Where Your Money Goes": the user's money for the month split into needs, wants, saving and
-// what's left over.
-
+// "Where Your Money Goes"
 // amounts: { income, needs, wants, other, saving } in RM activeKey / onSelect are optional:
 // Compare Months uses them so tapping a part (or its legend entry) shows that part's amounts.
 export function MoneyBar({ amounts, activeKey = null, onSelect = null }) {
@@ -13,8 +10,7 @@ export function MoneyBar({ amounts, activeKey = null, onSelect = null }) {
   const left = Math.max(income - needs - wants - other - saving, 0);
   const values = { needs, wants, other, saving, left };
 
-  // If spending and saving add up to more than income, the bar is scaled to that total instead so
-  // it never overflows.
+  // If spending and saving add up to more than income, the bar is scaled to that total instead so it never overflows.
   const total = Math.max(income, needs + wants + other + saving);
 
   return (
@@ -68,15 +64,13 @@ const PART_COLOURS = {
   left: "#b8c2cc"
 };
 
-// Donut version of the bar for the AI Analysis page: each part's share of the month's money, with
-// the money in shown in the middle.
+// Donut version of the bar for the AI Analysis page: each part's share of the month's money, with the money in shown in the middle.
 function MoneyDonut({ amounts, activeKey = null, onSelect = () => {} }) {
   const { income, needs, wants, other = 0, saving } = amounts;
   const values = { needs, wants, other, saving, left: Math.max(income - needs - wants - other - saving, 0) };
   const total = Math.max(income, needs + wants + other + saving);
 
-  // The hole is about 124px wide: a long amount (RM12,345.67) gets a smaller font so it never
-  // touches the ring.
+  // The hole is about 124px wide: a long amount (RM12,345.67) gets a smaller font so it never touches the ring.
   const centreFontSize = (text) => (text.length > 10 ? { fontSize: 14 } : undefined);
   const size = 168;
   const stroke = 22;
@@ -139,22 +133,19 @@ function MoneyDonut({ amounts, activeKey = null, onSelect = () => {} }) {
 const WANT_CATEGORIES = ["Entertainment", "Eating_Out"];
 
 function MoneyBreakdown({ result }) {
-  // The part (Needs, Wants…) tapped on the donut or legend - its amount and share replace "Money
-  // in" in the middle of the donut.
+  // The part (Needs, Wants…) tapped on the donut or legend - its amount and share replace "Money in" in the middle of the donut.
   const [activePart, setActivePart] = useState(null);
   const income = result.features.Income;
   const categories = result.spending_plan?.categories || [];
 
-  // Spending paid from a savings goal isn't this month's income going out, so it's left out of the
-  // bar above (and the model's features).
+  // Spending paid from a savings goal isn't this month's income going out, so it's left out of the bar above (and the model's features).
   const savingsFunded = result.savings_funded_categories || [];
   const sumOf = (items) => items.reduce((total, item) => total + item.amount, 0);
   const needs = sumOf(categories.filter((item) => item.is_essential));
   const wants = sumOf(categories.filter((item) => WANT_CATEGORIES.includes(item.category)));
   const other = sumOf(categories.filter((item) => !item.is_essential && !WANT_CATEGORIES.includes(item.category)));
 
-  // Same rule as preprocessing.py: the model only counts the savings left after spending (capped
-  // at the savings target), so show that amount here too instead of the target the user typed.
+  // Same rule as preprocessing.py: the model only counts the savings left after spending (capped at the savings target), so show that amount here too instead of the target the user typed.
   const saving = Math.min(
     result.features.Desired_Savings || 0,
     Math.max(income - needs - wants - other, 0)
@@ -166,8 +157,7 @@ function MoneyBreakdown({ result }) {
   const insight = left < 0
     ? <>You plan to use <strong>{formatCurrency(-left)} more</strong> than the money you have this month.</>
     : amounts.saving <= 0 && left > 0
-      // The model's savings rate comes from the savings target, so money that is simply left over
-      // doesn't count - say so instead of "You save RM0".
+      // The model's savings rate comes from the savings target, so money that is simply left over doesn't count -> say so instead of "You save RM0".
       ? <>You have <strong>{formatCurrency(left)}</strong> ({share(left, income)}) left over, but no savings target is set, so your savings rate counts as 0% and lowers your result. Set a monthly savings target to count the money you keep.</>
     : amounts.wants >= amounts.needs * 0.5
       ? <>You spend <strong>{formatCurrency(amounts.wants)}</strong> on wants, which is {share(amounts.wants, income)} of your money, compared with <strong>{formatCurrency(amounts.saving)}</strong> saved.</>

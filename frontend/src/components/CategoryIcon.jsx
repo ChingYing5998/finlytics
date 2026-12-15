@@ -1,8 +1,7 @@
 import { getCategoryMeta } from "./CategoryDonutCard";
 import { categorySymbol, goalSymbol, isIncomeCategory } from "./categorySymbols";
 
-// Soft tinted square with a line icon in the category's colour - the same style as the dashboard
-// summary cards' icon badges.
+// Soft tinted square with a line icon in the category's colour -> the same style as the dashboard summary cards' icon badges.
 function CategoryIcon({ category, size = 30, colour: colourOverride }) {
   const colour = colourOverride
     || (isIncomeCategory(category) ? "var(--success)" : getCategoryMeta(category).color);

@@ -1,8 +1,7 @@
 import CalendarField from "./CalendarField";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 
-// Date/toISOString converts to UTC, which can land on the wrong side of a month boundary in any
-// timezone ahead or behind UTC.
+// Date/toISOString converts to UTC, which can land on the wrong side of a month boundary in any timezone ahead or behind UTC.
 export const getCurrentMonthStr = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;

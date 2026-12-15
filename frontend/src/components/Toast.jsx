@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-
 import { TOAST_EVENT } from "./toastEvents";
 
 // App-wide pop-up message.
-
 const TONE_ICONS = { danger: "error", warning: "warning", success: "check_circle", accent: "info" };
 
 function Toast() {

@@ -13,8 +13,7 @@ export const CATEGORY_META = {
   Miscellaneous: { label: "Other Spending", icon: "🛍️" }
 };
 
-// Savings_Rate is the savings the user can afford (the planned savings, capped at what is left
-// after spending) divided by income.
+// Savings_Rate is the savings the user can afford (the planned savings, capped at what is left after spending) divided by income.
 const FEATURE_DISPLAY_NAMES = {
   Savings_Rate: "Savings Rate",
   Expense_Ratio_All: "Total Spending (share of income)",
@@ -66,8 +65,7 @@ export const formatFullDate = (isoString) => {
   return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 };
 
-// Includes the time, not just the date - distinguishes same-day runs (e.g. re-analysing a month
-// twice in one afternoon) from each other, which the date alone can't.
+// Includes the time, not just the date - distinguishes same-day runs (e.g. re-analysing a month twice in one afternoon) from each other, which the date alone can't.
 export const formatFullDateTime = (isoString) => {
   if (!isoString) return "";
 
@@ -95,8 +93,7 @@ export const planMonthOptions = () => {
   };
 };
 
-// The plan preview skips the stability check, so it is shorter (Quick Analysis, and a saved Quick
-// Analysis in Financial History).
+// The plan preview skips the stability check, so it is shorter (Quick Analysis, and a saved Quick Analysis in Financial History).
 export const PLAN_STAGES = [
   "Applying the suggested amounts…",
   "Calculating your new spending ratios…",

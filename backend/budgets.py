@@ -4,9 +4,7 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
-
 from auth_guard import verified_email_required
 from database import (
     upsert_budget,
@@ -23,7 +21,6 @@ from database import (
     get_savings_goal,
     previous_month_str
 )
-
 
 budgets_bp = Blueprint("budgets", __name__)
 
@@ -55,9 +52,8 @@ COMMITMENT_KEYS = {
 
 PAYERS_ONLY = {"Education", "Loan_Repayment"}
 
-# Fixed costs: the recommended budget is the user's own recent payment (a typical person's rent
-# says little about this user's rent), while the usual range is still shown so they can see if it
-# is high.
+# Fixed costs -> the recommended budget is the user's own recent payment (a typical person's rent says little about this user's rent), 
+# while the usual range is still shown so they can see if it is high.
 FIXED_COSTS = ("Rent", "Insurance", "Loan_Repayment")
 
 
@@ -165,8 +161,7 @@ def set_budget():
 # ==========================================================
 # Budget vs Actual
 # ==========================================================
-# Actual spending is never stored separately - it's always calculated fresh from the expenses
-# table for the month.
+# Actual spending is never stored separately - it's always calculated fresh from the expenses table for the month.
 
 @budgets_bp.route("/budgets", methods=["GET"])
 def view_budgets():
@@ -220,8 +215,7 @@ def view_budgets():
 
     utilisation = (total_actual / total_budget) if total_budget else 0
 
-    # Monthly plan: income minus the savings target is what's available to spend, so the page can
-    # warn when the category budgets add up to more than that.
+    # Monthly plan -> income minus the savings target is what's available to spend, so the page can warn when the category budgets add up to more than that.
     ensure_recurring_income_for_month(user_id, month)
     income = get_income_total(user_id, month)
     savings_target = get_savings_goal(user_id)

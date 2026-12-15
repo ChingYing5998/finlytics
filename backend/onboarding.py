@@ -4,9 +4,7 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
-
 from auth_guard import verified_email_required
 from database import (
     save_preferences,
@@ -16,9 +14,7 @@ from database import (
     get_savings_goals
 )
 
-
 onboarding_bp = Blueprint("onboarding", __name__)
-
 
 # Same icons as the goal choices on the onboarding page
 GOAL_ICONS = {
@@ -30,8 +26,7 @@ GOAL_ICONS = {
     "General Savings": "💰"
 }
 
-# A goal created at sign-up starts with one year of saving as its target; the user can change the
-# amount and date later.
+# A goal created at sign-up starts with one year of saving as its target; the user can change the amount and date later.
 STARTING_GOAL_MONTHS = 12
 
 

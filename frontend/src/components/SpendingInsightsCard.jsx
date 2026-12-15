@@ -1,11 +1,7 @@
 import { Link } from "react-router-dom";
-
 import { getCategoryMeta } from "./CategoryDonutCard";
 
-// Spending Insights on the Dashboard: a few plain sentences worked out from the month's numbers
-// (top categories, the biggest changes against last month and a daily spending allowance), so
-// users get more detail than the totals alone.
-
+// Spending Insights on the Dashboard: a few plain sentences worked out from the month's numbers so users get more detail than the totals alone.
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

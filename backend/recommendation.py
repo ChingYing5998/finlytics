@@ -1,10 +1,8 @@
 # ==========================================================
 # recommendation.py
 # ==========================================================
-
 import os
 import joblib
-
 
 # ==========================================================
 # Load recommendation reference values
@@ -68,8 +66,7 @@ def commitment_references():
     if _commitment_references is not None:
         return _commitment_references
 
-    # The notebook saves all eleven category ranges in recommendation_reference.pkl (e.g.
-    # "Healthcare_Ratio"), so they are used when present.
+    # The notebook saves all eleven category ranges in recommendation_reference.pkl (EXP: "Healthcare_Ratio"), so they are used when present.
     saved = {
         category: recommendation_reference.get(f"{category}_Ratio")
         for category in COMMITMENT_CATEGORIES + ["Miscellaneous"]
@@ -167,8 +164,8 @@ def determine_level(feature, value):
 # ==========================================================
 # Level of each model feature (for the recommendation cards)
 # ==========================================================
-# Low / Typical / High against the dataset Q25-Q75 range, so the frontend can say "below the
-# typical range" instead of assuming a feature is fine whenever no spending category was flagged.
+# Low / Typical / High against the dataset Q25-Q75 range, 
+# so the frontend can say "below the typical range" instead of assuming a feature is fine whenever no spending category was flagged.
 
 MODEL_FEATURES = [
     "Savings_Rate",
@@ -184,8 +181,7 @@ def feature_levels(profile):
     }
 
 
-# The Q25-Q75 range behind each level, so the frontend can tell the user what "usual" means (e.g.
-# "most people save 6.7%-11.6%").
+# The Q25-Q75 range behind each level, so the frontend can tell the user what "usual" means (EXP: "most people save 6.7%-11.6%").
 def feature_ranges():
     return {
         feature: {
@@ -207,8 +203,7 @@ def generate_recommendations(
 ):
     """Generate personalised, number-driven recommendations by comparing the user's own amounts and ratios against dataset reference quartiles (q25 / median / q75), instead of returning a fixed sentence per Low/Typical/High bucket."""
 
-    # (text, driver) pairs - driver is the SHAP feature this recommendation is about, or None for
-    # one that isn't tied to a specific model feature (e.g. the closing summary).
+    # (text, driver) pairs -> driver is the SHAP feature this recommendation is about, or None for one that isn't tied to a specific model feature
     scored_recommendations = []
 
     def add_recommendation(text, driver=None):
@@ -224,8 +219,7 @@ def generate_recommendations(
     savings_ref = recommendation_reference["Savings_Rate"]
     savings_level = determine_level("Savings_Rate", savings_rate)
 
-    # When the savings plan and spending add up to more than income, the model uses only the
-    # savings the user can afford (see preprocessing.py), so say so first.
+    # When the savings plan and spending add up to more than income, the model uses only the savings the user can afford (see preprocessing.py)
     savings_label = "desired savings rate"
 
     if profile.get("Savings_Capped"):
@@ -448,8 +442,7 @@ def generate_recommendations(
 
 REDUCTION_FACTOR = 0.75
 
-# Each row is (category, amount_key, reference_feature, is_essential); essential categories are
-# flagged for "review" rather than "reduce".
+# Each row is (category, amount_key, reference_feature, is_essential); essential categories are flagged for "review" rather than "reduce".
 
 CATEGORY_DEFINITIONS = [
     ("Rent", "Rent", "Rent_Ratio", True),
@@ -484,8 +477,7 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
 
         if level == "High":
             if is_essential:
-                # Essential/fixed costs (Rent, Groceries, Transport, Utilities) are flagged for
-                # the user to review, but never auto-reduced.
+                # Essential/fixed costs (Rent, Groceries, Transport, Utilities) are flagged for the user to review, but never auto-reduced.
                 status = "Review"
 
             else:
@@ -515,8 +507,7 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
     # ======================================================
     # Feature Set E commitments (Healthcare, Education, Insurance, Loan_Repayment)
     # ======================================================
-    # Needs or fixed commitments with their own dataset range: a high one is flagged for review,
-    # never given a cut.
+    # Needs or fixed commitments with their own dataset range: a high one is flagged for review, never given a cut.
 
     commitment_ranges = commitment_references()
 
@@ -554,9 +545,8 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
     # ======================================================
     # Miscellaneous (Other spending)
     # ======================================================
-    # Quick Analysis and AI Analysis are treated the same way: all other spending (one "Other
-    # spending" amount in Quick Analysis, or the user's custom categories such as Travel in AI
-    # Analysis) is added up into one Miscellaneous row and compared with the dataset's
+    # Quick Analysis and AI Analysis are treated the same way: all other spending (one "Other spending" amount in Quick Analysis, 
+    # or the user's custom categories such as Travel in Monthly Analysis) is added up into one Miscellaneous row and compared with the dataset's
     # Miscellaneous Q25-Q75 range.
 
     miscellaneous_amount = profile.get("Miscellaneous", 0)
@@ -650,7 +640,7 @@ def build_spending_plan(profile, miscellaneous_breakdown=None):
 # Attach Savings Goal Context to Spending Categories
 # ==========================================================
 # Cross-references each spending category against the user's savings goals by linked_category
-# (e.g. a "Japan Trip" goal linked to the "Travel" category), so Recommendations can mention the
+# (EXP: a "Japan Trip" goal linked to the "Travel" category), so Recommendations can mention the
 # goal instead of just flagging the spending in isolation.
 
 def attach_savings_goals(categories, savings_goals):
@@ -663,8 +653,7 @@ def attach_savings_goals(categories, savings_goals):
     for item in categories:
         goal = goals_by_category.get(item["category"])
 
-        # The Miscellaneous row is made of the user's custom categories, so a goal linked to one
-        # of them (e.g. Travel) is shown on it.
+        # The Miscellaneous row is made of the user's custom categories, so a goal linked to one of them.
         for part in item.get("breakdown") or []:
             goal = goal or goals_by_category.get(part["category"])
 
@@ -683,8 +672,7 @@ def attach_savings_goals(categories, savings_goals):
 # ==========================================================
 # Describe the SHAP explanation in plain English
 # ==========================================================
-# Savings_Rate is the savings the user can afford (the planned savings, capped at what is left
-# after spending) divided by income.
+# Savings_Rate is the savings the user can afford (the planned savings, capped at what is left after spending) divided by income.
 
 FEATURE_DISPLAY_NAMES = {
     "Savings_Rate": "Savings Rate",
@@ -697,8 +685,7 @@ def _feature_display_name(feature):
     return FEATURE_DISPLAY_NAMES.get(feature, feature.replace("_", " "))
 
 
-# The single feature with the largest |SHAP value| - i.e. the one feature the model leaned on most
-# for this prediction.
+# The single feature with the largest |SHAP value| - i.e. the one feature the model leaned on most for this prediction.
 
 def get_top_shap_feature(shap_explanation):
     if not shap_explanation:

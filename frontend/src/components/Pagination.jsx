@@ -1,6 +1,4 @@
-// ‹ 1 2 3 › page buttons, shared by Expenses and Financial History. With many pages only the
-// first, the last and the pages around the current one are shown, with "…" in between, so the row
-// still fits on a phone.
+// first, the last and the pages around the current one are shown, with "…" in between, so the row still fits on a phone.
 const pageList = (current, total) => {
   if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
 

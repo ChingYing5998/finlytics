@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
@@ -7,15 +6,13 @@ import CategoryIcon from "./CategoryIcon";
 import CreateCategoryModal from "./CreateCategoryModal";
 
 const STEP = 50;
-
 const formatCurrency = (amount) =>
   `RM${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const displayName = (name) => name.replace(/_/g, " ");
 
-// One modal used everywhere a budget is created or adjusted (header "+ Create Budget", the table's
-// "Edit Budgets" link, and Quick Actions' "Create Budget"). New categories can be created here
-// (ready for a budget straight away); renaming and deleting are in Settings.
+// One modal used everywhere a budget is created or adjusted (header "+ Create Budget", the table's "Edit Budgets" link, and Quick Actions' "Create Budget"). 
+// New categories can be created here (ready for a budget straight away); renaming and deleting are in Settings.
 function CreateEditBudgetModal({
   userId,
   month,
@@ -68,8 +65,7 @@ function CreateEditBudgetModal({
     (sum, value) => sum + (Number(value) || 0), 0
   );
 
-  // Compared like for like: only the categories the user has set a budget for AND that have a
-  // recommendation.
+  // Compared like for like: only the categories the user has set a budget for AND that have a recommendation.
   const recommendedCategories = sortedCategories.filter(
     (category) => (recommendedAmounts[category.name] || 0) > 0
       && (Number(formValues[category.name]) || 0) > 0
@@ -83,8 +79,7 @@ function CreateEditBudgetModal({
     (sum, category) => sum + (Number(formValues[category.name]) || 0), 0
   );
 
-  // Budgets set for categories with no recommendation (e.g. a category the user created) aren't
-  // part of the comparison.
+  // Budgets set for categories with no recommendation (e.g. a category the user created) aren't part of the comparison.
   const hasUncomparedBudget = sortedCategories.some(
     (category) => !((recommendedAmounts[category.name] || 0) > 0)
       && (Number(formValues[category.name]) || 0) > 0
@@ -93,8 +88,7 @@ function CreateEditBudgetModal({
     ? " Categories without a recommended amount are not included."
     : "";
 
-  // Only compared once at least one budget has been entered, so an empty form doesn't warn that
-  // RM0 is "less than you usually spend".
+  // Only compared once at least one budget has been entered, so an empty form doesn't warn that RM0 is "less than you usually spend".
   const budgetRatio = totalRecommended > 0 && totalBudgetForRecommended > 0
     ? totalBudgetForRecommended / totalRecommended
     : null;

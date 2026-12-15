@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import PasswordField from "../components/PasswordField";
@@ -18,8 +17,7 @@ function Signup() {
   const [result, setResult] = useState(null);
   const [justVerified, setJustVerified] = useState(false);
 
-  // While this tab is sitting on "Check Your Email", poll for the account becoming verified (from
-  // clicking the link in whatever other tab/app the email opened in) so this tab updates itself
+  // While this tab is sitting on "Check Your Email", poll for the account becoming verified (from  the link in whatever other tab/app the email opened in) so this tab updates itself
   // instead of the user having to remember to switch back to it.
   useEffect(() => {
     if (!result) return undefined;

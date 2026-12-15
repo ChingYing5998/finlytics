@@ -2,11 +2,6 @@
 # report.py
 # Financial Report (PDF) - Financial History -> Export Report
 # ==========================================================
-# A human-readable PDF, as opposed to Settings -> Data & Privacy's raw CSV export: scoped to a
-# recent period (matching Financial History's "Last N Months" selector) rather than the user's
-# whole history, and laid out to read top-to-bottom the same way the app's own pipeline works -
-# Transactions, then the AI analysis built from them, then the recommendations that analysis
-# produced.
 
 import base64
 import io
@@ -374,8 +369,7 @@ def _analysis_rows(user_id, month_list):
 # ==========================================================
 # AI Spending Analysis (compact) - the latest analysis in the
 # ==========================================================
-# period on one short block: the result and its confidence, why (the SHAP values in plain words)
-# and the top recommendations.
+# period on one short block: the result and its confidence, why (the SHAP values in plain words) and the top recommendations.
 
 SHAP_LABELS = {
     "Savings_Rate": "Savings Rate",
@@ -393,8 +387,7 @@ STYLE_SUBHEADING = ParagraphStyle(
     keepWithNext=1
 )
 
-# A short description that sits between a heading and its table, so the heading, the description
-# and the table stay on the same page.
+# A short description that sits between a heading and its table, so the heading, the description and the table stay on the same page.
 STYLE_INTRO = ParagraphStyle("Intro", parent=STYLE_BODY, keepWithNext=1, spaceAfter=5)
 
 
@@ -415,9 +408,6 @@ def _shap_strength(value):
         return "somewhat"
 
     return "slightly"
-
-
-# ---- Shared by the period report and the single-analysis PDF ----
 
 
 # ---- Shared look: header band, section headings ----
@@ -481,8 +471,7 @@ def _logo(size=30):
     drawing.add(Rect(0, 0, size, size, rx=6, ry=6, fillColor=colors.white, strokeColor=None))
     scale = size / 24 * 0.55
     offset = (size - 24 * scale) / 2
-    # Same bars as the SVG path M4 18V13 M10 18V8 M16 18V11 M22 18V4 (y flipped, as the PDF's y
-    # axis points up).
+    # Same bars as the SVG path M4 18V13 M10 18V8 M16 18V11 M22 18V4 (y flipped, as the PDF's y axis points up).
     for x, top in ((4, 13), (10, 8), (16, 11), (22, 4)):
         drawing.add(Line(
             offset + (x - 1) * scale, offset + (24 - 18) * scale,
@@ -511,8 +500,7 @@ def _heading(text, style):
         heading.spaceBefore = style.spaceBefore
         return heading
 
-    # Main sections: a thin full-width line with space around it, so it's clear one part has ended
-    # and the next begins.
+    # Main sections: a thin full-width line with space around it, so it's clear one part has ended and the next begins.
     divider = HRFlowable(width="100%", thickness=0.6, color=BORDER, spaceBefore=0, spaceAfter=14)
     section = Table([[[divider, heading]]], colWidths=[174 * mm])
     section.setStyle(TableStyle([
@@ -544,20 +532,17 @@ def _swatch(colour, size=8):
     drawing.add(Rect(0, 0, size, size, fillColor=colors.HexColor(colour), strokeColor=None, rx=2, ry=2))
     return drawing
 
-
 BEHAVIOUR_COLOURS = {
     "Healthy": ("#059669", "#ECFDF5"),
     "Moderate": ("#d97706", "#FFFBEB"),
     "Unhealthy": ("#dc2626", "#FEF2F2")
 }
 
-
 BEHAVIOUR_DESCRIPTIONS = {
     "Healthy": "You are generally managing your spending well. Keep up your good financial habits!",
     "Moderate": "Your spending is reasonable, but there's room to tighten a few areas.",
     "Unhealthy": "Your spending pattern may need attention. See the recommendations below."
 }
-
 
 def _result_elements(payload):
     behaviour = payload["spending_behaviour"]
@@ -605,10 +590,9 @@ def _result_elements(payload):
     return [card]
 
 
-# ---- "Your Top Recommendations", the same cards as the AI Analysis page
-# (RecommendationsBody.jsx): one card per flagged category plus a card for each model feature no
-# flagged category covers, ranked (the top SHAP factor first, then the categories furthest above
-# their usual range) and cut to the top 3.
+# ---- "Your Top Recommendations"
+# (RecommendationsBody.jsx): one card per flagged category plus a card for each model feature no flagged category covers, 
+# ranked (the top SHAP factor first, then the categories furthest above their usual range) and cut to the top 3.
 
 CATEGORY_LABELS = {"Eating_Out": "Eating Out", "Loan_Repayment": "Loan Repayment", "Miscellaneous": "Other Spending"}
 
@@ -801,8 +785,7 @@ def _recommendation_cards(payload):
 
     cards.sort(key=lambda card: (0 if card["top"] else 1 if card["flagged"] else 2, -card["excess"]))
 
-    # Like the app, only the first card tied to the top SHAP factor gets the marker (two wants can
-    # both belong to Total Spending).
+    # Like the app, only the first card tied to the top SHAP factor gets the marker (two wants can both belong to Total Spending).
     marked = False
     for card in cards:
         if card["top"] and not marked:
@@ -973,8 +956,7 @@ def _build_pdf(user, groups, month_list, title="Financial Report"):
     else:
         period_label = f"{_month_label(month_list[0])} to {_month_label(month_list[-1])}"
 
-    # title/author are the PDF's own properties: the browser tab shows the title (without it, the
-    # tab says "(anonymous)" or "untitled").
+    # title/author are the PDF's own properties: the browser tab shows the title (without it, the tab says "(anonymous)" or "untitled").
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
         topMargin=18 * mm, bottomMargin=18 * mm,
@@ -1040,8 +1022,7 @@ def export_report():
     if not user:
         return jsonify({"error": "User not found."}), 404
 
-    # type=spending|analysis picks one of the two reports; groups= (a
-    # list of sections) is still accepted for older clients
+    # type=spending|analysis picks one of the two reports; groups= (a list of sections) is still accepted for older clients
     report_type = REPORT_TYPES.get(request.args.get("type", ""))
 
     if report_type:
@@ -1080,17 +1061,14 @@ def export_report():
 
     try:
         buffer = _build_pdf(user, groups, month_list, report_type["title"] if report_type else "Financial Report")
-
         return send_file(
             buffer,
             mimetype="application/pdf",
             as_attachment=True,
             download_name=f"Finlytics_Report_{date.today().isoformat()}.pdf"
         )
-
     except Exception as error:
         traceback.print_exc()
-
         return jsonify({"error": f"Report generation failed: {error}"}), 500
 
 
@@ -1098,9 +1076,6 @@ def export_report():
 # Prediction Report (PDF) - one saved Monthly or Quick Analysis
 # ==========================================================
 # The amounts it used, the result, why (SHAP plot and plain words) and the top recommendations.
-
-# ---- Extra sections for the single-analysis PDF, matching the Monthly / Quick Analysis page
-# (RecommendationsBody.jsx) ----
 
 # Set by app.py at start-up (the deployed model's offline results)
 MODEL_BENCHMARK = None
@@ -1150,8 +1125,7 @@ def _model_and_stability_elements(stability):
             )
         ])
 
-    # The model's offline results are kept as one small grey note below the stability card instead
-    # of a card of their own, so the technical figures don't distract regular readers.
+    # The model's offline results are kept as one small grey note below the stability card instead of a card of their own, so the technical figures don't distract regular readers.
     note = []
     benchmark = MODEL_BENCHMARK or {}
     if benchmark.get("test_macro_f1") and benchmark.get("test_accuracy"):
@@ -1208,8 +1182,7 @@ def _money_breakdown_elements(payload, heading=None):
         ) if amount > 0
     ]
 
-    # Stacked bar of the month's money (scaled to income, or to the total when spending and saving
-    # add up to more than income).
+    # Stacked bar of the month's money (scaled to income, or to the total when spending and saving add up to more than income).
     total = max(income, sum(amount for _, amount, _ in parts)) or 1
     bar = Drawing(174 * mm, 12)
     bar.hAlign = "CENTER"   # lines up with the tables below it
@@ -1250,8 +1223,7 @@ def _money_breakdown_elements(payload, heading=None):
         _box([Paragraph(insight, STYLE_BODY)], background="#F8FAFC", line="#d97706")
     ])]
 
-    # Same note as the app when the savings target doesn't fit in what's left after spending (it
-    # used to sit under Amounts Used).
+    # Same note as the app when the savings target doesn't fit in what's left after spending (it used to sit under Amounts Used).
     desired = features.get("Desired_Savings") or 0
     spent = needs + wants + other
     if income > 0 and desired > 0 and desired + spent > income:
@@ -1287,8 +1259,7 @@ def _overview_and_wants_elements(payload, heading=None):
     income = features.get("Income") or 0
     categories = (payload.get("spending_plan") or {}).get("categories") or []
 
-    # The Overview count boxes are left out of the PDF: Your Spending Categories already shows
-    # each category's status.
+    # The Overview count boxes are left out of the PDF: Your Spending Categories already shows each category's status.
     elements = []
 
     # Other spending the user marked Essential isn't a want
@@ -1539,8 +1510,7 @@ def _financial_plan_elements(payload, heading=None):
             Paragraph(f"Share of income spent: <b>{_pct(features.get('Expense_Ratio') or 0)} &#8594; "
                       f"{_pct((plan.get('projected') or {}).get('expense_ratio') or 0)}</b>", STYLE_BODY)
         ]
-        # The "how to apply" line sits inside the box, so it can never be left alone on an
-        # otherwise empty page.
+        # The "how to apply" line sits inside the box, so it can never be left alone on an otherwise empty page.
         lines.append(Spacer(1, 3))
         lines.append(Paragraph(
             "To apply this plan to your budget, open this analysis in Financial History and use "
@@ -1616,8 +1586,7 @@ def _build_prediction_pdf(user, payload, stability=None):
         ("Generated", date.today().strftime('%d %b %Y'))
     ])
 
-    # Same note as the app's saved analysis page: the prediction and SHAP are stored, the ranges /
-    # plan / goals are worked out today.
+    # Same note as the app's saved analysis page: the prediction and SHAP are stored, the ranges / plan / goals are worked out today.
     story.append(Paragraph(
         f"The spending behaviour prediction and SHAP explanation are from the original analysis "
         f"(run on {created_at}), while spending ranges, recommendations and savings goals use your "
@@ -1629,8 +1598,7 @@ def _build_prediction_pdf(user, payload, stability=None):
     story.extend(_result_elements(payload))
     story.extend(_model_and_stability_elements(stability))
 
-    # Amounts Used is left out: income and the savings target are shown in Where Your Money Goes,
-    # and each category's amount in Your Spending Categories.
+    # Amounts Used is left out: income and the savings target are shown in Where Your Money Goes, and each category's amount in Your Spending Categories.
     story.extend(_money_breakdown_elements(payload, STYLE_SECTION))
 
     # Same order as the app: why, overview, then the recommendations

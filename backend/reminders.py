@@ -17,8 +17,7 @@ from mailer import send_email, is_configured
 
 reminders_bp = Blueprint("reminders", __name__)
 
-# Reminder times are the user's local time - the server itself may run in UTC, so
-# "now" is worked out in this time zone.
+# Reminder times are the user's local time - the server itself may run in UTC, so "now" is worked out in this time zone.
 REMINDER_TIMEZONE = os.environ.get("REMINDER_TIMEZONE", "Asia/Kuala_Lumpur")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
 CHECK_EVERY_SECONDS = 5 * 60
@@ -110,10 +109,8 @@ def _send_reminder(user, frequency):
 
 def run_due_reminders(now=None):
     """Sends every reminder that is due right now. Returns how many were sent."""
-
     if not is_configured():
         return 0
-
     now = now or _local_now()
     today = now.date().isoformat()
     sent = 0
@@ -126,9 +123,7 @@ def run_due_reminders(now=None):
         JOIN users u ON u.user_id = p.user_id
         WHERE p.reminder_enabled = 1 AND p.reminder_frequency != 'off'
     """)
-
     candidates = [dict(row) for row in cursor.fetchall()]
-
     for pref in candidates:
         if not _is_due(pref, now):
             continue
@@ -142,9 +137,9 @@ def run_due_reminders(now=None):
         """, (pref["user_id"], since))
 
         if cursor.fetchone():
-            continue  # they've already logged something - no reminder needed
+            continue  # if they already logged something -> no reminder needed
 
-        # Claim today's reminder first, so two checks running at the same time can't both email the same user.
+        # Claim today reminder first, so two checks running at the same time so can't both email the same user
         cursor.execute("""
             UPDATE user_preferences SET last_reminded_on = ?
             WHERE user_id = ? AND (last_reminded_on IS NULL OR last_reminded_on != ?)
@@ -164,9 +159,7 @@ def run_due_reminders(now=None):
                 WHERE user_id = ?
             """, (pref["last_reminded_on"], pref["user_id"]))
             connection.commit()
-
     connection.close()
-
     return sent
 
 

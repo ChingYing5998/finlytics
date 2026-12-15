@@ -1,7 +1,6 @@
 import { formatMonthLabel, planMonthOptions } from "../pages/aiAnalysisShared";
 
-// "Apply this plan to: this month / next month" - used by Apply to Budget on the Suggested
-// Financial Plan (RecommendationsBody).
+// "Apply this plan to: this month / next month" - used by Apply to Budget on the Suggested Financial Plan (RecommendationsBody).
 
 function PlanMonthPicker({ value, onChange, disabled = false }) {
   const { thisMonth, nextMonth } = planMonthOptions();

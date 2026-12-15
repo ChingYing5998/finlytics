@@ -6,13 +6,11 @@
 import os
 import secrets
 from datetime import datetime, timedelta
-
 from dotenv import load_dotenv
 from flask import Blueprint, request, jsonify
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from werkzeug.security import generate_password_hash, check_password_hash
-
 from database import (
     create_user,
     get_user_by_email,
@@ -28,14 +26,10 @@ from email_verification import (
 )
 
 load_dotenv()
-
-
 auth_bp = Blueprint("auth", __name__)
-
 # After this many wrong passwords in a row, the account is locked for LOCKOUT_MINUTES rather than immediately.
 FAILED_LOGIN_LOCKOUT_THRESHOLD = 3
 LOCKOUT_MINUTES = 15
-
 # The OAuth Client ID from Google Cloud Console (console.cloud.google.com -> APIs & Services -> Credentials).
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
 

@@ -8,17 +8,15 @@ const DEFAULT_STAGES = [
   "Checking how stable your result is…"
 ];
 
-// Once the normal stages run out (a few seconds in), the real backend can still be mid-inference
-// for a while longer.
+// Once the normal stages run out (a few seconds in), the real backend can still be mid-inference for a while longer.
 const LONG_WAIT_STAGES = [
   "Still working…",
   "This can take longer than usual on a slow connection or a cold server…",
   "Still running the model. Thanks for your patience…"
 ];
 
-// A full analysis (prediction + SHAP + recommendations + stability check) takes about 8 to 9 s on
-// a laptop CPU, so the bar is paced to reach EXPECTED_PERCENT at EXPECTED_SECONDS and the stages
-// are spread over the same time.
+// A full analysis (prediction + SHAP + recommendations + stability check) takes about 8 to 9 s on a laptop CPU, 
+// so the bar is paced to reach EXPECTED_PERCENT at EXPECTED_SECONDS and the stages are spread over the same time.
 const EXPECTED_SECONDS = 9;
 const EXPECTED_PERCENT = 90;
 const LONG_WAIT_INTERVAL_MS = 4000;
@@ -41,8 +39,7 @@ function progressAt(elapsedSeconds, expectedSeconds) {
     (CEILING - EXPECTED_PERCENT) * (1 - Math.exp(-extraSeconds / SLOW_TIME_CONSTANT_SECONDS));
 }
 
-// expectedSeconds: a shorter run (no stability check) can pass its own
-// pace so the bar doesn't stop far from the end
+// expectedSeconds: a shorter run (no stability check) can pass its own pace so the bar doesn't stop far from the end
 function AnalysisProgress({ stages = DEFAULT_STAGES, expectedSeconds = EXPECTED_SECONDS }) {
   const [progress, setProgress] = useState(0);
   const [label, setLabel] = useState(stages[0]);

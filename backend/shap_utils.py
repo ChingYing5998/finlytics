@@ -2,18 +2,14 @@
 # shap_utils.py
 # Exact SHAP values - same function as the training notebook
 # ==========================================================
-# The notebook saves the SHAP background as a shap.kmeans summary (weighted cluster centres).
 
 import itertools
 from math import factorial
 from types import SimpleNamespace
-
 import numpy as np
 
-
 def exact_shap_values(predict_proba, X_explain, background):
-    # Exact SHAP values (same result as KernelExplainer), but the model is called only ONCE for
-    # all rows instead of once per row.
+    # Exact SHAP values (same result as KernelExplainer), but the model is called only ONCE for all rows instead of once per row.
 
     if hasattr(background, "data") and hasattr(background, "weights"):
         background_weights = np.asarray(background.weights, dtype=float)
@@ -95,8 +91,7 @@ class ExactShapExplainer:
 # ==========================================================
 # SHAP waterfall plot (same plot as the training notebook)
 # ==========================================================
-# Drawn with shap.waterfall_plot, as in the notebook's "Local explanation - waterfall plot" cell,
-# and returned as a base64 PNG for the web page.
+# Drawn with shap.waterfall_plot, as in the notebook's "Local explanation - waterfall plot" cell, and returned as a base64 PNG for the web page.
 
 import base64
 import io
@@ -104,8 +99,7 @@ import threading
 
 _plot_lock = threading.Lock()
 
-# Feature labels on the plot, in the model's feature order (Feature Set E); the user's ratios are
-# shown as percentages.
+# Feature labels on the plot, in the model's feature order (Feature Set E); the user's ratios are shown as percentages.
 WATERFALL_FEATURE_NAMES = [
     "Savings Rate (%)",
     "Total Spending (%)",

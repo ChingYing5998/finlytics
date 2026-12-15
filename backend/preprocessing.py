@@ -9,8 +9,7 @@ import numpy as np
 # ==========================================================
 # Compute Financial Profile
 # ==========================================================
-# Raw amounts plus every ratio needed either by the model (Feature Set E) or by the recommendation
-# engine.
+# Raw amounts plus every ratio needed either by the model (Feature Set E) or by the recommendation engine.
 
 def compute_financial_profile(data):
     # ------------------------------------------------------
@@ -72,8 +71,7 @@ def compute_financial_profile(data):
     # ------------------------------------------------------
     # Essential / Lifestyle / Total spending amounts
     # ------------------------------------------------------
-    # Model_Expenses uses all eleven categories of the training data (Feature Set E +
-    # Miscellaneous).
+    # Model_Expenses uses all eleven categories of the training data (Feature Set E + Miscellaneous).
 
     commitments = (
         healthcare +
@@ -106,8 +104,7 @@ def compute_financial_profile(data):
     # ------------------------------------------------------
     # Savings the user can actually afford
     # ------------------------------------------------------
-    # In the training data, savings and spending never add up to more than income - every user who
-    # spends more than their income has zero savings.
+    # In the training data, savings and spending never add up to more than income -> every user who spends more than their income has zero savings.
 
     affordable_savings = min(
         desired_savings,
@@ -119,7 +116,6 @@ def compute_financial_profile(data):
     # ------------------------------------------------------
     # Ratios
     # ------------------------------------------------------
-
     savings_rate = affordable_savings / income
 
     # CHANGED: uses model_expenses instead of total_expenses
@@ -164,7 +160,7 @@ def compute_financial_profile(data):
 # ==========================================================
 # Build Model Input
 # ==========================================================
-# IMPORTANT: The order must be exactly the same as Feature Set E used during model training.
+# The order must be exactly the same as Feature Set E used during model training.
 
 def build_model_input(profile):
     return np.array(

@@ -28,8 +28,7 @@ export const writeStorage = (key, value) => {
   }
 };
 
-// Whether the leftover reminder should show this month (also used for the Dashboard's notification
-// bell).
+// Whether the leftover reminder should show this month (also used for the Dashboard's notification bell).
 export const leftoverReminderActive = (userId, currentMonth, amount) =>
   amount >= 1 &&
   readStorage(keptKey(userId, currentMonth)) !== "1" &&
@@ -43,6 +42,6 @@ export const clearLeftoverReminder = (userId, currentMonth) => {
     localStorage.removeItem(laterKey(userId));
   }
   catch {
-    // Storage unavailable - nothing was saved to clear
+    // Storage unavailable -> nothing was saved to clear
   }
 };

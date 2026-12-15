@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import {
   CATEGORY_META,
@@ -20,8 +19,7 @@ const categoryDisplay = (categoryName) =>
     label: categoryName.replace(/_/g, " ")
   };
 
-// Practical tips shown in each flagged category's recommendation, so the advice says what to
-// actually do rather than only "review it".
+// Practical tips shown in each flagged category's recommendation, so the advice says what to do rather than only "review it".
 const CATEGORY_TIPS = {
   Entertainment: "Set a monthly limit for fun spending, cancel subscriptions you rarely use, and choose free activities sometimes.",
   Eating_Out: "Eat at home more often and bring food from home instead of buying meals outside.",
@@ -36,12 +34,11 @@ const CATEGORY_TIPS = {
   Miscellaneous: "Write down small purchases for a month to see where the money goes."
 };
 
-// The discretionary ("wants") categories - the main source of unnecessary spending.
+// The discretionary ("wants") categories -> the main source of unnecessary spending.
 const WANT_CATEGORIES = ["Entertainment", "Eating_Out", "Miscellaneous"];
 
 /* Which SHAP feature a flagged category's recommendation addresses. */
-// The Miscellaneous row adds up the user's custom categories (e.g. Travel, Gifts) in AI Analysis,
-// so budgets are set on those real categories.
+// The Miscellaneous row adds up the user's custom categories in Monthly Analysis, so budgets are set on those real categories.
 const budgetItems = (items) => items.flatMap((item) =>
   item.breakdown && item.breakdown.some((part) => part.category !== "Miscellaneous")
     // Parts marked Essential aren't reduced, so their budget is left alone
@@ -49,11 +46,11 @@ const budgetItems = (items) => items.flatMap((item) =>
     : [item]
 );
 
-// Other spending made up only of categories the user marked Essential
+// Other spending made up only categories the user marked Essential
 const isEssentialOtherSpending = (item) =>
   item.category === "Miscellaneous" && item.status === "Review";
 
-// "Travel (RM600), Gifts (RM300)" for the Miscellaneous row
+// Miscellaneous row
 const describeBreakdown = (item) =>
   (item.breakdown || [])
     .filter((part) => part.category !== "Miscellaneous")
@@ -65,7 +62,7 @@ const categoryShapDriver = (item) => {
   return item.is_essential ? "Essential_Spending_Ratio" : "Expense_Ratio";
 };
 
-// Names which goal(s) paid for a category's savings-funded spending.
+// Names which goal paid for a category's savings-funded spending.
 const describeSavingsFundedGoals = (goals) => {
   if (!goals || goals.length === 0) return "savings";
 
@@ -84,10 +81,7 @@ const categoryTileBadge = (item) => {
   return { label: "Within Your Usual Range", className: "category-tile-badge-success" };
 };
 
-// Shared by Recommendations (a live result, with "Try Suggested Plan" and Before/After) and
-// FinancialHistoryDetail (a past one - read only, so those two interactive pieces are hidden via
-// interactive={false}).
-
+// Shared by Recommendations (a live result, with "Try Suggested Plan" and Before/After) and inancialHistoryDetail (a past one -> read only, so those two interactive pieces are hidden via interactive={false}).
 function RecommendationsBody({
   result,
   month,
@@ -98,8 +92,7 @@ function RecommendationsBody({
   onPredictPlan = null,
   predictingPlan = false
 }) {
-  // null | "preview" | "simulate" | "confirm" - which step of the suggested-plan modal is showing,
-  // if any.
+  // null | "preview" | "simulate" | "confirm" - which step of the suggested-plan modal is showing, if any.
   const [planModalStep, setPlanModalStep] = useState(null);
   // Which recommendation cards have their "Why?" details open
   const [openWhyKeys, setOpenWhyKeys] = useState([]);
@@ -115,8 +108,7 @@ function RecommendationsBody({
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [openOverflowKey, setOpenOverflowKey] = useState(null);
 
-  /* Categories above their observed reference range. Essential/fixed categories such as Rent are
-     flagged for review but should not be automatically reduced. */
+  /* Categories above their observed reference range. Essential/fixed categories such as Rent are flagged for review but should not be automatically reduced. */
   const flaggedCategories = result.spending_plan.categories.filter(
     (item) => item.status === "Reduce" || item.status === "Review"
   );
@@ -125,8 +117,7 @@ function RecommendationsBody({
     (item) => item.status === "Reduce"
   );
 
-  // Which categories had spending paid from a savings goal this month (e.g. Travel funded from
-  // China Trip).
+  // Which categories had spending paid from a savings goal this month 
   const savingsFundedByCategory = Object.fromEntries(
     (result.savings_funded_categories || []).map(
       (item) => [item.category, item]
@@ -139,21 +130,16 @@ function RecommendationsBody({
     || (item.breakdown || []).map((part) => savingsFundedByCategory[part.category]).find(Boolean);
 
   // One compact recommendation card per flagged category (actionable - tinted), plus one generic
-  // reassurance card for each of the 3 SHAP features that has no flagged category under it (e.g.
-  // Savings_Rate never maps to a category, so it always gets a generic card unless every feature
-  // already has an actionable one).
+  // reassurance card for each of the 3 SHAP features that has no flagged category under it
   const income = result.features.Income;
 
-  // feature_ranges is the dataset Q25-Q75 behind each Low / Typical / High level, so the cards can
-  // say what "usual" means.
+  // feature_ranges is the dataset Q25-Q75 behind each Low / Typical / High level, so the cards can say what "usual" means.
   const featureRanges = result.feature_ranges || {};
   const usualRange = (feature) => featureRanges[feature]
     ? `${formatPercent1(featureRanges[feature].q25)} – ${formatPercent1(featureRanges[feature].q75)}`
     : null;
 
-  // Savings can never be more than the income left after spending, so when the user spends more
-  // than they earn, part of the money freed by the cuts first covers that gap (see
-  // build_spending_plan).
+  // Savings can never be more than the income left after spending, so when the user spends more than they earn, part of the money freed by the cuts first covers that gap
   const overspendCovered = result.spending_plan.savings.total_redirected
     - (result.spending_plan.savings.suggested_amount - result.spending_plan.savings.current_amount);
 
@@ -161,8 +147,7 @@ function RecommendationsBody({
   const savingsLevel = result.feature_levels?.Savings_Rate;
   const firstFlagged = flaggedCategories[0];
 
-  // ---- Priority 1-3, shown when no spending reductions are suggested (backend/report.py builds
-  // the same text for the PDF) ----
+  // ---- Priority 1-3, shown when no spending reductions are suggested (backend/report.py builds the same text for the PDF) ----
   const joinNames = (names) => names.length > 1
     ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
     : names[0];
@@ -231,8 +216,7 @@ function RecommendationsBody({
 
   const planPriorities = [spendingPriority, savingsPriority, monitoringPriority];
 
-  // The same ratios in RM (each one is a share of monthly income), as a percentage alone is hard
-  // to picture.
+  // The same ratios in RM (each one is a share of monthly income), as a percentage alone is hard to picture.
   const ratioInRM = (ratio) => formatCurrency(ratio * income);
   const usualRangeInRM = (feature) => featureRanges[feature] && income > 0
     ? `${ratioInRM(featureRanges[feature].q25)} – ${ratioInRM(featureRanges[feature].q75)}`
@@ -256,8 +240,7 @@ function RecommendationsBody({
       excess: item.has_reference_range
         ? item.percent_of_income - item.reference_range.q75
         : item.percent_of_income,
-      // One short line shown on the card itself Same layout as the savings / expense ratio cards:
-      // what you spent, then the usual range (and how far over) underneath.
+      // One short line shown on the card itself Same layout as the savings / expense ratio cards: what you spent, then the usual range (and how far over) underneath.
       summary: (
         <>
           You spent <strong>{formatCurrency(item.amount)}</strong> ({formatPercent1(item.percent_of_income)} of income)
@@ -422,8 +405,7 @@ function RecommendationsBody({
       icon: meta.icon,
       title: meta.title,
       badgeLabel: wording.badge,
-      // The ★ goes on the top SHAP factor's card even when it's good news (e.g. a high savings
-      // rate made the result Healthy).
+      // The ★ goes on the top SHAP factor's card even when it's good news (EXP: a high savings rate made the result Healthy).
       isTopShapDriver: isTop,
       excess: 0,
       description: (
@@ -469,8 +451,7 @@ function RecommendationsBody({
   // Several cards can address the top SHAP feature only the  highest-priority one gets the label.
   const topPriorityKey = sortedRecommendationCards.find((card) => card.isTopShapDriver)?.key;
 
-  // Flagged categories bumped out of the top cards still need to be visible somewhere on this
-  // page, just not as full cards - listed compactly below instead.
+  // Flagged categories bumped out of the top cards still need to be visible somewhere on this page, just not as full cards listed compactly below instead.
   const overflowFlaggedCards = sortedRecommendationCards
     .slice(CARD_LIMIT)
     .filter((card) => card.flagged);
@@ -481,8 +462,7 @@ function RecommendationsBody({
       && !isEssentialOtherSpending(item)
   );
   const wantsTotal = wantItems.reduce((sum, item) => sum + item.amount, 0);
-  // Sum of each category's own excess, so a category under its usual amount can't cancel out one
-  // that is over it (matches the cards below).
+  // Sum of each category's own excess, so a category under its usual amount can't cancel out one that is over it (matches the cards below).
   const wantsExcess = wantItems.reduce(
     (sum, item) => sum + Math.max(item.amount - item.reference_range.q75 * income, 0),
     0
@@ -493,8 +473,7 @@ function RecommendationsBody({
   const withinRangeCount = result.spending_plan.categories.filter((item) => item.status === "Maintain").length;
   const specialNoteCount = result.spending_plan.categories.filter((item) => !item.has_reference_range).length;
 
-  // Only categories with spending: an RM0 category would otherwise be labelled "Below Your Usual
-  // Range", which is misleading.
+  // Only categories with spending: an RM0 category would otherwise be labelled "Below Your Usual Range", which is misleading.
   const spentCategories = result.spending_plan.categories.filter((item) => item.amount > 0);
   const visibleCategories = showAllCategories
     ? spentCategories
@@ -530,8 +509,7 @@ function RecommendationsBody({
 
       setAppliedThisSession(true);
       setApplyBudgetMessage(`Applied to your ${formatMonthLabel(applyMonth)} budget.`);
-      // Show a success screen with a button to that month's budget, instead of just closing (the
-      // message was easy to miss).
+      // Show a success screen with a button to that month's budget, instead of just closing (the message was easy to miss).
       setPlanModalStep("done");
     }
 

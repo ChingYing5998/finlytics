@@ -9,13 +9,10 @@ from datetime import datetime
 # ==========================================================
 # Model Benchmark + Prediction Stability + Prediction Log
 # ==========================================================
-# Accuracy needs a known correct label, so it is a property of the model measured offline on
-# labelled users.
-
+# Accuracy needs a known correct label, so it is a property of the model measured offline on labelled users.
 
 def gpu_enabled():
-    # The web app runs the model on the CPU by default, the same device as the notebook's CPU
-    # timings and the deployed server (which has no GPU).
+    # The web app runs the model on the CPU by default, the same device as the notebook's CPU timings and the deployed server (which has no GPU).
     import torch
 
     return os.environ.get("USE_GPU") == "1" and torch.cuda.is_available()
@@ -35,19 +32,16 @@ def running_device():
 DEVICE = running_device()
 
 
-# Train vs test accuracy shows whether the model predicts well on new users: almost the same =
-# good fit, train much higher = overfitting, both low = underfitting.
+# Train vs test accuracy shows whether the model predicts well on new users: almost the same = good fit, train much higher = overfitting, both low = underfitting.
 GOOD_ACCURACY = 0.90
 SMALL_GAP = 0.02
 OVERFIT_GAP = 0.05
 
-# Start-up check: does the test accuracy stay about the same on different random groups of test
-# users?
+# Start-up check: does the test accuracy stay about the same on different random groups of test users?
 TEST_GROUPS = 100
 TEST_GROUP_SIZE = 1000
 
-# Stability (sensitivity analysis) for each prediction: 100 versions of the user's ratios, each
-# changed by up to +/-2%.
+# Stability (sensitivity analysis) for each prediction: 100 versions of the user's ratios, each changed by up to +/-2%.
 STABILITY_VERSIONS = 100
 STABILITY_CHANGE = 0.02
 
@@ -102,8 +96,7 @@ def measure_test_performance(model, feature_names, labelled_dataset_path):
             "correct": predictions == labels
         }
 
-    # Test accuracy on 100 different random groups of test users (from the predictions above, so
-    # no extra model runs).
+    # Test accuracy on 100 different random groups of test users (from the predictions above, so no extra model runs).
     rng = np.random.default_rng()
     correct = scores["Test"]["correct"]
     group_accuracies = np.array([
@@ -242,7 +235,7 @@ def load_model_performance(results_dir):
     if deployed is None:
         return None
 
-    # e.g. "Pre-trained TabPFN, 2000 rows, n_estimators=1"
+    # EXP: "Pre-trained TabPFN, 2000 rows, n_estimators=1"
     match = re.search(r"(\d[\d,]*) rows", deployed["Configuration"])
     context_size = int(match.group(1).replace(",", "")) if match else None
 

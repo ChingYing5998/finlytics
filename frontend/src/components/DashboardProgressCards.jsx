@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
-
 import CategoryIcon, { GoalIcon } from "./CategoryIcon";
 import { getCategoryMeta } from "./CategoryDonutCard";
 import { formatCurrency } from "../pages/aiAnalysisShared";
 import LoadingSpinner from "./LoadingSpinner";
 
 // Dashboard cards for this month's budget progress and the user's savings goals.
-
 const MAX_ROWS = 5;
 
 const BUDGET_STATUS_COLOURS = {

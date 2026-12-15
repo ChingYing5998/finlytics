@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import { formatMonthLabel } from "./aiAnalysisShared";
@@ -35,20 +34,17 @@ function SavingsGoals() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Monthly Savings Target: used as "Desired Savings" whenever an AI Spending Analysis is run,
-  // instead of entering it manually each time.
+  // Monthly Savings Target: used as "Desired Savings" whenever an AI Spending Analysis is run, instead of entering it manually each time.
   const [monthlyTarget, setMonthlyTarget] = useState("");
   const [monthlyTargetSaving, setMonthlyTargetSaving] = useState(false);
   const [monthlyTargetSaved, setMonthlyTargetSaved] = useState(false);
   const [monthlyTargetError, setMonthlyTargetError] = useState("");
 
-  // The saved target (not the text box) and what was put into goals this month, for the progress
-  // line under the target.
+  // The saved target (not the text box) and what was put into goals this month, for the progress line under the target.
   const [savedTarget, setSavedTarget] = useState(0);
   const [savedThisMonth, setSavedThisMonth] = useState(0);
 
-  // "?new=1" (e.g. from the Dashboard's leftover reminder) opens the New Savings Goal form
-  // straight away.
+  // "?new=1" (e.g. from the Dashboard's leftover reminder) opens the New Savings Goal form straight away.
   const [searchParams, setSearchParams] = useSearchParams();
   const [showCreateModal, setShowCreateModal] = useState(searchParams.get("new") === "1");
   const [editingGoal, setEditingGoal] = useState(null);
@@ -125,8 +121,7 @@ function SavingsGoals() {
         setSavedThisMonth(data.saved_this_month || 0);
       })
       .catch(() => {
-        // Non-critical for this page - the rest of it still works without the monthly target
-        // loading.
+        // Non-critical for this page - the rest of it still works without the monthly target loading.
       });
   }, [user.user_id]);
 
@@ -200,12 +195,10 @@ function SavingsGoals() {
     }
   };
 
-  // Goals still being saved for (not paused or completed), and how much of the monthly savings
-  // target they don't cover yet.
+  // Goals still being saved for (not paused or completed), and how much of the monthly savings target they don't cover yet.
   const activeGoals = goals.filter((goal) => goal.status === "Active");
 
-  // Goals in progress first (nearest target date first), then paused ones, then completed and
-  // closed goals at the bottom (most recent first)
+  // Goals in progress first (nearest target date first), then paused ones, then completed and closed goals at the bottom (most recent first)
   const STATUS_ORDER = { Active: 0, Paused: 1, Completed: 2, Closed: 3 };
   const isFinished = (goal) => goal.status === "Completed" || goal.status === "Closed";
   const orderedGoals = [...goals].sort((a, b) => {
@@ -340,8 +333,7 @@ function SavingsGoals() {
         ) : (
           <div className="savings-goals-grid">
             {orderedGoals.map((goal, index) => {
-              // total_contributed never regresses when money is spent from the goal, unlike
-              // saved_amount.
+              // total_contributed never regresses when money is spent from the goal, unlike saved_amount.
               const totalContributed = goal.total_contributed ?? goal.saved_amount;
               const totalUsed = goal.total_used ?? 0;
               const hasUsage = totalUsed > 0;

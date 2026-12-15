@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import { ThemeContext } from "./themeContextValue";
 
 const STORAGE_KEY = "fyp_theme";
@@ -16,7 +15,7 @@ export function ThemeProvider({ children }) {
     }
 
     catch {
-      // localStorage unavailable - nothing to clear
+      // localStorage unavailable -> nothing to clear
     }
   }, []);
 

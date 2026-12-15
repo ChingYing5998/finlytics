@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { formatCurrency, formatMonthLabel } from "../pages/aiAnalysisShared";
 
 const MONTH_SHORT = [
@@ -28,8 +27,7 @@ function IncomeExpensesChart({ monthlySummary, compact = false }) {
     1, ...monthlySummary.flatMap((entry) => [entry.income, entry.total_expenses])
   );
 
-  // Click/tap always shows (never toggles off) so a hover-then-click on desktop can't make the
-  // tooltip disappear.
+  // Click/tap always shows (never toggles off) so a hover-then-click on desktop can't make the tooltip disappear.
   const selectBar = (event, key) => {
     event.stopPropagation();
     setActiveBar(key);

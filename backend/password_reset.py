@@ -7,15 +7,12 @@ import hashlib
 import os
 import secrets
 from datetime import datetime, timedelta
-
 from dotenv import load_dotenv
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash
 
-# Loads backend/.env into the process environment (MAIL_USERNAME etc.). It does nothing when no
-# .env file exists.
+# Loads backend/.env into the process environment (MAIL_USERNAME etc.). It does nothing when no .env file exists.
 load_dotenv()
-
 from database import (
     get_user_by_email,
     create_password_reset,
@@ -26,19 +23,15 @@ from database import (
 )
 from mailer import send_email
 
-
 password_reset_bp = Blueprint("password_reset", __name__)
 
-# Short enough that a leaked/old link can't be reused for long, long enough to open the email and
-# reset the password.
+# Short enough that a leaked/old link can't be reused for long, long enough to open the email and reset the password.
 RESET_TOKEN_LIFETIME_MINUTES = 10
-
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
 
 
 def _hash_token(token):
-    # Only the hash is ever stored - the raw token exists solely in the emailed link, so a stolen
-    # database alone doesn't hand out valid reset links.
+    # Only the hash is ever stored - the raw token exists solely in the emailed link, so a stolen database alone doesn't hand out valid reset links.
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -109,8 +102,7 @@ def forgot_password():
 
     user = get_user_by_email(email)
 
-    # Deliberately reveals whether the email is registered, rather than the generic "if an account
-    # exists..." wording.
+    # Deliberately reveals whether the email is registered, rather than the generic "if an account exists..." wording.
     if not user:
         return jsonify({
             "error": "No account was found with this email address. "
@@ -126,8 +118,7 @@ def forgot_password():
             )
         }), 400
 
-    # An unverified account can't log in even after its password is reset (that check happens
-    # separately in /login), so resetting now would just be a dead end.
+    # An unverified account can't log in even after its password is reset (that check happens separately in /login), so resetting now would just be a dead end.
     if not user["email_verified"]:
         return jsonify({
             "error": (
@@ -160,8 +151,7 @@ def forgot_password():
     }
 
     if not email_sent:
-        # No SMTP credentials configured (or sending failed), so instead of emailing the link we
-        # return it directly.
+        # No SMTP credentials configured (or sending failed), so instead of emailing the link we return it directly.
         response["reset_link"] = f"/reset-password?token={token}"
         response["dev_note"] = (
             "Email sending isn't configured (MAIL_USERNAME/"
@@ -205,8 +195,7 @@ def reset_password():
     password_hash = generate_password_hash(new_password)
     update_user_password(reset_entry["user_id"], password_hash)
     mark_password_reset_used(token_hash)
-    # The user has proved they own the email, so a lockout from earlier wrong passwords is lifted
-    # and they can log in with the new password straight away.
+    # The user has proved they own the email, so a lockout from earlier wrong passwords is lifted and they can log in with the new password straight away.
     reset_login_attempts(reset_entry["user_id"])
 
     return jsonify({"success": True})

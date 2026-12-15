@@ -4,10 +4,8 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
-
 from auth_guard import verified_email_required
 from database import (
     get_preferences,
@@ -28,9 +26,7 @@ from database import (
 
 settings_bp = Blueprint("settings", __name__)
 
-
 VALID_REMINDER_FREQUENCIES = ("daily", "every_3_days", "weekly", "off")
-
 
 @settings_bp.route("/preferences", methods=["GET"])
 def view_preferences():
@@ -125,16 +121,13 @@ def update_savings_goal():
 # ==========================================================
 # Recurring Monthly Expenses and Income
 # ==========================================================
-# Fixed bills (type 'Expense') and regular incomes such as a salary (type 'Income') that the
-# system auto-logs as ordinary, editable transactions once a month
+# Fixed bills (type 'Expense') and regular incomes such as a salary (type 'Income') that the system auto-logs as ordinary, editable transactions once a month
 # (see database.ensure_recurring_expenses_for_month() / ensure_recurring_income_for_month()).
 
 RECURRING_TYPES = ("Expense", "Income")
 
-
 def _recurring_type(value):
     return value if value in RECURRING_TYPES else None
-
 
 def _parse_recurring_item(data):
     """Validates the fields shared by adding and editing. Returns (fields, error_response)."""
@@ -204,8 +197,7 @@ def create_recurring_expense():
     if error:
         return error
 
-    # Starts this month if its day has not passed yet; otherwise next month, since this month's
-    # bill or income has probably been paid and logged already.
+    # Starts this month if its day has not passed yet; otherwise next month, since this month's bill or income has probably been paid and logged already.
     effective_from_month = bill_start_month(fields["day_of_month"])
 
     recurring_id = add_recurring_expense(

@@ -1,5 +1,4 @@
-// `icon` (optional): a Material Symbols name shown in a red badge before the title, matching the
-// icon badges of the other pop-ups.
+// `icon` (optional): a Material Symbols name shown in a red badge before the title, matching the icon badges of the other pop-ups.
 function DeleteConfirmModal({ title, icon, message, details, confirmLabel = "Delete", onClose, onConfirm, deleting }) {
   return (
     <div className="modal-overlay" onClick={onClose}>

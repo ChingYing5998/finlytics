@@ -1,9 +1,7 @@
 import { BEHAVIOUR_META } from "../pages/aiAnalysisShared";
 import BehaviourIcon from "./BehaviourIcon";
 
-// "If You Follow the Suggested Plan" on the Quick Analysis pages: the model's result for the
-// user's own amounts next to its result for the suggested plan, kept simple for first-time users -
-// the answer first, one chart, then what changes.
+// "If You Follow the Suggested Plan" on the Quick Analysis pages: the model's result for the user's own amounts next to its result for the suggested plan
 
 const GROUPS = ["Healthy", "Moderate", "Unhealthy"];
 
@@ -68,9 +66,7 @@ function PlanComparison({ before, after, featureSet = "C" }) {
   const keys = FEATURE_KEYS[featureSet];
   const changed = before.spending_behaviour !== after.spending_behaviour;
 
-  // "Closer" only when the chance of a better result went up: Healthy counts fully and Moderate
-  // half, so a shift from Unhealthy to Moderate or Healthy raises it, and a higher Unhealthy
-  // lowers it.
+  // "Closer" only when the chance of a better result went up: Healthy counts fully and Moderate half, so a shift from Unhealthy to Moderate or Healthy raises it, and a higher Unhealthy lowers it.
   const betterScore = (probabilities) => (probabilities.Healthy ?? 0) + 0.5 * (probabilities.Moderate ?? 0);
   const movedCloser = betterScore(after.probabilities) > betterScore(before.probabilities);
 

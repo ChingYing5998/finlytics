@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-
 import { useAuth } from "../context/useAuth";
 import { useAIAnalysis } from "../context/useAIAnalysis";
 import { formatMonthLabel, formatFullDateTime } from "./aiAnalysisShared";
@@ -13,7 +12,6 @@ import "../App.css";
 
 function AIAnalysis() {
   const { user } = useAuth();
-
   const {
     month,
     handleMonthChange,
@@ -23,8 +21,7 @@ function AIAnalysis() {
     handleAnalyse
   } = useAIAnalysis();
 
-  // What the selected month has (from the preview panel). Analyse stays off until there is both
-  // income and at least one expense, since an empty month would give a misleading result.
+  // What the selected month has (from the preview panel). Analyse stays off until there is both income and at least one expense, since an empty month would give a misleading result.
   const [readiness, setReadiness] = useState(null);
 
   useEffect(() => {

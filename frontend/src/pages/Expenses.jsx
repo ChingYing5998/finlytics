@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import MonthNav, { getCurrentMonthStr, shiftMonthStr } from "../components/MonthNav";
@@ -36,9 +35,7 @@ const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 function Expenses() {
   const { user } = useAuth();
 
-  // "View All Transactions" from the Dashboard's day panel links here with ?month=YYYY-MM so the
-  // month the user was already looking at carries over, instead of silently resetting to the
-  // current month.
+  // "View All Transactions" from the Dashboard's day panel links here with ?month=YYYY-MM so the month the user was already looking at carries over, instead of silently resetting to the current month.
   const [searchParams] = useSearchParams();
   const requestedMonth = searchParams.get("month");
 
@@ -233,8 +230,7 @@ function Expenses() {
     return displayName(a.name).localeCompare(displayName(b.name));
   });
 
-  // The Source column and filter only matter once an expense has been paid from a savings goal;
-  // otherwise every expense is from income.
+  // The Source column and filter only matter once an expense has been paid from a savings goal; otherwise every expense is from income.
   const hasSavingsFunded = activeType === "Expense" &&
     expenses.some((expense) => Boolean(expense.funded_by_goal_id));
 
@@ -298,8 +294,7 @@ function Expenses() {
       ? `${savingsFundedExpenses.length} transactions across ${savingsFundedCategories.length} categories`
       : "";
 
-  // For the current month, compare with last month up to the same day, so a half-finished month is
-  // not compared with a full one.
+  // For the current month, compare with last month up to the same day, so a half-finished month is not compared with a full one.
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const [selYear, selMonthNum] = selectedMonth.split("-").map(Number);
   const prevMonthDate = new Date(selYear, selMonthNum - 2, 1);
@@ -329,8 +324,7 @@ function Expenses() {
   const headerTotalValue = activeType === "Expense" ? monthIncomeFundedTotal : total;
   const monthLabel = formatMonthLabel(selectedMonth);
 
-  // Mirrors Dashboard's budgetNudgeKind, but Expenses only needs the "no budget at all" case for
-  // the one-time post-expense tip below.
+  // Mirrors Dashboard's budgetNudgeKind, but Expenses only needs the "no budget at all" case for the one-time post-expense tip below.
   const hasNoBudgetThisMonth = Boolean(budgetData) && budgetData.total_budget === 0;
 
   return (

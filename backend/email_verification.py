@@ -22,13 +22,11 @@ from mailer import send_email
 
 email_verification_bp = Blueprint("email_verification", __name__)
 
-# Matches the password reset token's lifetime - short enough that a leaked/old link can't be
-# reused for long.
+# Matches the password reset token's lifetime - short enough that a leaked/old link can't be reused for long.
 VERIFICATION_TOKEN_LIFETIME_MINUTES = 10
 
 # Minimum time between two verification emails for the same account.
 RESEND_COOLDOWN_SECONDS = 60
-
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
 
 
@@ -127,8 +125,7 @@ def verify_email():
 # ==========================================================
 # Verification Status
 # ==========================================================
-# Polled by the signup/login pages so the tab a user started in can notice on its own once they've
-# clicked the link in another tab.
+# Polled by the signup/login pages so the tab a user started in can notice on its own once they've clicked the link in another tab.
 
 @email_verification_bp.route("/verification-status", methods=["POST"])
 def verification_status():

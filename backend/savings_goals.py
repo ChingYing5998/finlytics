@@ -4,9 +4,7 @@
 # ==========================================================
 
 from datetime import date
-
 from flask import Blueprint, request, jsonify
-
 from auth_guard import verified_email_required
 from database import (
     get_savings_goals,
@@ -20,18 +18,14 @@ from database import (
     get_goal_contributions
 )
 
-
 savings_goals_bp = Blueprint("savings_goals", __name__)
 
-
 # Average weeks/days per month (365.25 / 12 days, /7 for weeks).
-
 FREQUENCY_MULTIPLIERS = {
     "Daily": 30.44,
     "Weekly": 4.345,
     "Monthly": 1
 }
-
 
 def _parse_goal_fields(data):
     name = (data.get("name") or "").strip()
@@ -62,8 +56,7 @@ def _parse_goal_fields(data):
     except (KeyError, TypeError, ValueError):
         raise ValueError("contribution_amount is required.")
 
-    # 0 is valid: a goal already fully covered by existing savings legitimately needs no further
-    # contribution.
+    # 0 is valid: a goal already fully covered by existing savings legitimately needs no further contribution.
     if contribution_amount < 0:
         raise ValueError("contribution_amount cannot be negative.")
 
@@ -206,8 +199,7 @@ def remove_goal(goal_id):
 # ==========================================================
 # Pause / Resume a Savings Goal
 # ==========================================================
-# A paused goal takes no money (Add Money, transfers and the leftover prompt all skip it) and is
-# not reminded about its planned contribution until resumed.
+# A paused goal takes no money (Add Money, transfers and the leftover prompt all skip it) and is not reminded about its planned contribution until resumed.
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/pause", methods=["PUT"])
 def pause_goal(goal_id):
@@ -260,8 +252,7 @@ def resume_goal(goal_id):
 # ==========================================================
 # Complete / Close a Savings Goal
 # ==========================================================
-# Marks the goal finished and settles whatever's still saved in it - keep it there, move it to
-# another goal, or free it up as part of Available Balance.
+# Marks the goal finished and settles whatever's still saved in it - keep it there, move it to another goal, or free it up as part of Available Balance.
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/finish", methods=["POST"])
 def finish_goal(goal_id):
@@ -306,8 +297,7 @@ def finish_goal(goal_id):
 # ==========================================================
 # Add Money to a Savings Goal
 # ==========================================================
-# Recorded as a row in savings_goal_contributions, not an Expense - the user's own money moving
-# into savings, not spending.
+# Recorded as a row in savings_goal_contributions, not an Expense - the user's own money moving into savings, not spending.
 
 @savings_goals_bp.route("/savings-goals/<int:goal_id>/contribute", methods=["POST"])
 def contribute(goal_id):
@@ -348,8 +338,7 @@ def contribute(goal_id):
 
     contribution_date = data.get("date") or date.today().strftime("%Y-%m-%d")
 
-    # 'Initial' is only ever set by create_goal() recording savings the user already had before
-    # creating the goal -> anything else from a client is a regular top-up.
+    # 'Initial' is only ever set by create_goal() recording savings the user already had before creating the goal -> anything else from a client is a regular top-up.
     contribution_type = "Initial" if data.get("type") == "Initial" else "Manual"
     add_goal_contribution(user_id, goal_id, amount, contribution_date, contribution_type)
 

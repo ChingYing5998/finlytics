@@ -203,8 +203,7 @@ def create_tables():
         )
     """)
 
-    # type ('Expense' or 'Income') added after expenses already existed in some databases, so it's
-    # a migration too.
+    # type ('Expense' or 'Income') added after expenses already existed in some databases, so it's a migration too.
 
     try:
         cursor.execute(
@@ -214,9 +213,7 @@ def create_tables():
     except sqlite3.OperationalError:
         pass
 
-    # funded_by_goal_id: set when this Expense was paid (fully or partly - see funded_amount)
-    # using money already saved in a goal (e.g. booking the Korea Trip using money saved in the
-    # Korea Trip goal), rather than out of this month's income.
+    # funded_by_goal_id: set when this Expense was paid (fully or partly -> see funded_amount) using money already saved in a goal rather than out of this month's income.
 
     try:
         cursor.execute(
@@ -611,8 +608,7 @@ def create_tables():
     # Recurring Monthly Expenses
     # ------------------------------------------------------
     # Fixed bills (e.g. rent, phone, insurance) - one row per bill. recurring_expense_log records
-    # which months each bill was already added, so it is never added twice and a deleted
-    # transaction is not added again.
+    # which months each bill was already added, so it is never added twice and a deleted transaction is not added again.
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS recurring_expenses (
@@ -1143,13 +1139,12 @@ def save_prediction(
 
 
 # ==========================================================
-# Latest AI Assessment For A User
+# Latest Monthly Spending Analysis For A User
 # ==========================================================
-# Used by the Dashboard: the most recent financial_data + prediction submitted through AI Spending
-# Analysis.
+# Used by the Dashboard: the most recent financial_data + prediction submitted through Monthly Spending Analysis.
 
 def get_latest_assessment(user_id, month):
-    """The most recent AI Spending Analysis actually run for `month`."""
+    """The most recent Monthly Spending Analysis actually run for `month`."""
 
     connection = get_connection()
     cursor = connection.cursor()
@@ -1180,7 +1175,7 @@ def get_latest_assessment(user_id, month):
 
 
 def get_prediction_id_for_month(user_id, month):
-    """The prediction_id of the AI Spending Analysis saved for `month`, or None if that month has never been analysed."""
+    """The prediction_id of the Monthly Spending Analysis saved for `month`, or None if that month has never been analysed."""
 
     connection = get_connection()
     cursor = connection.cursor()
@@ -1358,8 +1353,7 @@ def add_expense(
     expense_id = cursor.lastrowid
 
     if funded_by_goal_id and funded_amount:
-        # A negative-amount 'Withdrawal' row - nets against ordinary contributions in the same
-        # monthly total, so the Dashboard's Available Balance doesn't subtract this money twice
+        # A negative-amount 'Withdrawal' row - nets against ordinary contributions in the same monthly total, so the Dashboard's Available Balance doesn't subtract this money twice
         # (once when it was saved, again now that it's actually spent).
         cursor.execute("""
             INSERT INTO savings_goal_contributions (
@@ -1450,8 +1444,7 @@ def delete_expense(expense_id, user_id):
     connection = get_connection()
     cursor = connection.cursor()
 
-    # Deleting the expense also reverses any withdrawal it caused, restoring that amount to the
-    # goal's saved_amount.
+    # Deleting the expense also reverses any withdrawal it caused, restoring that amount to the goal's saved_amount.
     cursor.execute(
         "DELETE FROM savings_goal_contributions WHERE source_expense_id = ? AND user_id = ?",
         (expense_id, user_id)
@@ -1472,8 +1465,7 @@ def delete_expense(expense_id, user_id):
 # ==========================================================
 # Categories
 # ==========================================================
-# Six built-in Expense categories carry an ml_mapping - they line up one-to-one with the ML
-# model's Feature Set C.
+# Six built-in Expense categories carry an ml_mapping - they line up one-to-one with the ML model's Feature Set C.
 
 DEFAULT_EXPENSE_CATEGORIES = [
     ("Rent", "🏠", "Rent", "Essential"),
@@ -1500,9 +1492,7 @@ DEFAULT_INCOME_CATEGORIES = [
     ("Other", "📦")
 ]
 
-# Built-in categories whose spending type is fixed: the analysis puts them in a fixed model group
-# (needs, commitments or wants), so letting the user relabel them would change nothing and only
-# confuse.
+# Built-in categories whose spending type is fixed: the analysis puts them in a fixed model group (needs, commitments or wants)
 FIXED_SPENDING_TYPES = {
     "Rent": "Essential", "Groceries": "Essential", "Transport": "Essential",
     "Utilities": "Essential", "Healthcare": "Essential", "Education": "Essential",
@@ -1581,8 +1571,7 @@ def get_categories(user_id, category_type):
     connection = get_connection()
     cursor = connection.cursor()
 
-    # Built-in categories with a fixed type are put back to it (and so are their expenses), in
-    # case an account changed one before the type was fixed.
+    # Built-in categories with a fixed type are put back to it (and so are their expenses), in case an account changed one before the type was fixed.
     if category_type == "Expense":
         for name, fixed_type in FIXED_SPENDING_TYPES.items():
             cursor.execute("""
@@ -1749,11 +1738,10 @@ def get_category_by_id(category_id, user_id):
     return dict(row) if row else None
 
 
-# Changing a category's spending_type also backfills every expense already filed under it, so
-# Essential/Discretionary filters, badges and the "Spending Paid from Savings" split always
-# reflect the category's CURRENT classification rather than whatever it happened to be when each
-# expense was recorded - the category is the single source of truth, not a value snapshotted per
-# transaction.
+# Changing a category's spending_type also backfills every expense already filed under it, so Essential/Discretionary filters, badges 
+# and the "Spending Paid from Savings" split always reflect the category's CURRENT classification rather than whatever it happened to be when each
+# expense was recorded
+
 def update_category(category_id, user_id, spending_type):
     connection = get_connection()
     cursor = connection.cursor()
@@ -1870,8 +1858,7 @@ def get_income_total(user_id, month):
     return total
 
 
-# 'Initial' contributions are savings the user already had before creating a goal: they count
-# towards the goal's total but not towards any month's balance or "saved this month".
+# 'Initial' contributions are savings the user already had before creating a goal -> they count towards the goal's total but not towards any month's balance or "saved this month".
 def get_goal_contributions_total(user_id, month):
     """NET money moved into savings goals for the month (contributions minus withdrawals)."""
 
@@ -1974,8 +1961,7 @@ def get_monthly_trends(user_id, months=6):
 
         expense_rows = cursor.fetchall()
 
-        # Income-funded only, matching the Dashboard's Current-Month Expenses card and
-        # income_funded_category_totals.
+        # Income-funded only, matching the Dashboard's Current-Month Expenses card and income_funded_category_totals.
         total_expenses = 0
         expense_count = len(expense_rows)
 

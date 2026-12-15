@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-
 import { apiRequest } from "../api";
 
 function VerifyEmail() {
@@ -9,8 +8,7 @@ function VerifyEmail() {
   const [status, setStatus] = useState(token ? "verifying" : "missing");
   const [error, setError] = useState("");
 
-  // The token is single-use, so the request must fire exactly once per token even under React
-  // StrictMode's dev-mode double-invocation of effects.
+  // The token is single-use, so the request must fire exactly once per token even under React StrictMode's dev-mode double-invocation of effects.
   const requestedTokenRef = useRef(null);
 
   useEffect(() => {

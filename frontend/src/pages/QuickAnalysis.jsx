@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { apiRequest } from "../api";
 import { useAuth } from "../context/useAuth";
 import CurrencyField from "../components/CurrencyField";
@@ -18,8 +17,7 @@ const QUICK_STAGES = [
   "Checking how stable your result is…"
 ];
 
-// The amounts the model needs (Feature Set E). The backend turns them into the three model
-// features (Savings_Rate, Expense_Ratio, Essential_Spending_Ratio) in preprocessing.py.
+// The amounts the model needs (Feature Set E). The backend turns them into the three model features (Savings_Rate, Expense_Ratio, Essential_Spending_Ratio) in preprocessing.py.
 const FIELDS = [
   { key: "Income", label: "Monthly Income" },
   { key: "Desired_Savings", label: "Desired Monthly Savings" },
@@ -105,8 +103,7 @@ function QuickAnalysis() {
     setError("");
   };
 
-  // Same amounts, but categories the plan reduces use their suggested amount and the savings
-  // target includes the money redirected to it.
+  // Same amounts, but categories the plan reduces use their suggested amount and the savings target includes the money redirected to it.
   const handlePredictPlan = async () => {
     const planInput = { ...submittedInput, save: false };
 

@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-
 import { apiRequest } from "../api";
 import CurrencyField from "./CurrencyField";
 import { showToast } from "./toastEvents";
 import { formatMonthLabel } from "../pages/aiAnalysisShared";
 import CalendarField from "./CalendarField";
 
-// Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any
-// timezone ahead or behind UTC.
+// Date/toISOString converts to UTC, which silently shifts the calendar date by a day in any timezone ahead or behind UTC.
 const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -22,8 +20,7 @@ const formatCurrency = (amount) =>
   })}`;
 
 function ContributeModal({ userId, goal, onClose, onSaved }) {
-  // period_remaining is what's left of THIS period's planned contribution (accounts for smaller
-  // top-ups already made this period, e.g. RM300 today + RM150 another day).
+  // period_remaining is what's left of THIS period's planned contribution (accounts for smaller top-ups already made this period
   const defaultAmount = goal.period_remaining > 0
     ? goal.period_remaining
     : (goal.period_saved > 0 ? 0 : goal.contribution_amount);

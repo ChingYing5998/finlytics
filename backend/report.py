@@ -710,7 +710,7 @@ def _recommendation_cards(payload):
                 "Review whether this is a one-time or recurring expense, as there's no usual range to suggest a target amount from."
             )
             why = (
-                f"This is a large enough share of your income to flag, although there's no usual range "
+                "This is a large enough share of your income to flag, although there's no usual range "
                 f"to compare this category against."
             )
 

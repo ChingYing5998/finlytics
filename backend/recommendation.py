@@ -243,7 +243,7 @@ def generate_recommendations(
 
         add_recommendation(
             capped_message +
-            f"Reduce your spending or lower your savings target so that your plan "
+            "Reduce your spending or lower your savings target so that your plan "
             f"fits within your income.",
             driver="Savings_Rate"
         )

@@ -17,7 +17,7 @@ Finlytics is a web application that lets users record their income and expenses,
 | `frontend/` | React website (Vite) |
 | `.devcontainer/` | Setup and start scripts for running the system in GitHub Codespaces |
 
-Not included in the repository: the trained model files (`models/`, created by the notebook), the database (`finance.db`, created automatically when the backend starts) and `backend/.env` (email and Google Sign-In settings).
+Not included in the repository: the trained model files (`models/`, created by the notebook), the database (`finance.db`, created automatically when the backend starts; its structure is in `backend/schema.sql`) and `backend/.env` (email and Google Sign-In settings).
 
 ## Main backend files
 
@@ -29,6 +29,7 @@ Not included in the repository: the trained model files (`models/`, created by t
 | `recommendation.py` | Recommendations and the suggested financial plan |
 | `model_report.py` | Model benchmark and prediction stability check |
 | `database.py` | SQLite tables and queries |
+| `schema.sql` | Database schema (all tables, columns and keys) as an SQL script |
 | `auth.py`, `email_verification.py`, `password_reset.py`, `auth_guard.py`, `mailer.py` | Sign up, login, Google Sign-In, email verification and password reset |
 | `expenses.py`, `budgets.py`, `savings_goals.py`, `categories.py`, `settings.py`, `onboarding.py` | Transactions, budgets, savings goals, categories and settings |
 | `dashboard.py`, `history.py`, `notifications.py`, `reminders.py` | Dashboard, financial history, notifications and reminder emails |
